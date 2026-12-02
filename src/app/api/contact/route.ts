@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { sendEmail } from "@/lib/mail";
 import { rateLimit } from "@/lib/rate-limit";
-import { CONTACT_EMAIL } from "@/lib/contact";
+import { CONTACT_INBOX } from "@/lib/contact";
 
 const SUBJECTS = new Set(["seller", "creator", "supplier", "support", "other"]);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
 
   try {
     const sent = await sendEmail({
-      to: CONTACT_EMAIL,
+      to: CONTACT_INBOX,
       replyTo: email,
       subject: `[Contact Dropy] ${subject} — ${firstName} ${lastName}`.trim(),
       html: `<p><strong>${escapeHtml(`${firstName} ${lastName}`.trim())}</strong> &lt;${escapeHtml(email)}&gt;</p>

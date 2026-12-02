@@ -3,7 +3,7 @@ export const LANGS: Lang[] = ["fr", "ar"];
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://paramin.tn").replace(/\/$/, "");
 export const SITE_NAME = "Paramin";
 export const NOINDEX = process.env.NEXT_PUBLIC_NOINDEX === "1";
-export const WHATSAPP = "21654302654";
+export const CONTACT_EMAIL = "contact@dropy.store";
 
 export const isLang = (v: string): v is Lang => v === "fr" || v === "ar";
 export const lp = (lang: Lang, path: string) => (lang === "ar" ? `/ar${path === "/" ? "" : path}` : path);
