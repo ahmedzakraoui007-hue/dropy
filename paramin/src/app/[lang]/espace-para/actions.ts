@@ -1,0 +1,60 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { supabaseServer } from "@/lib/supabase";
+import { getPartner } from "@/lib/partner";
+import { isLang, lp, SITE_URL, type Lang } from "@/lib/site";
+
+const langOf = (v: FormDataEntryValue | null): Lang => (typeof v === "string" && isLang(v) ? v : "fr");
+
+export async function sendLink(form: FormData) {
+  const lang = langOf(form.get("lang"));
+  const email = String(form.get("email") || "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) redirect(`${lp(lang, "/espace-para/connexion")}?e=1`);
+  const supabase = await supabaseServer();
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false, emailRedirectTo: `${SITE_URL}${lp(lang, "/espace-para/auth/callback")}` },
+  });
+  if (error && !/signups not allowed|user not found/i.test(error.message)) console.error("paramin login", error.message);
+  redirect(`${lp(lang, "/espace-para/connexion")}?sent=1`);
+}
+
+export async function logout(form: FormData) {
+  const lang = langOf(form.get("lang"));
+  const supabase = await supabaseServer();
+  await supabase.auth.signOut();
+  redirect(lp(lang, "/espace-para/connexion"));
+}
+
+const ID_RE = /([0-9a-f]{8})(?:[/?#].*)?$/i;
+
+export async function saveSettings(form: FormData) {
+  const lang = langOf(form.get("lang"));
+  const shop = String(form.get("shop") || "");
+  const back = `${lp(lang, "/espace-para/reglages")}?shop=${encodeURIComponent(shop)}`;
+  const partner = await getPartner();
+  if (!partner || !partner.shops.some((s) => s.id === shop)) redirect(lp(lang, "/espace-para/connexion"));
+  const rawFree = String(form.get("free_shipping_from") || "").replace(",", ".").trim();
+  const free = rawFree === "" ? null : Number(rawFree);
+  if (free != null && (!Number.isFinite(free) || free < 0 || free >= 10000)) redirect(`${back}&err=1`);
+  const phone = String(form.get("phone") || "").trim().slice(0, 30) || null;
+  const excluded = [
+    ...new Set(
+      String(form.get("excluded") || "")
+        .split(/\s+/)
+        .map((l) => l.trim().match(ID_RE)?.[1]?.toLowerCase())
+        .filter((x): x is string => Boolean(x)),
+    ),
+  ].slice(0, 1000);
+  const { error } = await partner.supabase
+    .from("paramin_shop_settings")
+    .upsert({ shop, free_shipping_from: free, phone, excluded_products: excluded, updated_at: new Date().toISOString() }, { onConflict: "shop" });
+  if (error) {
+    console.error("paramin settings", error.message);
+    redirect(`${back}&err=1`);
+  }
+  revalidatePath("/", "layout");
+  redirect(`${back}&ok=1`);
+}

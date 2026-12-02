@@ -10,6 +10,8 @@ import ProductImage from "@/components/ProductImage";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import ShareButtons from "@/components/ShareButtons";
 import JsonLd from "@/components/JsonLd";
+import { getShopSettings } from "@/lib/shop-settings";
+import { getPT } from "@/lib/i18n-partner";
 
 export const revalidate = 3600;
 export const generateStaticParams = () => [];
@@ -38,9 +40,12 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   const { lang, slug } = await params;
   const r = resolveProduct(slug);
   if (r.redirect) permanentRedirect(lp(lang, `/produit/${r.redirect}`));
-  const p = r.product;
-  if (!p) notFound();
+  if (!r.product) notFound();
+  const settings = await getShopSettings();
+  const p = { ...r.product, offers: r.product.offers.filter((o) => !settings[o.shop]?.excluded_products?.includes(r.product!.id)) };
+  if (!p.offers.length) notFound();
   const { t } = getT(lang);
+  const pt = getPT(lang);
   const c = getCatalog();
   const inStock = p.offers.filter((o) => o.inStock);
   const cheapest = inStock[0];
@@ -49,7 +54,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   const pct = diff && priciest ? Math.round((diff / priciest.price) * 100) : 0;
   const avg = inStock.length ? inStock.reduce((a, o) => a + o.price, 0) / inStock.length : null;
   const ppu = pricePerUnit(p);
-  const sizes = otherSizes(p);
+  const sizes = otherSizes(r.product);
   const similar = search({ category: p.category, brand: p.brandSlug ?? undefined, perPage: 14, onlyCompared: true })
     .items.filter((x) => x.id !== p.id && !sizes.some((s) => s.id === x.id))
     .slice(0, 6);
@@ -200,6 +205,8 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                   <td className={`md:py-3.5 md:pe-4 ${best ? "md:ps-3" : ""}`}>
                     <span className="font-medium">{shopName(o.shop)}</span>
                     {best ? <span className="ms-2 rounded bg-brand px-1.5 py-0.5 text-[11px] font-medium text-paper">{t.cheapest}</span> : null}
+                    {settings[o.shop]?.partner ? <span className="ms-2 rounded border border-brand px-1.5 py-0.5 text-[11px] font-medium text-brand">{pt.partnerBadge}</span> : null}
+                    {settings[o.shop]?.free_shipping_from != null ? <span className="block text-xs text-brand">{pt.freeFrom(fmt(Number(settings[o.shop]!.free_shipping_from)))}</span> : null}
                     <span className="block text-xs text-ink-soft md:hidden">{fmtDate(crawled(o.shop), lang, true)}</span>
                   </td>
                   <td className="col-span-2 row-start-2 text-xs text-ink-soft md:max-w-[22rem] md:py-3.5 md:pe-4 md:text-sm">
