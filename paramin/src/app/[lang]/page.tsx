@@ -69,7 +69,7 @@ function CompareTable({ items, t, lang }: { items: Product[]; t: Dict; lang: Lan
                     </span>
                     <span className="min-w-0">
                       <span className="block text-xs uppercase text-ink-soft">{p.brand}</span>
-                      <span className="line-clamp-2 hover:text-brand">{p.title}</span>
+                      <span className="line-clamp-2 hover:text-brand" dir="auto">{p.title}</span>
                       <span className="mt-1 block text-xs text-ink-soft md:hidden">
                         <b className="font-semibold text-brand num">{fmt(p.minPrice)} DT</b> {t.at} {best ? getShop(best.shop)?.name : ""} · <span className="text-deal num">−{fmt((p.maxPrice ?? 0) - (p.minPrice ?? 0))} DT</span>
                       </span>

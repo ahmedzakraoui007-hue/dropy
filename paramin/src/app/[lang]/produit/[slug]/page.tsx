@@ -170,7 +170,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                 {sizes.slice(0, 5).map((s) => (
                   <li key={s.id}>
                     <Link href={lp(lang, `/produit/${s.slug}`)} className="flex items-center justify-between gap-3 px-3 py-2 hover:bg-mist">
-                      <span className="truncate">{s.title}</span>
+                      <span className="truncate" dir="auto">{s.title}</span>
                       <span className="shrink-0 font-medium num">{fmt(displayPrice(s))} DT</span>
                     </Link>
                   </li>
@@ -210,7 +210,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                     <span className="block text-xs text-ink-soft md:hidden">{fmtDate(crawled(o.shop), lang, true)}</span>
                   </td>
                   <td className="col-span-2 row-start-2 text-xs text-ink-soft md:max-w-[22rem] md:py-3.5 md:pe-4 md:text-sm">
-                    <span className="line-clamp-1" title={o.name}>
+                    <span className="line-clamp-1" title={o.name} dir="auto">
                       {o.name}
                     </span>
                   </td>

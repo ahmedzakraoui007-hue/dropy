@@ -11,7 +11,7 @@ import { searchLabels } from "./labels";
 export default function Header({ lang }: { lang: Lang }) {
   const { t } = getT(lang);
   return (
-    <header className="sticky top-0 z-40 bg-paper shadow-[0_1px_0_var(--color-line)]">
+    <header className="relative z-40 bg-paper shadow-[0_1px_0_var(--color-line)] md:sticky md:top-0">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2.5 px-4 py-3">
         <Link href={lp(lang, "/")} aria-label="Paramin" className="shrink-0">
           <Logo />
