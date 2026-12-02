@@ -7,6 +7,7 @@ import { abs, isLang, LANGS, NOINDEX, SITE_NAME, SITE_URL } from "@/lib/site";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import JsonLd from "@/components/JsonLd";
+import SiteChrome from "@/components/SiteChrome";
 
 export const dynamicParams = false;
 export const generateStaticParams = () => LANGS.map((lang) => ({ lang }));
@@ -41,11 +42,15 @@ export default async function LangLayout({ children, params }: { children: React
         <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-3 focus:py-2 focus:text-paper">
           {lang === "ar" ? "انتقل إلى المحتوى" : "Aller au contenu"}
         </a>
-        <Header lang={lang} />
+        <SiteChrome>
+          <Header lang={lang} />
+        </SiteChrome>
         <main id="contenu" className="flex-1">
           {children}
         </main>
-        <Footer lang={lang} />
+        <SiteChrome>
+          <Footer lang={lang} />
+        </SiteChrome>
         <JsonLd
           data={{
             "@context": "https://schema.org",

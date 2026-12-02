@@ -43,6 +43,10 @@ jobs:
       - name: Restaurer les données de la veille
         if: steps.config.outputs.ready == 'true'
         run: node scripts/fetch-catalog.mjs raw
+      - name: Garder le catalogue de la veille
+        if: steps.config.outputs.ready == 'true'
+        continue-on-error: true
+        run: node scripts/fetch-catalog.mjs previous
       - name: Lire les paras WooCommerce et Shopify
         if: steps.config.outputs.ready == 'true'
         run: node scripts/crawl.mjs
@@ -62,6 +66,10 @@ jobs:
       - name: Envoyer le catalogue
         if: steps.config.outputs.ready == 'true'
         run: node scripts/upload-catalog.mjs
+      - name: Enregistrer les changements de prix
+        if: steps.config.outputs.ready == 'true'
+        continue-on-error: true
+        run: node scripts/price-changes.mjs
       - name: Redéployer le site
         if: steps.config.outputs.ready == 'true' && env.DEPLOY_HOOK != ''
         run: curl -fsS -X POST "$DEPLOY_HOOK" > /dev/null && echo "Redéploiement demandé."

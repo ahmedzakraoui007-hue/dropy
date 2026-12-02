@@ -1,4 +1,4 @@
-import { getCatalog, getShop, type Product } from "./catalog";
+import { getCatalog, getProductById, getShop, type Offer, type Product } from "./catalog";
 import { supabaseServer } from "./supabase";
 
 export type PartnerShop = { id: string; name: string };
@@ -101,4 +101,148 @@ export type Settings = { shop: string; partner: boolean; free_shipping_from: num
 export async function getSettings(supabase: Awaited<ReturnType<typeof supabaseServer>>, shopId: string): Promise<Settings> {
   const { data } = await supabase.from("paramin_shop_settings").select("shop, partner, free_shipping_from, phone, excluded_products").eq("shop", shopId).maybeSingle();
   return (data as Settings) || { shop: shopId, partner: false, free_shipping_from: null, phone: null, excluded_products: [] };
+}
+
+type Pair = { p: Product; mine: Offer; others: Offer[] };
+
+function comparedPairs(shopId: string): Pair[] {
+  const out: Pair[] = [];
+  for (const p of getCatalog().products) {
+    const mine = p.offers.find((o) => o.shop === shopId && o.inStock);
+    if (!mine) continue;
+    const others = p.offers.filter((o) => o.inStock && o.shop !== shopId);
+    if (!others.length) continue;
+    const best = Math.min(...others.map((o) => o.price));
+    if (best <= 0 || mine.price / best > 2 || best / mine.price > 2) continue;
+    out.push({ p, mine, others });
+  }
+  return out;
+}
+
+export function competitiveness(shopId: string) {
+  const pairs = comparedPairs(shopId);
+  if (!pairs.length) return { score: 0, n: 0, within: 0 };
+  const within = pairs.filter(({ mine, others }) => mine.price <= Math.min(...others.map((o) => o.price)) * 1.02).length;
+  return { score: Math.round((within * 100) / pairs.length), n: pairs.length, within };
+}
+
+export type BreakdownRow = { key: string; label: string; n: number; cheapest: number; priciest: number; gapPct: number };
+
+export function breakdown(shopId: string, by: "brand" | "category"): BreakdownRow[] {
+  const m = new Map<string, BreakdownRow & { gapSum: number }>();
+  for (const { p, mine, others } of comparedPairs(shopId)) {
+    const key = by === "brand" ? p.brandSlug : p.category;
+    if (!key) continue;
+    const label = by === "brand" ? p.brand || key : key;
+    const best = Math.min(...others.map((o) => o.price));
+    const worst = Math.max(...others.map((o) => o.price));
+    const e = m.get(key) || { key, label, n: 0, cheapest: 0, priciest: 0, gapPct: 0, gapSum: 0 };
+    e.n++;
+    if (mine.price <= best) e.cheapest++;
+    if (mine.price >= worst && mine.price > best) e.priciest++;
+    e.gapSum += ((mine.price - best) / best) * 100;
+    m.set(key, e);
+  }
+  return [...m.values()]
+    .filter((e) => e.n >= 3)
+    .map(({ gapSum, ...e }) => ({ ...e, gapPct: Math.round((gapSum / e.n) * 10) / 10 }))
+    .sort((a, b) => b.n - a.n);
+}
+
+export type CompetitorRow = { shop: string; name: string; common: number; theyCheaper: number; youCheaper: number; diffPct: number };
+
+export function competitorsOf(shopId: string): CompetitorRow[] {
+  const m = new Map<string, CompetitorRow & { diffSum: number }>();
+  for (const { mine, others } of comparedPairs(shopId)) {
+    for (const o of others) {
+      const e = m.get(o.shop) || { shop: o.shop, name: getShop(o.shop)?.name ?? o.shop, common: 0, theyCheaper: 0, youCheaper: 0, diffPct: 0, diffSum: 0 };
+      e.common++;
+      if (o.price < mine.price - 0.0005) e.theyCheaper++;
+      else if (o.price > mine.price + 0.0005) e.youCheaper++;
+      e.diffSum += ((o.price - mine.price) / mine.price) * 100;
+      m.set(o.shop, e);
+    }
+  }
+  return [...m.values()].map(({ diffSum, ...e }) => ({ ...e, diffPct: Math.round((diffSum / e.common) * 10) / 10 })).sort((a, b) => b.common - a.common);
+}
+
+export function versus(shopId: string, otherId: string) {
+  const rows: { p: Product; mine: Offer; theirs: Offer; diff: number }[] = [];
+  for (const { p, mine, others } of comparedPairs(shopId)) {
+    const theirs = others.find((o) => o.shop === otherId);
+    if (theirs && theirs.price < mine.price - 0.0005) rows.push({ p, mine, theirs, diff: mine.price - theirs.price });
+  }
+  return rows.sort((a, b) => b.diff - a.diff);
+}
+
+export type AlertKind = "undercut" | "drop" | "rise" | "outOfStock";
+export type Alert = { kind: AlertKind; p: Product; shop: string; oldPrice: number | null; newPrice: number | null; mine: number; at: string };
+
+export async function alerts(supabase: Awaited<ReturnType<typeof supabaseServer>>, shopId: string, days = 14) {
+  const since = new Date(Date.now() - days * 86400000).toISOString();
+  const { data } = await supabase
+    .from("paramin_price_changes")
+    .select("product_id, shop, old_price, new_price, old_in_stock, new_in_stock, changed_at")
+    .contains("also_sold_by", [shopId])
+    .neq("shop", shopId)
+    .gte("changed_at", since)
+    .order("changed_at", { ascending: false })
+    .limit(3000);
+  const seen = new Set<string>();
+  const out: Alert[] = [];
+  for (const r of (data || []) as { product_id: string; shop: string; old_price: number | null; new_price: number | null; old_in_stock: boolean; new_in_stock: boolean; changed_at: string }[]) {
+    const k = `${r.product_id}|${r.shop}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const p = getProductById(r.product_id);
+    const mine = p?.offers.find((o) => o.shop === shopId && o.inStock);
+    if (!p || !mine) continue;
+    const oldP = r.old_price == null || !r.old_in_stock ? null : Number(r.old_price);
+    const newP = r.new_price == null ? null : Number(r.new_price);
+    let kind: AlertKind | null = null;
+    if (r.old_in_stock && !r.new_in_stock) kind = "outOfStock";
+    else if (r.new_in_stock && newP != null && newP < mine.price - 0.0005 && (oldP == null || oldP >= mine.price - 0.0005)) kind = "undercut";
+    else if (r.new_in_stock && r.old_in_stock && newP != null && oldP != null && newP < oldP) kind = "drop";
+    else if (r.new_in_stock && r.old_in_stock && newP != null && oldP != null && newP > oldP) kind = "rise";
+    if (kind) out.push({ kind, p, shop: r.shop, oldPrice: oldP, newPrice: newP, mine: mine.price, at: r.changed_at });
+  }
+  const group = (k: AlertKind) => out.filter((a) => a.kind === k);
+  return { undercut: group("undercut"), drop: group("drop"), rise: group("rise"), outOfStock: group("outOfStock"), total: out.length };
+}
+
+export type Subscription = { shop: string; status: "trial" | "active" | "expired" | "free"; trial_ends_at: string | null; paid_until: string | null; price_year: number; commission_pct: number; tracking_key: string };
+
+export async function getSubscription(supabase: Awaited<ReturnType<typeof supabaseServer>>, shopId: string): Promise<Subscription | null> {
+  const { data, error } = await supabase.from("paramin_subscriptions").select("shop, status, trial_ends_at, paid_until, price_year, commission_pct, tracking_key").eq("shop", shopId).maybeSingle();
+  if (error || !data) return null;
+  return { ...(data as Subscription), price_year: Number(data.price_year), commission_pct: Number(data.commission_pct) };
+}
+
+export function subscriptionState(s: Subscription | null) {
+  if (!s) return { kind: "none" as const, daysLeft: 0 };
+  const now = Date.now();
+  if (s.status === "active" && s.paid_until && new Date(s.paid_until).getTime() + 86400000 > now) return { kind: "active" as const, daysLeft: Math.ceil((new Date(s.paid_until).getTime() + 86400000 - now) / 86400000) };
+  if (s.status === "trial" && s.trial_ends_at && new Date(s.trial_ends_at).getTime() > now) return { kind: "trial" as const, daysLeft: Math.ceil((new Date(s.trial_ends_at).getTime() - now) / 86400000) };
+  return { kind: "expired" as const, daysLeft: 0 };
+}
+
+export type ConversionRow = { created_at: string; order_ref: string; total: number; items: number | null; product_id: string | null; cancelled: boolean };
+
+export async function conversionStats(supabase: Awaited<ReturnType<typeof supabaseServer>>, shopId: string, pct: number) {
+  const since = new Date(Date.now() - 90 * 86400000).toISOString();
+  const { data } = await supabase.from("paramin_conversions").select("created_at, order_ref, total, items, product_id, cancelled").eq("shop", shopId).gte("created_at", since).order("created_at", { ascending: false }).limit(2000);
+  const rows = ((data || []) as ConversionRow[]).map((r) => ({ ...r, total: Number(r.total) }));
+  const monthKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Africa/Tunis" }).slice(0, 7);
+  const months = new Map<string, { month: string; orders: number; revenue: number; commission: number }>();
+  for (const r of rows) {
+    if (r.cancelled) continue;
+    const k = monthKey(new Date(r.created_at));
+    const e = months.get(k) || { month: k, orders: 0, revenue: 0, commission: 0 };
+    e.orders++;
+    e.revenue += r.total;
+    e.commission = Math.round(e.revenue * pct) / 100;
+    months.set(k, e);
+  }
+  const current = monthKey(new Date());
+  return { rows, months: [...months.values()].sort((a, b) => b.month.localeCompare(a.month)), thisMonth: months.get(current) || { month: current, orders: 0, revenue: 0, commission: 0 } };
 }

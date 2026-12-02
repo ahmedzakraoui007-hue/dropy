@@ -333,3 +333,26 @@ export function categoryCounts() {
 }
 
 export const fmt = (n: number | null | undefined) => (n == null ? "—" : n.toFixed(3).replace(".", ","));
+
+let menuCache: { at: string; data: Record<string, { count: number; brands: { slug: string; name: string; count: number; combo: boolean }[]; products: Product[] }> } | null = null;
+
+export function megaMenu() {
+  const c = load();
+  if (menuCache && menuCache.at === c.generatedAt) return menuCache.data;
+  const combos = new Set(brandCategoryCombos().map((e) => `${e.brand}|${e.category}`));
+  const counts = categoryCounts();
+  const data: NonNullable<typeof menuCache>["data"] = {};
+  for (const cat of CATEGORY_IDS) {
+    if (cat === "autres") continue;
+    const m = new Map<string, { slug: string; name: string; count: number; combo: boolean }>();
+    for (const p of c.products) {
+      if (p.category !== cat || !p.brandSlug || !p.brand) continue;
+      const e = m.get(p.brandSlug) || { slug: p.brandSlug, name: p.brand, count: 0, combo: combos.has(`${p.brandSlug}|${cat}`) };
+      e.count++;
+      m.set(p.brandSlug, e);
+    }
+    data[cat] = { count: counts[cat] || 0, brands: [...m.values()].sort((a, b) => b.count - a.count).slice(0, 15), products: popularIn(cat, 3) };
+  }
+  menuCache = { at: c.generatedAt, data };
+  return data;
+}

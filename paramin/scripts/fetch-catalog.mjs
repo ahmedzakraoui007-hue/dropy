@@ -37,6 +37,14 @@ async function main() {
     console.log(`Catalogue téléchargé : ${parsed.products.length} produits, généré le ${parsed.generatedAt}.`);
     return;
   }
+  if (mode === "previous") {
+    if (!storage) throw new Error("PARAMIN_STORAGE_URL est requis.");
+    const buf = await download("catalog.json.gz");
+    if (!buf) return console.log("Pas de catalogue précédent.");
+    await writeFile(new URL("catalog-prev.json", dataDir), buf);
+    console.log("Catalogue de la veille gardé pour comparer les prix.");
+    return;
+  }
   if (mode === "raw") {
     if (!storage) throw new Error("PARAMIN_STORAGE_URL est requis.");
     const buf = await download("raw.json.gz");

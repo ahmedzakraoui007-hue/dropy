@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { getT } from "@/lib/i18n";
 import { lp, type Lang } from "@/lib/site";
-import { CATEGORY_IDS } from "@/lib/catalog";
+import { CATEGORY_IDS, fmt, megaMenu } from "@/lib/catalog";
+import ProductImage from "./ProductImage";
 import Logo from "./Logo";
 import SearchBox from "./SearchBox";
 import LangSwitch from "./LangSwitch";
@@ -10,6 +11,7 @@ import { searchLabels } from "./labels";
 
 export default function Header({ lang }: { lang: Lang }) {
   const { t } = getT(lang);
+  const menu = megaMenu();
   return (
     <header className="relative z-40 bg-paper shadow-[0_1px_0_var(--color-line)] md:sticky md:top-0">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2.5 px-4 py-3">
@@ -33,13 +35,59 @@ export default function Header({ lang }: { lang: Lang }) {
       </div>
       <nav className="border-t border-line">
         <ul className="scrollbar-none mx-auto flex max-w-7xl gap-5 overflow-x-auto px-4 text-sm">
-          {CATEGORY_IDS.filter((c) => c !== "autres").map((c) => (
-            <li key={c} className="shrink-0">
-              <Link href={lp(lang, `/categorie/${c}`)} className="block border-b-2 border-transparent py-2.5 text-ink hover:border-brand hover:text-brand">
-                {t.catNames[c]}
-              </Link>
-            </li>
-          ))}
+          {CATEGORY_IDS.filter((c) => c !== "autres").map((c) => {
+            const m = menu[c];
+            return (
+              <li key={c} className="group shrink-0">
+                <Link href={lp(lang, `/categorie/${c}`)} className="block border-b-2 border-transparent py-2.5 text-ink hover:border-brand hover:text-brand group-hover:border-brand group-hover:text-brand">
+                  {t.catNames[c]}
+                </Link>
+                {m && m.brands.length ? (
+                  <div className="absolute inset-x-0 top-full hidden border-t border-line bg-paper shadow-[0_12px_24px_-12px_rgba(0,0,0,0.25)] md:group-focus-within:block md:group-hover:block">
+                    <div className="mx-auto grid max-w-7xl gap-8 px-4 py-6 lg:grid-cols-[1fr_1.4fr]">
+                      <div>
+                        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-soft">{t.menuBrands}</p>
+                        <ul className="columns-2 gap-6 sm:columns-3" dir="ltr">
+                          {m.brands.map((b) => (
+                            <li key={b.slug} className="break-inside-avoid py-1">
+                              <Link href={lp(lang, b.combo ? `/marque/${b.slug}/${c}` : `/marque/${b.slug}`)} className="hover:text-brand hover:underline">
+                                {b.name}
+                              </Link>{" "}
+                              <span className="text-xs text-ink-soft num">{b.count}</span>
+                            </li>
+                          ))}
+                        </ul>
+                        <Link href={lp(lang, `/categorie/${c}`)} className="mt-4 inline-block font-medium text-brand hover:underline">
+                          {t.menuAll(t.catNames[c], m.count.toLocaleString("fr-FR"))}
+                        </Link>
+                      </div>
+                      <div className="hidden lg:block">
+                        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-soft">{t.menuPopular}</p>
+                        <ul className="grid grid-cols-3 gap-4">
+                          {m.products.map((p) => (
+                            <li key={p.id}>
+                              <Link href={lp(lang, `/produit/${p.slug}`)} className="group/p block rounded-lg border border-line p-3 hover:border-brand">
+                                <span className="block h-28">
+                                  <ProductImage images={p.images} alt="" className="h-full w-full object-contain" />
+                                </span>
+                                <span className="mt-2 block text-xs uppercase text-ink-soft">{p.brand}</span>
+                                <span className="line-clamp-2 group-hover/p:text-brand" dir="auto">
+                                  {p.title}
+                                </span>
+                                <span className="mt-1 block text-xs text-ink-soft">
+                                  {t.menuFrom} <b className="text-sm font-semibold text-brand num">{fmt(p.minPrice)} DT</b>
+                                </span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
           <li className="shrink-0">
             <Link href={lp(lang, "/marques")} className="block border-b-2 border-transparent py-2.5 font-medium text-ink hover:border-brand hover:text-brand">
               {t.allBrands}

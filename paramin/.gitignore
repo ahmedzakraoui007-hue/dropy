@@ -8,3 +8,4 @@ data/clicks.jsonl
 data/catalog.json
 data/*.log
 .env*
+data/catalog-prev.json
