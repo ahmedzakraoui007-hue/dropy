@@ -102,7 +102,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
         ]}
       />
 
-      <div className="grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-10">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-10 [&>*]:min-w-0">
         <div className="aspect-square rounded-lg border border-line bg-paper p-6">
           <ProductImage images={p.images} alt={p.title} lazy={false} large className="h-full w-full object-contain" />
         </div>
