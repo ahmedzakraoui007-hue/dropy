@@ -1,8 +1,8 @@
 export type LegalDoc = { title: string; description: string; updated: string; sections: { h: string; p: string[] }[] };
 export type LegalKey = "mentions" | "conditions" | "confidentialite";
 
-const CONTACT_FR = "E-mail : ahmed@dropy.store · WhatsApp : +216 54 302 654";
-const CONTACT_AR = "البريد الإلكتروني: ahmed@dropy.store · واتساب: ‎+216 54 302 654";
+const CONTACT_FR = "E-mail : contact@dropy.store";
+const CONTACT_AR = "البريد الإلكتروني: contact@dropy.store";
 
 export const legal: Record<"fr" | "ar", Record<LegalKey, LegalDoc>> = {
   fr: {

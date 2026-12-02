@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Check, MessageCircle } from "lucide-react";
+import { Check, Mail } from "lucide-react";
 import { getT } from "@/lib/i18n";
-import { alternates, WHATSAPP, type Lang } from "@/lib/site";
+import { alternates, CONTACT_EMAIL, type Lang } from "@/lib/site";
 import { stats } from "@/lib/catalog";
 import Breadcrumbs from "@/components/Breadcrumbs";
 
@@ -71,8 +71,8 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
         </div>
         <p className="mt-3 text-xs text-ink-soft">{t.planNote}</p>
       </section>
-      <a href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(t.addMsg)}`} target="_blank" rel="noopener" className="mt-8 inline-flex items-center gap-2 rounded-md bg-brand px-5 py-3 font-medium text-paper hover:bg-brand-deep">
-        <MessageCircle className="h-5 w-5" />
+      <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Paramin : référencer ma parapharmacie")}&body=${encodeURIComponent(t.addMsg)}`} className="mt-8 inline-flex items-center gap-2 rounded-md bg-brand px-5 py-3 font-medium text-paper hover:bg-brand-deep">
+        <Mail className="h-5 w-5" />
         {t.addBtn}
       </a>
       <p className="mt-5 max-w-2xl text-sm text-ink-soft">{t.alreadyListed}</p>
