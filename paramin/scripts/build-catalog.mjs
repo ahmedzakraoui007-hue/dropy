@@ -121,10 +121,11 @@ async function main() {
   const canon = (k) => (k ? canonical.get(k) || k : k);
   const brandKeys = [...brandMap.entries()].filter(([, e]) => e.count >= 3).map(([k]) => k).sort((a, b) => b.length - a.length);
   const brandLabel = (k) => {
-    const target = k.replace(/ /g, "");
-    const names = [...brandMap.get(k).names.entries()].sort((a, b) => Number(norm(b[0]).replace(/ /g, "") === target) - Number(norm(a[0]).replace(/ /g, "") === target) || b[1] - a[1]).map(([n]) => n);
+    const target = compact(k);
+    const score = (n) => (norm(n).replace(/ /g, "") === target ? 2 : compact(norm(n)) === target ? 1 : 0);
+    const names = [...brandMap.get(k).names.entries()].sort((a, b) => score(b[0]) - score(a[0]) || b[1] - a[1]).map(([n]) => n);
     const mixed = names.find((n) => n !== n.toUpperCase());
-    return mixed || titleCase(names[0]);
+    return (mixed || titleCase(names[0])).replace(/\s+(tunisie|tn|officiel|official)$/i, "");
   };
 
   for (const o of offers) {

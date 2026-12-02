@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { MessageCircle } from "lucide-react";
+import { Check, MessageCircle } from "lucide-react";
 import { getT } from "@/lib/i18n";
 import { alternates, WHATSAPP, type Lang } from "@/lib/site";
 import { stats } from "@/lib/catalog";
@@ -36,6 +36,41 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
           </div>
         ))}
       </div>
+      <section className="mt-10">
+        <h2 className="border-b border-line pb-2 text-lg font-semibold">{t.plansTitle}</h2>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div className="rounded-lg border border-line p-5">
+            <p className="font-semibold">{t.planFree}</p>
+            <p className="mt-1 text-2xl font-semibold num">{t.planFreePrice}</p>
+            <ul className="mt-4 space-y-2 text-sm text-ink-soft">
+              {t.planFreeItems.map((x) => (
+                <li key={x} className="flex gap-2">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                  {x}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-lg border-2 border-brand p-5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-semibold">{t.planPartner}</p>
+              <span className="rounded bg-brand px-2 py-0.5 text-xs font-medium text-paper">{t.planTrial}</span>
+            </div>
+            <p className="mt-1 text-2xl font-semibold text-brand num">{t.planPartnerPrice}</p>
+            <p className="text-xs text-ink-soft">{t.planPartnerAlt}</p>
+            <ul className="mt-4 space-y-2 text-sm text-ink-soft">
+              {t.planPartnerItems.map((x) => (
+                <li key={x} className="flex gap-2">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                  {x}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 text-xs font-medium text-deal">{t.planLaunch}</p>
+          </div>
+        </div>
+        <p className="mt-3 text-xs text-ink-soft">{t.planNote}</p>
+      </section>
       <a href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(t.addMsg)}`} target="_blank" rel="noopener" className="mt-8 inline-flex items-center gap-2 rounded-md bg-brand px-5 py-3 font-medium text-paper hover:bg-brand-deep">
         <MessageCircle className="h-5 w-5" />
         {t.addBtn}
