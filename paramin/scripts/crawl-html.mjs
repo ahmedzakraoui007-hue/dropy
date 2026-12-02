@@ -1,4 +1,4 @@
-import { writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { decode, extractEan } from "./crawl.mjs";
 import { htmlShops } from "./shops-html.mjs";
 
@@ -185,6 +185,82 @@ function dataProduct(html) {
   }
 }
 
+function nuxtProduct(html, url) {
+  const raw = html.match(/<script[^>]*id="__NUXT_DATA__"[^>]*>([\s\S]*?)<\/script>/)?.[1];
+  if (!raw) return null;
+  let a;
+  try {
+    a = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  const slug = decodeURIComponent(new URL(url).pathname.split("/").filter(Boolean).pop() || "");
+  const r = (i) => (typeof i === "number" ? a[i] : i);
+  const node = a.find((v) => v && typeof v === "object" && !Array.isArray(v) && "sellingPrice" in v && r(v.slug) === slug);
+  if (!node) return null;
+  const brand = r(node.brand);
+  const status = String(r(node.availabilityStatus) || "");
+  const price = Number(r(node.sellingPrice)) / 1000;
+  const regular = Number(r(node.compareAtPrice)) / 1000;
+  return {
+    name: r(node.name),
+    brand: brand && typeof brand === "object" ? r(brand.name) : null,
+    price: price > 0 ? price : null,
+    regular: regular > 0 ? regular : null,
+    eans: [r(node.barcode), r(node.sku)],
+    inStock: status ? !/OUT|UNAVAILABLE/i.test(status) : null,
+  };
+}
+
+function nextProduct(html) {
+  if (!html.includes("self.__next_f.push")) return null;
+  let text = "";
+  for (const [, s] of html.matchAll(/self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)/g)) {
+    try {
+      text += JSON.parse(`"${s}"`);
+    } catch {}
+  }
+  const start = text.indexOf('"product":{"id":');
+  if (start < 0) return null;
+  const from = text.indexOf("{", start);
+  let depth = 0;
+  let inStr = false;
+  let end = -1;
+  for (let i = from; i < text.length; i++) {
+    const c = text[i];
+    if (inStr) {
+      if (c === "\\") i++;
+      else if (c === '"') inStr = false;
+    } else if (c === '"') inStr = true;
+    else if (c === "{") depth++;
+    else if (c === "}" && --depth === 0) {
+      end = i;
+      break;
+    }
+  }
+  if (end < 0) return null;
+  let p;
+  try {
+    p = JSON.parse(text.slice(from, end + 1));
+  } catch {
+    return null;
+  }
+  const items = Array.isArray(p.items) ? p.items : [];
+  const item = items.find((x) => x.isDefault) || items[0];
+  const pr = item?.prices?.find((x) => !x.currency || x.currency === "TND") || item?.prices?.[0];
+  if (!item || !pr) return null;
+  const media = (p.media || []).find((m) => /image/i.test(m.mediaType || "image"));
+  return {
+    name: p.name,
+    brand: p.brand?.name || null,
+    price: Number(pr.promotionalPrice ?? pr.realPrice) || null,
+    regular: Number(pr.realPrice) || null,
+    eans: [item.barcode, item.sku, item.manufacturerPartNumber],
+    inStock: typeof item.inStock === "boolean" ? items.some((x) => x.inStock) : null,
+    image: media?.mediaPath || null,
+  };
+}
+
 export function parsePrice(v) {
   if (v == null) return null;
   if (typeof v === "number") return v > 0 ? v : null;
@@ -215,7 +291,7 @@ function availability(v) {
 
 function mainArea(html) {
   const body = Math.max(0, html.search(/<body\b/i));
-  const starts = ["js-product-prices", 'class="product-prices', "price-group", 'class="product-price-group'].map((k) => html.indexOf(k, body)).filter((i) => i >= 0);
+  const starts = ["js-product-prices", 'class="product-prices', "price-group", 'class="product-price-group', 'id="priceValue"', '<ins class="font-size-36'].map((k) => html.indexOf(k, body)).filter((i) => i >= 0);
   if (!starts.length) return "";
   const start = Math.min(...starts);
   const chunk = html.slice(start, start + 5000);
@@ -238,12 +314,13 @@ function breadcrumbs(html, ld) {
       .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
       .map((e) => decode(e.name ?? e.item?.name ?? ""));
   } else {
-    const nav = html.match(/<(?:nav|ol|ul)[^>]*class="[^"]*breadcrumb[^"]*"[^>]*>([\s\S]*?)<\/(?:nav|ol|ul)>/i)?.[1] || "";
-    names = [...nav.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].map((m) => decode(m[1]));
+    const body = Math.max(0, html.search(/<body\b/i));
+    const m = html.slice(body).match(/<(?:nav|ol|ul|div)\b[^>]*class="(?![^"]*mobile)[^"]*breadcrumb[^"]*"[^>]*>([\s\S]*?)<\/(?:ol|ul)>/i);
+    names = [...(m?.[1] || "").matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].map((x) => decode(x[1]));
   }
   names = names.filter(Boolean);
   if (names.length && /^(accueil|home|الرئيسية)$/i.test(names[0])) names = names.slice(1);
-  return names.slice(0, -1).filter((n) => n.length < 80);
+  return names.slice(0, -1).filter((n) => n.length < 80 && !/^(catalogue|produits|boutique)$/i.test(n));
 }
 
 function firstImage(...cands) {
@@ -262,6 +339,8 @@ export function parseProduct(shop, entry, html) {
   const area = mainArea(html);
   const offer = [].concat(p?.offers || [])[0] || null;
   const m1 = (k) => meta[k]?.[0] ?? null;
+  const app = (shop.platform === "nuxt" ? nuxtProduct(html, entry.loc) : null) || (shop.platform === "next" ? nextProduct(html) : null) || {};
+  const listPrice = [].concat(offer?.priceSpecification || []).find((s) => /ListPrice/i.test(s?.priceType || ""))?.price;
 
   const currency = offer?.priceCurrency || m1("product:price:currency");
   if (currency && !/^(TND|DT)$/i.test(currency)) return null;
@@ -273,26 +352,33 @@ export function parseProduct(shop, entry, html) {
     textPrice(area, "current-price") ??
     textPrice(area, "product__price") ??
     textPrice(area, "product-price") ??
+    textPrice(area, "new-price") ??
+    area.slice(0, 400).match(/<ins\b[^>]*>([^<]+)</)?.[1] ??
     null;
   const ldPrice = offer?.price ?? offer?.lowPrice ?? null;
-  const candidates = shop.platform === "opencart" ? [htmlPrice, ldPrice] : [ldPrice, htmlPrice, dp?.price_amount, m1("product:price:amount")];
+  const candidates = shop.platform === "opencart" ? [htmlPrice, ldPrice] : [app.price, ldPrice, htmlPrice, dp?.price_amount, m1("product:price:amount")];
   const price = candidates.map(parsePrice).find(Boolean) ?? null;
   if (!price) return null;
 
   const regularRaw =
+    app.regular ??
+    listPrice ??
     (dp?.has_discount ? dp?.regular_price_amount ?? dp?.regular_price : null) ??
     textPrice(area, "product-price-old") ??
     textPrice(area, "product__regular-price") ??
     textPrice(area, "regular-price") ??
+    textPrice(area, "old-price") ??
+    area.slice(0, 400).match(/<del\b[^>]*>([\s\S]*?)<\/del>/)?.[1]?.replace(/<[^>]+>/g, " ") ??
     null;
   const regular = parsePrice(regularRaw);
 
-  const name = decode(p?.name) || decode(dp?.name) || decode(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]) || (m1("og:title") || "").replace(/\s*[|–-]\s*[^|–-]+$/, "");
+  const name = decode(app.name) || decode(p?.name) || decode(dp?.name) || decode(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]) || (m1("og:title") || "").replace(/\s*[|–-]\s*[^|–-]+$/, "");
   if (!name) return null;
 
   const brandLd = typeof p?.brand === "string" ? p.brand : p?.brand?.name;
   const manuBlock = html.match(/class="[^"]*product-manufacturer[^"]*"[^>]*>([\s\S]{0,600}?)<\/(?:div|span)>/i)?.[1] || "";
   const brand =
+    decode(app.brand) ||
     decode(brandLd) ||
     m1("brand") ||
     m1("product:brand") ||
@@ -303,16 +389,18 @@ export function parseProduct(shop, entry, html) {
 
   const skuish = (v) => (/^\d{8}$|^\d{13}$/.test(String(v ?? "").trim()) ? String(v).trim() : null);
   const ean = cleanEan(
+    ...(app.eans || []).map(skuish),
     p?.gtin13, p?.gtin, p?.gtin14, p?.gtin12, p?.gtin8, offer?.gtin13, offer?.gtin,
     dp?.ean13, dp?.upc,
     html.match(/itemprop="gtin1?3?"[^>]*content="(\d+)"/i)?.[1],
     html.match(/EAN\s*:?\s*<\/(?:dt|label|span|b|strong)>\s*<(?:dd|span)[^>]*>\s*(\d{8,14})/i)?.[1],
     skuish(p?.sku), skuish(offer?.sku), skuish(p?.mpn), skuish(dp?.reference),
     skuish(area.match(/class="product-reference"[\s\S]{0,200}?<span[^>]*>\s*([^<]+?)\s*</)?.[1]),
-    shop.eanInUrl ? entry.loc.match(/-(\d{8,14})\.html$/)?.[1] : null,
+    shop.eanInUrl ? entry.loc.match(/-(\d{8,14})(?:\.html)?\/?$/)?.[1] : null,
   );
 
   const inStock =
+    app.inStock ??
     availability(offer?.availability) ??
     availability(m1("product:availability")) ??
     availability(dp?.availability) ??
@@ -324,6 +412,7 @@ export function parseProduct(shop, entry, html) {
   if (!categories.length) categories = [decode(p?.category) || decode(dp?.category_name)].filter(Boolean);
 
   const id =
+    (shop.idPattern && entry.loc.match(shop.idPattern)?.[1]) ||
     String(dp?.id_product ?? "") ||
     entry.loc.match(/\/(\d+)-[^/]*\.html$/)?.[1] ||
     html.match(/name="product_id" value="(\d+)"/)?.[1] ||
@@ -333,19 +422,35 @@ export function parseProduct(shop, entry, html) {
     shop: shop.id,
     id,
     name,
-    brand: brand ? brand.trim() : null,
+    brand: brand && brand.trim().toLowerCase() !== shop.name.toLowerCase() ? brand.trim() : null,
     ean,
     price,
     regular: regular && regular > price ? regular : null,
     inStock,
     url: entry.loc,
-    image: firstImage(p?.image, offer?.image, meta["og:image"] || [], entry.image),
+    image: firstImage(app.image, p?.image, offer?.image, meta["og:image"] || [], entry.image),
     categories,
   };
 }
 
-async function save(shop, offers) {
-  await writeFile(new URL(`../data/raw/${shop.id}.json`, import.meta.url), JSON.stringify({ shop: shop.id, crawledAt: new Date().toISOString(), offers }));
+const rawFile = (shop) => new URL(`../data/raw/${shop.id}.json`, import.meta.url);
+
+async function loadPrevious(shop) {
+  try {
+    const data = JSON.parse(await readFile(rawFile(shop), "utf8"));
+    return Array.isArray(data?.offers) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+async function save(shop, offers, checked) {
+  if (offers.length === 0) {
+    console.error(`${shop.id}: ERREUR aucun produit lu, données précédentes conservées`);
+    return false;
+  }
+  await writeFile(rawFile(shop), JSON.stringify({ shop: shop.id, crawledAt: new Date().toISOString(), offers, checked }));
+  return true;
 }
 
 function sample(list, n) {
@@ -353,7 +458,7 @@ function sample(list, n) {
   return Array.from({ length: n }, (_, i) => list[Math.floor((i * list.length) / n)]);
 }
 
-async function crawlShop(shop, limit) {
+async function crawlShop(shop, opts) {
   const client = makeClient(shop);
   const robots = await client.get(`${shop.url}/robots.txt`);
   const robotsTxt = robots.body || "";
@@ -362,20 +467,54 @@ async function crawlShop(shop, limit) {
   const robotsSitemaps = [...robotsTxt.matchAll(/^\s*sitemap\s*:\s*(\S+)/gim)].map((m) => m[1]);
   const all = await listProducts(shop, client, robotsSitemaps);
   const permitted = all.filter((e) => allowed(client.rules, e.loc));
-  const targets = sample(permitted, limit);
-  console.log(`${shop.id}: ${all.length} fiches dans le sitemap, ${all.length - permitted.length} interdites par robots.txt, ${targets.length} à lire`);
-  const offers = [];
-  const seen = new Set();
+  if (!permitted.length) throw new Error("aucune fiche trouvée dans le sitemap, données précédentes conservées");
+
+  const prev = await loadPrevious(shop);
+  const prevByUrl = new Map((prev?.offers || []).map((o) => [o.url, o]));
+  const checked = { ...(prev?.checked || {}) };
+  for (const o of prev?.offers || []) checked[o.url] ||= prev.crawledAt;
+  const order = [...permitted].sort((a, b) => (checked[a.loc] || "").localeCompare(checked[b.loc] || ""));
+  let targets = opts.limit ? sample(permitted, opts.limit) : order;
+  if (opts.maxPerSite) targets = targets.slice(0, opts.maxPerSite);
+  console.log(`${shop.id}: ${all.length} fiches dans le sitemap, ${all.length - permitted.length} interdites par robots.txt, ${targets.length} à lire (les moins récentes d'abord), ${prevByUrl.size} produits déjà connus`);
+
+  const visited = new Map();
+  const build = () => {
+    const now = new Date().toISOString();
+    const offers = [];
+    const ids = new Set();
+    const nextChecked = {};
+    for (const e of permitted) {
+      const o = visited.has(e.loc) ? visited.get(e.loc) : prevByUrl.get(e.loc);
+      if (visited.has(e.loc)) nextChecked[e.loc] = now;
+      else if (checked[e.loc]) nextChecked[e.loc] = checked[e.loc];
+      if (o && !ids.has(o.id)) {
+        ids.add(o.id);
+        offers.push(o);
+      }
+    }
+    return { offers, checked: nextChecked };
+  };
+
+  let read = 0;
   let failed = 0;
   let blocked = null;
+  let stoppedByTime = false;
   for (const [i, entry] of targets.entries()) {
+    if (opts.deadline && Date.now() > opts.deadline) {
+      stoppedByTime = true;
+      break;
+    }
     try {
-      const { body } = await client.get(entry.loc);
-      const offer = body ? parseProduct(shop, entry, body) : null;
-      if (offer && !seen.has(offer.id)) {
-        seen.add(offer.id);
-        offers.push(offer);
-      } else if (!offer) failed++;
+      const res = await client.get(entry.loc);
+      const offer = res.body ? parseProduct(shop, entry, res.body) : null;
+      if (offer) {
+        visited.set(entry.loc, offer);
+        read++;
+      } else {
+        failed++;
+        if (res.status === 404 || res.status === 410 || (res.status >= 200 && res.status < 400)) visited.set(entry.loc, null);
+      }
     } catch (e) {
       if (e instanceof Blocked) {
         blocked = e.message;
@@ -383,27 +522,52 @@ async function crawlShop(shop, limit) {
       }
       failed++;
     }
-    if ((i + 1) % 50 === 0) console.log(`${shop.id}: ${i + 1}/${targets.length} fiches, ${offers.length} produits`);
-    if ((i + 1) % SAVE_EVERY === 0) await save(shop, offers);
+    if ((i + 1) % 50 === 0) console.log(`${shop.id}: ${i + 1}/${targets.length} fiches, ${read} produits lus`);
+    if ((i + 1) % SAVE_EVERY === 0) {
+      const b = build();
+      await save(shop, b.offers, b.checked);
+    }
   }
-  await save(shop, offers);
-  return { count: offers.length, withEan: offers.filter((o) => o.ean).length, failed, blocked, requests: client.requests };
+  const b = build();
+  const saved = await save(shop, b.offers, b.checked);
+  return {
+    count: b.offers.length,
+    withEan: b.offers.filter((o) => o.ean).length,
+    read,
+    failed,
+    blocked,
+    saved,
+    stoppedByTime,
+  };
+}
+
+function option(args, name) {
+  const i = args.indexOf(name);
+  return i >= 0 ? Number(args[i + 1]) : 0;
 }
 
 async function main() {
   const args = process.argv.slice(2);
-  const li = args.indexOf("--limit");
-  const limit = li >= 0 ? Number(args[li + 1]) : 0;
-  const only = args.filter((a, i) => !a.startsWith("--") && !(li >= 0 && i === li + 1));
+  const valued = new Set(["--limit", "--max-per-site", "--minutes"]);
+  const limit = option(args, "--limit");
+  const maxPerSite = option(args, "--max-per-site");
+  const minutes = option(args, "--minutes") || (process.env.GITHUB_ACTIONS ? 85 : 0);
+  const deadline = minutes ? Date.now() + minutes * 60000 : 0;
+  const only = args.filter((a, i) => !a.startsWith("--") && !valued.has(args[i - 1]));
   const targets = only.length ? htmlShops.filter((s) => only.includes(s.id)) : htmlShops;
   await mkdir(new URL("../data/raw/", import.meta.url), { recursive: true });
-  const results = await Promise.allSettled(targets.map((shop) => crawlShop(shop, limit)));
+  if (minutes) console.log(`Budget : ${minutes} min, les fiches non relues gardent leurs données précédentes.`);
+  const results = await Promise.allSettled(targets.map((shop) => crawlShop(shop, { limit, maxPerSite, deadline })));
   console.log("");
   for (const [i, r] of results.entries()) {
     const id = targets[i].id;
     if (r.status === "rejected") console.log(id, `ERREUR ${r.reason?.message}`);
     else if (r.value.skipped) console.log(id, `SAUTÉ : ${r.value.skipped}`);
-    else console.log(id, `${r.value.count} produits, ${r.value.withEan} avec EAN, ${r.value.failed} fiches sans données${r.value.blocked ? `, ARRÊT : ${r.value.blocked}` : ""}`);
+    else {
+      const v = r.value;
+      const extra = [v.blocked && `ARRÊT : ${v.blocked}`, v.stoppedByTime && "budget de temps atteint, reprise au prochain passage", !v.saved && "fichier non écrit"].filter(Boolean).join(", ");
+      console.log(id, `${v.count} produits (${v.read} relus ce passage), ${v.withEan} avec EAN, ${v.failed} fiches sans données${extra ? `, ${extra}` : ""}`);
+    }
   }
 }
 
