@@ -28,6 +28,9 @@ export default async function sitemap({ id }: { id: Promise<string> | string }):
       entry("/paras", updated, 0.5, "weekly"),
       entry("/marques", updated, 0.6, "weekly"),
       entry("/ajouter-ma-para", updated, 0.3, "monthly"),
+      entry("/mentions-legales", updated, 0.1, "yearly"),
+      entry("/conditions-utilisation", updated, 0.1, "yearly"),
+      entry("/confidentialite", updated, 0.1, "yearly"),
       ...CATEGORY_IDS.map((c) => entry(`/categorie/${c}`, updated, 0.8, "daily")),
       ...brands()
         .filter((b) => b.count >= 2)
