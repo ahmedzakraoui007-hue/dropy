@@ -58,6 +58,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
             </div>
             <p className="mt-1 text-2xl font-semibold text-brand num">{t.planPartnerPrice}</p>
             <p className="text-xs text-ink-soft">{t.planPartnerAlt}</p>
+            <p className="mt-2 rounded bg-brand-tint px-2.5 py-1.5 text-xs text-brand-deep">{t.planCommission}</p>
             <ul className="mt-4 space-y-2 text-sm text-ink-soft">
               {t.planPartnerItems.map((x) => (
                 <li key={x} className="flex gap-2">
