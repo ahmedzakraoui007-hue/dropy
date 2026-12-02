@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { getPT } from "@/lib/i18n-partner";
-import { alerts, clickStats, competitiveness, getPartner, opportunities, positioning } from "@/lib/partner";
+import { alerts, clickStats, competitiveness, conversionStats, getPartner, opportunities, positioning } from "@/lib/partner";
 import { fmt, getProductById } from "@/lib/catalog";
 import { lp, type Lang } from "@/lib/site";
 
@@ -17,14 +17,14 @@ export default async function Overview({ params, searchParams }: { params: Promi
   const pos = positioning(shop.id);
   const opp = opportunities(shop.id);
   const score = competitiveness(shop.id);
-  const [clicks, al] = await Promise.all([clickStats(partner.supabase, shop.id), alerts(partner.supabase, shop.id)]);
+  const [clicks, al, conv] = await Promise.all([clickStats(partner.supabase, shop.id), alerts(partner.supabase, shop.id), conversionStats(partner.supabase, shop.id, 2)]);
   const pct = (n: number) => (pos.compared ? Math.round((n * 100) / pos.compared) : 0);
   const q = partner.shops.length > 1 ? `?shop=${encodeURIComponent(shop.id)}` : "";
   const maxDay = Math.max(1, ...clicks.days.map((d) => d.n));
   const kpis: [string, string, string?][] = [
     [String(clicks.last7), pt.kVisits7, pt.vsPrev(clicks.last7 - clicks.prev7)],
     [String(clicks.total30), pt.kVisits30],
-    [`${fmt(clicks.value30)} DT`, pt.kValue30],
+    [String(conv.thisMonth.orders), pt.kOrders, `${fmt(conv.thisMonth.revenue)} DT`],
     [pos.listed.toLocaleString("fr-FR"), pt.kListed, `${pos.compared.toLocaleString("fr-FR")} ${pt.kCompared}`],
     [`${pct(pos.cheapest)} %`, pt.kCheapest, `${pos.cheapest.toLocaleString("fr-FR")}`],
     [`${pct(pos.priciest)} %`, pt.kPriciest, `${pos.priciest.toLocaleString("fr-FR")}`],
@@ -38,7 +38,6 @@ export default async function Overview({ params, searchParams }: { params: Promi
 
   return (
     <div className="space-y-8">
-      <h2 className="text-lg font-semibold">{shop.name}</h2>
       {score.n ? (
         <section className="flex flex-col gap-4 rounded-lg border border-line p-4 sm:flex-row sm:items-center">
           <div className="relative h-24 w-24 shrink-0" dir="ltr">

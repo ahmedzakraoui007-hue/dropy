@@ -209,3 +209,40 @@ export async function alerts(supabase: Awaited<ReturnType<typeof supabaseServer>
   const group = (k: AlertKind) => out.filter((a) => a.kind === k);
   return { undercut: group("undercut"), drop: group("drop"), rise: group("rise"), outOfStock: group("outOfStock"), total: out.length };
 }
+
+export type Subscription = { shop: string; status: "trial" | "active" | "expired" | "free"; trial_ends_at: string | null; paid_until: string | null; price_year: number; commission_pct: number; tracking_key: string };
+
+export async function getSubscription(supabase: Awaited<ReturnType<typeof supabaseServer>>, shopId: string): Promise<Subscription | null> {
+  const { data, error } = await supabase.from("paramin_subscriptions").select("shop, status, trial_ends_at, paid_until, price_year, commission_pct, tracking_key").eq("shop", shopId).maybeSingle();
+  if (error || !data) return null;
+  return { ...(data as Subscription), price_year: Number(data.price_year), commission_pct: Number(data.commission_pct) };
+}
+
+export function subscriptionState(s: Subscription | null) {
+  if (!s) return { kind: "none" as const, daysLeft: 0 };
+  const now = Date.now();
+  if (s.status === "active" && s.paid_until && new Date(s.paid_until).getTime() + 86400000 > now) return { kind: "active" as const, daysLeft: Math.ceil((new Date(s.paid_until).getTime() + 86400000 - now) / 86400000) };
+  if (s.status === "trial" && s.trial_ends_at && new Date(s.trial_ends_at).getTime() > now) return { kind: "trial" as const, daysLeft: Math.ceil((new Date(s.trial_ends_at).getTime() - now) / 86400000) };
+  return { kind: "expired" as const, daysLeft: 0 };
+}
+
+export type ConversionRow = { created_at: string; order_ref: string; total: number; items: number | null; product_id: string | null; cancelled: boolean };
+
+export async function conversionStats(supabase: Awaited<ReturnType<typeof supabaseServer>>, shopId: string, pct: number) {
+  const since = new Date(Date.now() - 90 * 86400000).toISOString();
+  const { data } = await supabase.from("paramin_conversions").select("created_at, order_ref, total, items, product_id, cancelled").eq("shop", shopId).gte("created_at", since).order("created_at", { ascending: false }).limit(2000);
+  const rows = ((data || []) as ConversionRow[]).map((r) => ({ ...r, total: Number(r.total) }));
+  const monthKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Africa/Tunis" }).slice(0, 7);
+  const months = new Map<string, { month: string; orders: number; revenue: number; commission: number }>();
+  for (const r of rows) {
+    if (r.cancelled) continue;
+    const k = monthKey(new Date(r.created_at));
+    const e = months.get(k) || { month: k, orders: 0, revenue: 0, commission: 0 };
+    e.orders++;
+    e.revenue += r.total;
+    e.commission = Math.round(e.revenue * pct) / 100;
+    months.set(k, e);
+  }
+  const current = monthKey(new Date());
+  return { rows, months: [...months.values()].sort((a, b) => b.month.localeCompare(a.month)), thisMonth: months.get(current) || { month: current, orders: 0, revenue: 0, commission: 0 } };
+}
