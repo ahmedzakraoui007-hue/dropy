@@ -1,4 +1,4 @@
-import { getCatalog, getShop, type Product } from "./catalog";
+import { getCatalog, getShop, type Offer, type Product } from "./catalog";
 import { supabaseServer } from "./supabase";
 
 export type PartnerShop = { id: string; name: string };
@@ -101,4 +101,76 @@ export type Settings = { shop: string; partner: boolean; free_shipping_from: num
 export async function getSettings(supabase: Awaited<ReturnType<typeof supabaseServer>>, shopId: string): Promise<Settings> {
   const { data } = await supabase.from("paramin_shop_settings").select("shop, partner, free_shipping_from, phone, excluded_products").eq("shop", shopId).maybeSingle();
   return (data as Settings) || { shop: shopId, partner: false, free_shipping_from: null, phone: null, excluded_products: [] };
+}
+
+type Pair = { p: Product; mine: Offer; others: Offer[] };
+
+function comparedPairs(shopId: string): Pair[] {
+  const out: Pair[] = [];
+  for (const p of getCatalog().products) {
+    const mine = p.offers.find((o) => o.shop === shopId && o.inStock);
+    if (!mine) continue;
+    const others = p.offers.filter((o) => o.inStock && o.shop !== shopId);
+    if (!others.length) continue;
+    const best = Math.min(...others.map((o) => o.price));
+    if (best <= 0 || mine.price / best > 2 || best / mine.price > 2) continue;
+    out.push({ p, mine, others });
+  }
+  return out;
+}
+
+export function competitiveness(shopId: string) {
+  const pairs = comparedPairs(shopId);
+  if (!pairs.length) return { score: 0, n: 0, within: 0 };
+  const within = pairs.filter(({ mine, others }) => mine.price <= Math.min(...others.map((o) => o.price)) * 1.02).length;
+  return { score: Math.round((within * 100) / pairs.length), n: pairs.length, within };
+}
+
+export type BreakdownRow = { key: string; label: string; n: number; cheapest: number; priciest: number; gapPct: number };
+
+export function breakdown(shopId: string, by: "brand" | "category"): BreakdownRow[] {
+  const m = new Map<string, BreakdownRow & { gapSum: number }>();
+  for (const { p, mine, others } of comparedPairs(shopId)) {
+    const key = by === "brand" ? p.brandSlug : p.category;
+    if (!key) continue;
+    const label = by === "brand" ? p.brand || key : key;
+    const best = Math.min(...others.map((o) => o.price));
+    const worst = Math.max(...others.map((o) => o.price));
+    const e = m.get(key) || { key, label, n: 0, cheapest: 0, priciest: 0, gapPct: 0, gapSum: 0 };
+    e.n++;
+    if (mine.price <= best) e.cheapest++;
+    if (mine.price >= worst && mine.price > best) e.priciest++;
+    e.gapSum += ((mine.price - best) / best) * 100;
+    m.set(key, e);
+  }
+  return [...m.values()]
+    .filter((e) => e.n >= 3)
+    .map(({ gapSum, ...e }) => ({ ...e, gapPct: Math.round((gapSum / e.n) * 10) / 10 }))
+    .sort((a, b) => b.n - a.n);
+}
+
+export type CompetitorRow = { shop: string; name: string; common: number; theyCheaper: number; youCheaper: number; diffPct: number };
+
+export function competitorsOf(shopId: string): CompetitorRow[] {
+  const m = new Map<string, CompetitorRow & { diffSum: number }>();
+  for (const { mine, others } of comparedPairs(shopId)) {
+    for (const o of others) {
+      const e = m.get(o.shop) || { shop: o.shop, name: getShop(o.shop)?.name ?? o.shop, common: 0, theyCheaper: 0, youCheaper: 0, diffPct: 0, diffSum: 0 };
+      e.common++;
+      if (o.price < mine.price - 0.0005) e.theyCheaper++;
+      else if (o.price > mine.price + 0.0005) e.youCheaper++;
+      e.diffSum += ((o.price - mine.price) / mine.price) * 100;
+      m.set(o.shop, e);
+    }
+  }
+  return [...m.values()].map(({ diffSum, ...e }) => ({ ...e, diffPct: Math.round((diffSum / e.common) * 10) / 10 })).sort((a, b) => b.common - a.common);
+}
+
+export function versus(shopId: string, otherId: string) {
+  const rows: { p: Product; mine: Offer; theirs: Offer; diff: number }[] = [];
+  for (const { p, mine, others } of comparedPairs(shopId)) {
+    const theirs = others.find((o) => o.shop === otherId);
+    if (theirs && theirs.price < mine.price - 0.0005) rows.push({ p, mine, theirs, diff: mine.price - theirs.price });
+  }
+  return rows.sort((a, b) => b.diff - a.diff);
 }

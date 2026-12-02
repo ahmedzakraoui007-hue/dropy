@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { getPT } from "@/lib/i18n-partner";
-import { clickStats, getPartner, opportunities, positioning } from "@/lib/partner";
+import { clickStats, competitiveness, getPartner, opportunities, positioning } from "@/lib/partner";
 import { fmt, getProductById } from "@/lib/catalog";
 import { lp, type Lang } from "@/lib/site";
 
@@ -16,6 +16,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   if (!shop) return null;
   const pos = positioning(shop.id);
   const opp = opportunities(shop.id);
+  const score = competitiveness(shop.id);
   const clicks = await clickStats(partner.supabase, shop.id);
   const pct = (n: number) => (pos.compared ? Math.round((n * 100) / pos.compared) : 0);
   const q = partner.shops.length > 1 ? `?shop=${encodeURIComponent(shop.id)}` : "";
@@ -37,6 +38,27 @@ export default async function Overview({ params, searchParams }: { params: Promi
   return (
     <div className="space-y-8">
       <h2 className="text-lg font-semibold">{shop.name}</h2>
+      {score.n ? (
+        <section className="flex flex-col gap-4 rounded-lg border border-line p-4 sm:flex-row sm:items-center">
+          <div className="relative h-24 w-24 shrink-0" dir="ltr">
+            <svg viewBox="0 0 36 36" className="h-full w-full -rotate-90">
+              <circle cx="18" cy="18" r="15.9" fill="none" className="stroke-mist" strokeWidth="3.5" />
+              <circle cx="18" cy="18" r="15.9" fill="none" className={score.score >= 70 ? "stroke-brand" : score.score >= 45 ? "stroke-amber-400" : "stroke-deal"} strokeWidth="3.5" strokeDasharray={`${score.score} 100`} pathLength={100} strokeLinecap="round" />
+            </svg>
+            <span className="absolute inset-0 grid place-items-center text-2xl font-semibold num">{score.score}</span>
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs uppercase text-ink-soft">{pt.scoreTitle}</p>
+            <p className="text-lg font-semibold">{pt.scoreLevel(score.score)}</p>
+            <p className="mt-1 text-sm text-ink-soft">{pt.scoreSub(score.within, score.n)}</p>
+            <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              <Link href={lp(lang, `/espace-para/prix${q}`)} className="text-brand hover:underline">{pt.tabs.prix}</Link>
+              <Link href={lp(lang, `/espace-para/concurrents${q}`)} className="text-brand hover:underline">{pt.tabs.concurrents}</Link>
+              <Link href={lp(lang, `/espace-para/analyse${q}`)} className="text-brand hover:underline">{pt.tabs.analyse}</Link>
+            </p>
+          </div>
+        </section>
+      ) : null}
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
         {kpis.map(([v, l, sub], i) => (
           <div key={l} className="rounded-lg border border-line p-3">

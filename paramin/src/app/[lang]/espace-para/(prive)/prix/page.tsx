@@ -1,3 +1,4 @@
+import { Download } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getPT } from "@/lib/i18n-partner";
 import { getPartner, positioning } from "@/lib/partner";
@@ -15,6 +16,10 @@ export default async function Prices({ params, searchParams }: { params: Promise
   const pos = positioning(shop.id);
   return (
     <div className="space-y-10">
+      <a href={`${lp(lang, "/espace-para/export")}?type=prix&shop=${encodeURIComponent(shop.id)}`} className="inline-flex items-center gap-2 rounded-md border border-line px-3 py-2 text-sm font-medium hover:border-brand hover:text-brand">
+        <Download className="h-4 w-4" />
+        {pt.exportCsv}
+      </a>
       <section>
         <h2 className="text-lg font-semibold">{pt.lossesTitle}</h2>
         <p className="mb-3 text-sm text-ink-soft">{pt.lossesSub}</p>
