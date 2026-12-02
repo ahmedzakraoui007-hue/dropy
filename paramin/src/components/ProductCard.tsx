@@ -15,7 +15,7 @@ export default function ProductCard({ p, t, lang, priority = false }: { p: Produ
       </div>
       <div className="mt-3 flex flex-1 flex-col">
         {p.brand ? <span className="text-xs uppercase text-ink-soft">{p.brand}</span> : null}
-        <h3 className="mt-0.5 line-clamp-2 text-sm leading-snug group-hover:text-brand">{p.title}</h3>
+        <h3 className="mt-0.5 line-clamp-2 text-sm leading-snug group-hover:text-brand" dir="auto">{p.title}</h3>
         <div className="mt-auto pt-2.5">
           {p.minPrice == null ? <span className="block text-xs text-alert">{t.outOfStock}</span> : <span className="block text-xs text-ink-soft">{t.fromPrice}</span>}
           <span className="text-lg font-semibold leading-tight num">{fmt(price)} DT</span>

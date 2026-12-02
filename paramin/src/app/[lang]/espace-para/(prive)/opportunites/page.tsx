@@ -17,7 +17,7 @@ function List({ items, lang, pt }: { items: Product[]; lang: Lang; pt: ReturnTyp
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-xs uppercase text-ink-soft">{p.brand}</span>
-              <span className="line-clamp-1">{p.title}</span>
+              <span className="line-clamp-1" dir="auto">{p.title}</span>
             </span>
             <span className="shrink-0 text-end">
               <span className="block font-semibold num">
