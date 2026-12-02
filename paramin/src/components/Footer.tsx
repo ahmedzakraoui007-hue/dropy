@@ -3,6 +3,8 @@ import { fmtDate, getT } from "@/lib/i18n";
 import { activeShops, brands, CATEGORY_IDS, stats } from "@/lib/catalog";
 import { lp, type Lang } from "@/lib/site";
 import Logo from "./Logo";
+import { legal } from "@/content/legal";
+import { LEGAL_PATHS } from "./LegalPage";
 
 export default function Footer({ lang }: { lang: Lang }) {
   const { t } = getT(lang);
@@ -69,9 +71,18 @@ export default function Footer({ lang }: { lang: Lang }) {
         </div>
       </div>
       <div className="border-t border-line">
-        <p className="mx-auto max-w-7xl px-4 py-4 text-xs text-ink-soft">
-          © {new Date(s.generatedAt).getFullYear()} Paramin · {t.footerBy}
-        </p>
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-4 text-xs text-ink-soft">
+          <p>
+            © {new Date(s.generatedAt).getFullYear()} Paramin · {t.footerBy}
+          </p>
+          <nav className="flex flex-wrap gap-x-4 gap-y-1">
+            {(Object.keys(LEGAL_PATHS) as (keyof typeof LEGAL_PATHS)[]).map((k) => (
+              <Link key={k} href={lp(lang, LEGAL_PATHS[k])} className="hover:text-brand hover:underline">
+                {legal[lang][k].title}
+              </Link>
+            ))}
+          </nav>
+        </div>
       </div>
     </footer>
   );

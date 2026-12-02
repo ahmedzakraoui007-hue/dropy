@@ -1,0 +1,86 @@
+export type LegalDoc = { title: string; description: string; updated: string; sections: { h: string; p: string[] }[] };
+export type LegalKey = "mentions" | "conditions" | "confidentialite";
+
+const CONTACT_FR = "E-mail : ahmed@dropy.store · WhatsApp : +216 54 302 654";
+const CONTACT_AR = "البريد الإلكتروني: ahmed@dropy.store · واتساب: ‎+216 54 302 654";
+
+export const legal: Record<"fr" | "ar", Record<LegalKey, LegalDoc>> = {
+  fr: {
+    mentions: {
+      title: "Mentions légales",
+      description: "Éditeur, hébergement et contact du comparateur de prix Paramin.",
+      updated: "Dernière mise à jour : 2 décembre 2026",
+      sections: [
+        { h: "Éditeur", p: ["Paramin est un service édité par Dropy, plateforme e-commerce tunisienne.", "Siège : Avenue Habib Bourguiba, Tunis, Tunisie.", CONTACT_FR] },
+        { h: "Hébergement", p: ["Le site est hébergé par Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis.", "Le catalogue des prix est stocké chez Supabase."] },
+        { h: "Contenus des parapharmacies", p: ["Les noms, prix, disponibilités et photos des produits sont relevés automatiquement sur les sites publics des parapharmacies. Les marques et les images appartiennent à leurs titulaires respectifs.", "Une parapharmacie ou un titulaire de droits peut demander la correction ou le retrait d'un contenu en nous écrivant."] },
+      ],
+    },
+    conditions: {
+      title: "Conditions d'utilisation",
+      description: "Conditions d'utilisation du comparateur de prix Paramin.",
+      updated: "Dernière mise à jour : 2 décembre 2026",
+      sections: [
+        { h: "1. Le service", p: ["Paramin compare gratuitement les prix publics des parapharmacies tunisiennes en ligne. Paramin ne vend aucun produit : en cliquant sur une offre, vous êtes redirigé vers le site de la parapharmacie, où vous passez commande directement."] },
+        { h: "2. Prix et informations", p: ["Les prix, disponibilités et descriptions sont relevés automatiquement et régulièrement. La date du relevé est affichée sur chaque fiche produit. Ils peuvent avoir changé depuis ou contenir des erreurs.", "Le prix, le stock et les frais de livraison qui font foi sont ceux affichés sur le site de la parapharmacie au moment de la commande."] },
+        { h: "3. Responsabilités", p: ["Paramin n'est pas partie au contrat de vente. La commande, le paiement, la livraison, le service après-vente et la conformité des produits relèvent de la parapharmacie.", "Les informations du site ne constituent pas un conseil médical ou pharmaceutique. Demandez conseil à un pharmacien ou à un médecin avant d'utiliser un produit."] },
+        { h: "4. Liens vers les parapharmacies", p: ["Les liens « Voir l'offre » passent par Paramin, qui ajoute à l'adresse un identifiant de clic aléatoire et des paramètres de suivi (utm). Ils permettent de compter les visites envoyées à chaque parapharmacie. Voir la politique de confidentialité."] },
+        { h: "5. Parapharmacies référencées", p: ["Le référencement est gratuit pendant le lancement. Une parapharmacie peut demander à tout moment la correction de ses informations, l'exclusion de certains produits ou le retrait de son site en nous écrivant."] },
+        { h: "6. Propriété intellectuelle", p: ["La structure, les textes et le logo de Paramin sont protégés. Les marques et photos des produits appartiennent à leurs titulaires. L'extraction automatisée du contenu de Paramin n'est pas autorisée sans accord écrit."] },
+        { h: "7. Droit applicable", p: ["Ces conditions sont régies par le droit tunisien. Tout litige relève des tribunaux compétents de Tunis.", "Nous pouvons modifier ces conditions ; la date de mise à jour figure en haut de cette page."] },
+        { h: "Contact", p: [CONTACT_FR] },
+      ],
+    },
+    confidentialite: {
+      title: "Politique de confidentialité",
+      description: "Quelles données Paramin collecte, pourquoi, et vos droits.",
+      updated: "Dernière mise à jour : 2 décembre 2026",
+      sections: [
+        { h: "En bref", p: ["Paramin fonctionne sans compte et sans formulaire. Nous ne collectons ni votre nom, ni votre téléphone, ni votre e-mail, et nous n'utilisons pas de cookies publicitaires."] },
+        { h: "Clics vers les parapharmacies", p: ["Quand vous cliquez sur « Voir l'offre », nous enregistrons : un identifiant de clic aléatoire, le produit, la parapharmacie, le prix affiché, la catégorie, la langue du site et la date. Nous n'enregistrons pas votre adresse IP ni votre navigateur.", "Ces données servent à établir des statistiques de visites envoyées à chaque parapharmacie. L'identifiant de clic et des paramètres de suivi (utm) sont ajoutés au lien et donc transmis à la parapharmacie, dont le site a sa propre politique de confidentialité."] },
+        { h: "Données gardées dans votre navigateur", p: ["Vos dernières recherches sont gardées dans votre navigateur (stockage local) pour vous les proposer à nouveau. Elles ne nous sont jamais envoyées et vous pouvez les effacer en vidant les données du site dans votre navigateur."] },
+        { h: "Hébergeur et partage", p: ["Notre hébergeur peut conserver des journaux techniques (adresse IP, navigateur, page demandée) pour la sécurité et le bon fonctionnement du service, selon sa propre politique.", "Les boutons WhatsApp et Facebook ne contactent ces services que si vous cliquez dessus."] },
+        { h: "Vos droits", p: ["Conformément à la loi organique n° 2004-63 du 27 juillet 2004 portant sur la protection des données à caractère personnel, vous pouvez nous écrire pour toute question ou demande concernant vos données.", CONTACT_FR] },
+      ],
+    },
+  },
+  ar: {
+    mentions: {
+      title: "البيانات القانونية",
+      description: "الناشر والاستضافة والاتصال بمقارن الأسعار Paramin.",
+      updated: "آخر تحديث: 2 ديسمبر 2026",
+      sections: [
+        { h: "الناشر", p: ["Paramin خدمة تنشرها Dropy، منصة تجارة إلكترونية تونسية.", "المقر: شارع الحبيب بورقيبة، تونس، تونس.", CONTACT_AR] },
+        { h: "الاستضافة", p: ["الموقع مستضاف لدى Vercel Inc.، 440 N Barranca Ave #4133, Covina, CA 91723، الولايات المتحدة.", "كتالوغ الأسعار مخزّن لدى Supabase."] },
+        { h: "محتوى البارافارماسيات", p: ["أسماء المنتجات وأسعارها وتوفرها وصورها مأخوذة آلياً من المواقع العمومية للبارافارماسيات. العلامات والصور ملك لأصحابها.", "يمكن للبارافارماسي أو لصاحب الحقوق طلب تصحيح أو حذف أي محتوى بمراسلتنا."] },
+      ],
+    },
+    conditions: {
+      title: "شروط الاستعمال",
+      description: "شروط استعمال مقارن الأسعار Paramin.",
+      updated: "آخر تحديث: 2 ديسمبر 2026",
+      sections: [
+        { h: "1. الخدمة", p: ["Paramin يقارن مجاناً الأسعار العمومية للبارافارماسيات التونسية على الإنترنت. Paramin لا يبيع أي منتج: عند الضغط على عرض، يتم توجيهك إلى موقع البارافارماسي حيث تطلب مباشرة."] },
+        { h: "2. الأسعار والمعلومات", p: ["الأسعار والتوفر والأوصاف مأخوذة آلياً وبانتظام، وتاريخ آخر تحديث معروض في كل صفحة منتج. قد تكون تغيرت منذ ذلك الوقت أو تحتوي على أخطاء.", "السعر والمخزون ومصاريف التوصيل المعتمدة هي المعروضة على موقع البارافارماسي عند الطلب."] },
+        { h: "3. المسؤوليات", p: ["Paramin ليس طرفاً في عقد البيع. الطلب والدفع والتوصيل وخدمة ما بعد البيع ومطابقة المنتجات من مسؤولية البارافارماسي.", "معلومات الموقع ليست نصيحة طبية أو صيدلانية. استشر صيدلياً أو طبيباً قبل استعمال أي منتج."] },
+        { h: "4. الروابط نحو البارافارماسيات", p: ["روابط « شوف العرض » تمر عبر Paramin الذي يضيف إلى العنوان معرّف نقرة عشوائياً ومعايير تتبع (utm)، لاحتساب الزيارات المرسلة إلى كل بارافارماسي. راجع سياسة الخصوصية."] },
+        { h: "5. البارافارماسيات المدرجة", p: ["الإدراج مجاني خلال فترة الإطلاق. يمكن للبارافارماسي في أي وقت طلب تصحيح معلوماته أو استثناء بعض المنتجات أو حذف موقعه بمراسلتنا."] },
+        { h: "6. الملكية الفكرية", p: ["هيكلة Paramin ونصوصه وشعاره محمية. علامات المنتجات وصورها ملك لأصحابها. لا يُسمح باستخراج محتوى Paramin آلياً دون موافقة كتابية."] },
+        { h: "7. القانون المنطبق", p: ["تخضع هذه الشروط للقانون التونسي، وتختص محاكم تونس بالنظر في أي نزاع.", "يمكننا تعديل هذه الشروط، وتاريخ آخر تحديث مذكور أعلى هذه الصفحة."] },
+        { h: "الاتصال", p: [CONTACT_AR] },
+      ],
+    },
+    confidentialite: {
+      title: "سياسة الخصوصية",
+      description: "ما هي المعطيات التي يجمعها Paramin ولماذا، وما هي حقوقك.",
+      updated: "آخر تحديث: 2 ديسمبر 2026",
+      sections: [
+        { h: "باختصار", p: ["Paramin يعمل دون حساب ودون استمارة. لا نجمع اسمك ولا هاتفك ولا بريدك الإلكتروني، ولا نستعمل ملفات تعريف الارتباط الإشهارية."] },
+        { h: "النقرات نحو البارافارماسيات", p: ["عند الضغط على « شوف العرض » نسجّل: معرّف نقرة عشوائياً، المنتج، البارافارماسي، السعر المعروض، الصنف، لغة الموقع والتاريخ. لا نسجّل عنوان IP ولا متصفحك.", "تُستعمل هذه المعطيات لإعداد إحصائيات الزيارات المرسلة إلى كل بارافارماسي. يُضاف معرّف النقرة ومعايير التتبع (utm) إلى الرابط فتصل إلى البارافارماسي، ولموقعه سياسة خصوصية خاصة به."] },
+        { h: "معطيات محفوظة في متصفحك", p: ["آخر عمليات البحث محفوظة في متصفحك (التخزين المحلي) لنقترحها عليك من جديد. لا تُرسل إلينا أبداً، ويمكنك حذفها بمسح بيانات الموقع من متصفحك."] },
+        { h: "المستضيف والمشاركة", p: ["قد يحتفظ المستضيف بسجلات تقنية (عنوان IP، المتصفح، الصفحة المطلوبة) لأغراض الأمان وحسن سير الخدمة، وفق سياسته الخاصة.", "زرّا واتساب وفيسبوك لا يتصلان بهذه الخدمات إلا إذا ضغطت عليهما."] },
+        { h: "حقوقك", p: ["طبقاً للقانون الأساسي عدد 63 لسنة 2004 المؤرخ في 27 جويلية 2004 المتعلق بحماية المعطيات الشخصية، يمكنك مراسلتنا لأي سؤال أو طلب يخص معطياتك.", CONTACT_AR] },
+      ],
+    },
+  },
+};
