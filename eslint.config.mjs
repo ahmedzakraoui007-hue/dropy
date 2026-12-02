@@ -6,7 +6,7 @@ const compat = new FlatCompat({
 })
  
 const eslintConfig = [
-  { ignores: ['mobile/**'] },
+  { ignores: ['mobile/**', 'paramin/**'] },
   ...compat.config({
     extends: ['next'],
     plugins: ['import'],

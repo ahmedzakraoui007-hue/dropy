@@ -1,0 +1,80 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import Results, { type ListParams } from "@/components/Results";
+import Breadcrumbs from "@/components/Breadcrumbs";
+import Faq from "@/components/Faq";
+import ProductCard from "@/components/ProductCard";
+import { CATEGORY_IDS, categoryCounts, search, stats, topDeals } from "@/lib/catalog";
+import { getT } from "@/lib/i18n";
+import { alternates, lp, type Lang } from "@/lib/site";
+import { categorySeo } from "@/content/seo";
+
+const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
+const vars = (id: string) => ({ count: (categoryCounts()[id] || 0).toLocaleString("fr-FR"), shops: stats().shops, year: new Date().getFullYear() });
+
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ lang: Lang; id: string }>; searchParams: Promise<ListParams> }): Promise<Metadata> {
+  const { lang, id } = await params;
+  const sp = await searchParams;
+  const seo = categorySeo[lang][id];
+  if (!seo) return {};
+  const filtered = Object.keys(sp).some((k) => k !== "page");
+  return {
+    title: { absolute: fill(seo.title, vars(id)) },
+    description: fill(seo.description, vars(id)),
+    alternates: alternates(lang, `/categorie/${id}`),
+    robots: filtered ? { index: false, follow: true } : undefined,
+    openGraph: { title: fill(seo.title, vars(id)), description: fill(seo.description, vars(id)) },
+  };
+}
+
+export default async function Page({ params, searchParams }: { params: Promise<{ lang: Lang; id: string }>; searchParams: Promise<ListParams> }) {
+  const { lang, id } = await params;
+  if (!(CATEGORY_IDS as readonly string[]).includes(id)) notFound();
+  const sp = await searchParams;
+  const { t } = getT(lang);
+  const seo = categorySeo[lang][id];
+  const v = vars(id);
+  const deals = Object.keys(sp).length ? [] : topDeals(4, id);
+  const catBrands = search({ category: id, facets: true, perPage: 1 }).facets.brands.slice(0, 14);
+
+  return (
+    <>
+      <Results
+        lang={lang}
+        basePath={`/categorie/${id}`}
+        params={sp}
+        fixed={{ category: id }}
+        title={seo ? fill(seo.h1, v) : t.catNames[id]}
+        intro={seo ? <p>{fill(seo.intro, v)}</p> : null}
+        between={
+          <>
+          <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <span className="text-ink-soft">{t.brands} :</span>
+          <div className="contents" dir="ltr">
+            {catBrands.map((b) => (
+              <Link key={b.slug} href={`${lp(lang, `/categorie/${id}`)}?brand=${b.slug}`} className="text-brand hover:underline">
+                {b.name}
+              </Link>
+            ))}
+          </div>
+        </div>
+        {deals.length ? (
+          <div className="mb-2">
+            <p className="mb-3 border-b border-line pb-2 font-semibold">{t.deals}</p>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              {deals.map((p) => (
+                <ProductCard key={p.id} p={p} t={t} lang={lang} />
+              ))}
+            </div>
+          </div>
+        ) : null}
+          </>
+        }
+      >
+        <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: t.catNames[id], path: `/categorie/${id}` }]} />
+      </Results>
+      {seo && !Object.keys(sp).length ? <Faq title={t.faqTitle} items={seo.faq.map((f) => ({ q: fill(f.q, v), a: fill(f.a, v) }))} /> : null}
+    </>
+  );
+}

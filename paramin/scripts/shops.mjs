@@ -1,0 +1,16 @@
+export const shops = [
+  { id: "parahealth", name: "ParaHealth", url: "https://parahealth.tn", type: "wc" },
+  { id: "paraexpert", name: "Paraexpert", url: "https://www.paraexpert.tn", type: "wc" },
+  { id: "parapharmacie-tn", name: "Parapharmacie.tn", url: "https://parapharmacie.tn", type: "wc" },
+  { id: "tunisiepara", name: "Tunisiepara", url: "https://tunisiepara.com", type: "wc" },
+  { id: "mapara", name: "Mapara", url: "https://www.maparatunisie.tn", type: "wc" },
+  { id: "belybox", name: "Belybox", url: "https://belybox.com", type: "wc" },
+  { id: "laparadulac", name: "La Para du Lac", url: "https://laparadulac.com", type: "shopify" },
+  { id: "pcommepara", name: "P comme Para", url: "https://pcommepara.tn", type: "wc" },
+  { id: "paylesspara", name: "Payless Para", url: "https://www.paylesspara.com", type: "wc" },
+  { id: "mypharmacy", name: "My Pharmacy", url: "https://mypharmacy.tn", type: "wc" },
+  { id: "purepara", name: "PurePara", url: "https://purepara.tn", type: "wc" },
+  { id: "paracentre", name: "Paracentre", url: "https://paracentre.tn", type: "wc", apiPath: "/wp-json/wc/store/products" },
+  { id: "campus-para", name: "Campus Para", url: "https://campus-para.tn", type: "wc", apiPath: "/wp-json/wc/store/products" },
+  { id: "paradubonheur", name: "Para du Bonheur", url: "https://paradubonheur.tn", type: "wc", pageSize: 10, noPerPage: true },
+];

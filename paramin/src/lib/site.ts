@@ -1,0 +1,19 @@
+export type Lang = "fr" | "ar";
+export const LANGS: Lang[] = ["fr", "ar"];
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://paramin.tn").replace(/\/$/, "");
+export const SITE_NAME = "Paramin";
+export const NOINDEX = process.env.NEXT_PUBLIC_NOINDEX === "1";
+export const WHATSAPP = "21654302654";
+
+export const isLang = (v: string): v is Lang => v === "fr" || v === "ar";
+export const lp = (lang: Lang, path: string) => (lang === "ar" ? `/ar${path === "/" ? "" : path}` : path);
+export const abs = (lang: Lang, path: string) => `${SITE_URL}${lp(lang, path)}`;
+
+export function alternates(lang: Lang, path: string) {
+  return {
+    canonical: abs(lang, path),
+    languages: { fr: abs("fr", path), ar: abs("ar", path), "x-default": abs("fr", path) },
+  };
+}
+
+export const fullImage = (url: string) => url.replace(/-\d{2,4}x\d{2,4}(?=\.(?:jpe?g|png|webp|gif)(?:\?|$))/i, "");

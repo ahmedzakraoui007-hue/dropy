@@ -1,0 +1,266 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, permanentRedirect } from "next/navigation";
+import { ExternalLink } from "lucide-react";
+import { displayPrice, fmt, getCatalog, getProduct, getShop, otherSizes, pricePerUnit, resolveProduct, search } from "@/lib/catalog";
+import { fmtDate, getT } from "@/lib/i18n";
+import { abs, alternates, fullImage, lp, type Lang } from "@/lib/site";
+import ProductCard from "@/components/ProductCard";
+import ProductImage from "@/components/ProductImage";
+import Breadcrumbs from "@/components/Breadcrumbs";
+import ShareButtons from "@/components/ShareButtons";
+import JsonLd from "@/components/JsonLd";
+
+export const revalidate = 3600;
+export const generateStaticParams = () => [];
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: Lang; slug: string }> }): Promise<Metadata> {
+  const { lang, slug } = await params;
+  const p = getProduct(slug);
+  if (!p) return { title: "404", robots: { index: false } };
+  const ar = lang === "ar";
+  const price = p.minPrice != null ? fmt(p.minPrice) : null;
+  const n = p.inStockCount || p.shopsCount;
+  const title = ar ? `سعر ${p.title} في تونس${price ? ` من ${price} د.ت` : ""}` : `${p.title} : prix en Tunisie${price ? ` dès ${price} DT` : ""}`;
+  const description = ar
+    ? `قارن سعر ${p.title} في ${n} بارافارماسي${price ? `، أرخص سعر ${price} د.ت` : ""}. الأسعار والمخزون محدثة.`
+    : `Comparez le prix de ${p.title} dans ${n} parapharmacie${n > 1 ? "s" : ""} en Tunisie${price ? ` : le moins cher à ${price} DT` : ""}. Prix et stock mis à jour.`;
+  return {
+    title: { absolute: title.length > 70 ? `${p.title}${price ? ` dès ${price} DT` : ""}` : title },
+    description,
+    alternates: alternates(lang, `/produit/${slug}`),
+    robots: p.shopsCount < 2 ? { index: false, follow: true } : undefined,
+    openGraph: { title, description, type: "website", url: lp(lang, `/produit/${slug}`) },
+  };
+}
+
+export default async function Page({ params }: { params: Promise<{ lang: Lang; slug: string }> }) {
+  const { lang, slug } = await params;
+  const r = resolveProduct(slug);
+  if (r.redirect) permanentRedirect(lp(lang, `/produit/${r.redirect}`));
+  const p = r.product;
+  if (!p) notFound();
+  const { t } = getT(lang);
+  const c = getCatalog();
+  const inStock = p.offers.filter((o) => o.inStock);
+  const cheapest = inStock[0];
+  const priciest = inStock[inStock.length - 1];
+  const diff = cheapest && priciest && priciest.price > cheapest.price ? priciest.price - cheapest.price : 0;
+  const pct = diff && priciest ? Math.round((diff / priciest.price) * 100) : 0;
+  const avg = inStock.length ? inStock.reduce((a, o) => a + o.price, 0) / inStock.length : null;
+  const ppu = pricePerUnit(p);
+  const sizes = otherSizes(p);
+  const similar = search({ category: p.category, brand: p.brandSlug ?? undefined, perPage: 14, onlyCompared: true })
+    .items.filter((x) => x.id !== p.id && !sizes.some((s) => s.id === x.id))
+    .slice(0, 6);
+  const crawled = (shop: string) => c.shops.find((s) => s.id === shop)?.crawledAt;
+  const today = fmtDate(c.generatedAt, lang);
+  const shopName = (id: string) => getShop(id)?.name ?? id;
+  const url = abs(lang, `/produit/${p.slug}`);
+
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: p.title,
+    url,
+    image: p.images.slice(0, 3).map(fullImage),
+    ...(p.brand ? { brand: { "@type": "Brand", name: p.brand } } : {}),
+    ...(p.ean ? { gtin13: p.ean.padStart(13, "0").slice(-13), sku: p.ean } : {}),
+    category: t.catNames[p.category],
+    offers: {
+      "@type": "AggregateOffer",
+      priceCurrency: "TND",
+      lowPrice: (cheapest ?? p.offers[0]).price.toFixed(3),
+      highPrice: (priciest ?? p.offers[p.offers.length - 1]).price.toFixed(3),
+      offerCount: p.offers.length,
+      availability: inStock.length ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      offers: p.offers.map((o) => ({
+        "@type": "Offer",
+        price: o.price.toFixed(3),
+        priceCurrency: "TND",
+        availability: o.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+        url: o.url,
+        seller: { "@type": "Organization", name: shopName(o.shop), url: getShop(o.shop)?.url },
+      })),
+    },
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-5 pb-24 md:pb-6">
+      <Breadcrumbs
+        lang={lang}
+        items={[
+          { name: t.home, path: "/" },
+          { name: t.catNames[p.category], path: `/categorie/${p.category}` },
+          ...(p.brand && p.brandSlug ? [{ name: p.brand, path: `/marque/${p.brandSlug}` }] : []),
+          { name: p.title, path: `/produit/${p.slug}` },
+        ]}
+      />
+
+      <div className="grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-10">
+        <div className="aspect-square rounded-lg border border-line bg-paper p-6">
+          <ProductImage images={p.images} alt={p.title} lazy={false} large className="h-full w-full object-contain" />
+        </div>
+
+        <div>
+          {p.brand && p.brandSlug ? (
+            <Link href={lp(lang, `/marque/${p.brandSlug}`)} className="text-sm uppercase text-ink-soft hover:text-brand hover:underline">
+              {p.brand}
+            </Link>
+          ) : null}
+          <h1 className="mt-0.5 text-2xl font-semibold leading-snug md:text-[28px]">{p.title}</h1>
+          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-soft">
+            {p.size ? (
+              <span>
+                {t.size} : <span className="text-ink num">{p.size.replace(/u$/, " u.")}</span>
+              </span>
+            ) : null}
+            {p.ean ? (
+              <span>
+                {t.ean} : <span className="text-ink num">{p.ean}</span>
+              </span>
+            ) : null}
+            <Link href={lp(lang, `/categorie/${p.category}`)} className="text-brand hover:underline">
+              {t.catNames[p.category]}
+            </Link>
+          </p>
+
+          {cheapest ? (
+            <div className="mt-5 rounded-lg border border-line bg-mist p-4 md:p-5">
+              <p className="text-sm text-ink-soft">
+                {t.bestPrice} {t.at} <span className="font-medium text-ink">{shopName(cheapest.shop)}</span>
+              </p>
+              <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <p className="text-[34px] font-semibold leading-none text-brand num">{fmt(cheapest.price)} DT</p>
+                  {ppu ? (
+                    <p className="mt-1.5 text-xs text-ink-soft num">
+                      {fmt(ppu.value)} DT {t.perUnit[ppu.unit]}
+                    </p>
+                  ) : null}
+                </div>
+                <a href={`/go/${p.id}/${cheapest.shop}`} rel="nofollow sponsored noopener" target="_blank" className="inline-flex items-center gap-2 rounded-md bg-brand px-5 py-3 font-medium text-paper hover:bg-brand-deep">
+                  {t.buyAt(shopName(cheapest.shop))} <ExternalLink className="h-4 w-4" />
+                </a>
+              </div>
+              {diff > 0 ? <p className="mt-3 border-t border-line pt-3 text-sm text-deal">{t.youSave(fmt(diff), String(pct))}</p> : null}
+            </div>
+          ) : (
+            <p className="mt-5 rounded-lg border border-line bg-mist p-4 text-sm">{t.noStockText(p.title, today)}</p>
+          )}
+
+          <div className="mt-4">
+            <ShareButtons url={url} text={t.shareText(p.title, fmt(displayPrice(p)))} labels={{ share: t.share, whatsapp: t.shareWhatsapp, facebook: t.shareFacebook, copy: t.copyLink, copied: t.copied }} />
+          </div>
+
+          {sizes.length ? (
+            <div className="mt-6">
+              <p className="text-sm font-medium">{t.otherSizes}</p>
+              <ul className="mt-2 divide-y divide-line rounded-md border border-line text-sm">
+                {sizes.slice(0, 5).map((s) => (
+                  <li key={s.id}>
+                    <Link href={lp(lang, `/produit/${s.slug}`)} className="flex items-center justify-between gap-3 px-3 py-2 hover:bg-mist">
+                      <span className="truncate">{s.title}</span>
+                      <span className="shrink-0 font-medium num">{fmt(displayPrice(s))} DT</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      <section className="mt-10" aria-labelledby="offres">
+        <h2 id="offres" className="border-b border-line pb-2 text-lg font-semibold md:text-xl">
+          {t.offersTitle} <span className="text-base font-normal text-ink-soft">· {t.offersSub(p.offers.length)}</span>
+        </h2>
+        <table className="mt-0 w-full text-sm">
+          <thead className="hidden text-xs text-ink-soft md:table-header-group">
+            <tr className="border-b border-line">
+              <th className="py-2.5 pe-4 text-start font-medium">{t.colShop}</th>
+              <th className="py-2.5 pe-4 text-start font-medium">{t.colName}</th>
+              <th className="py-2.5 pe-4 text-start font-medium">{t.colStock}</th>
+              <th className="py-2.5 pe-4 text-end font-medium">{t.colPrice}</th>
+              <th className="py-2.5 pe-4 text-end font-medium">{t.vsBest}</th>
+              <th className="py-2.5" />
+            </tr>
+          </thead>
+          <tbody>
+            {p.offers.map((o, i) => {
+              const best = o.inStock && i === 0;
+              const delta = cheapest && o.inStock ? o.price - cheapest.price : null;
+              return (
+                <tr key={o.shop} className={`grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-b border-line py-3 md:table-row ${best ? "bg-brand-tint" : ""}`}>
+                  <td className={`md:py-3.5 md:pe-4 ${best ? "md:ps-3" : ""}`}>
+                    <span className="font-medium">{shopName(o.shop)}</span>
+                    {best ? <span className="ms-2 rounded bg-brand px-1.5 py-0.5 text-[11px] font-medium text-paper">{t.cheapest}</span> : null}
+                    <span className="block text-xs text-ink-soft md:hidden">{fmtDate(crawled(o.shop), lang, true)}</span>
+                  </td>
+                  <td className="col-span-2 row-start-2 text-xs text-ink-soft md:max-w-[22rem] md:py-3.5 md:pe-4 md:text-sm">
+                    <span className="line-clamp-1" title={o.name}>
+                      {o.name}
+                    </span>
+                  </td>
+                  <td className="row-start-3 md:py-3.5 md:pe-4">
+                    <span className={`text-xs md:text-sm ${o.inStock ? "text-brand" : "text-alert"}`}>{o.inStock ? t.inStock : t.outOfStock}</span>
+                    <span className="hidden text-xs text-ink-soft md:block">{fmtDate(crawled(o.shop), lang, true)}</span>
+                  </td>
+                  <td className="col-start-2 row-start-1 text-end md:py-3.5 md:pe-4">
+                    <span className={`text-base font-semibold num ${best ? "text-brand" : ""}`}>{fmt(o.price)} DT</span>
+                    {o.regular ? <span className="block text-xs text-ink-soft line-through num">{fmt(o.regular)} DT</span> : null}
+                  </td>
+                  <td className="hidden text-end text-xs text-ink-soft md:table-cell md:py-3.5 md:pe-4 num">{delta != null && delta > 0 ? `+${fmt(delta)} DT` : ""}</td>
+                  <td className={`col-start-2 row-start-3 text-end md:py-3.5 ${best ? "md:pe-3" : ""}`}>
+                    <a href={`/go/${p.id}/${o.shop}`} rel="nofollow sponsored noopener" target="_blank" className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3.5 py-2 text-sm font-medium ${best ? "bg-brand text-paper hover:bg-brand-deep" : "border border-brand text-brand hover:bg-brand-tint"}`}>
+                      {t.seeOffer} <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <p className="mt-3 text-xs leading-relaxed text-ink-soft">{t.priceNote}</p>
+      </section>
+
+      <section className="mt-10 max-w-4xl">
+        <h2 className="text-lg font-semibold">{t.whereTitle(p.title)}</h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+          {cheapest
+            ? t.whereText({ title: p.title, n: inStock.length, min: fmt(cheapest.price), shopMin: shopName(cheapest.shop), max: fmt(priciest.price), shopMax: shopName(priciest.shop), diff: fmt(diff), pct, avg: fmt(avg), date: today })
+            : t.noStockText(p.title, today)}
+        </p>
+      </section>
+
+      {similar.length ? (
+        <section className="mt-10">
+          <h2 className="mb-4 border-b border-line pb-2 text-lg font-semibold md:text-xl">{t.similar}</h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {similar.map((x) => (
+              <ProductCard key={x.id} p={x} t={t} lang={lang} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {cheapest ? (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper px-4 py-2.5 md:hidden">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-xs text-ink-soft">
+                {t.bestPrice} · {shopName(cheapest.shop)}
+              </p>
+              <p className="text-lg font-semibold leading-tight text-brand num">{fmt(cheapest.price)} DT</p>
+            </div>
+            <a href={`/go/${p.id}/${cheapest.shop}`} rel="nofollow sponsored noopener" target="_blank" className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-brand px-4 py-2.5 text-sm font-medium text-paper">
+              {t.seeOffer} <ExternalLink className="h-4 w-4" />
+            </a>
+          </div>
+        </div>
+      ) : null}
+
+      <JsonLd data={ld} />
+    </div>
+  );
+}

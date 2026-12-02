@@ -1,0 +1,40 @@
+import type { MetadataRoute } from "next";
+import { brands, CATEGORY_IDS, getCatalog } from "@/lib/catalog";
+import { abs } from "@/lib/site";
+
+const PER = 5000;
+
+const indexable = () => getCatalog().products.filter((p) => p.shopsCount >= 2);
+
+export async function generateSitemaps() {
+  const n = Math.ceil(indexable().length / PER);
+  return Array.from({ length: n + 1 }, (_, id) => ({ id }));
+}
+
+const entry = (path: string, lastModified: string, priority: number, changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"]) => ({
+  url: abs("fr", path),
+  lastModified,
+  changeFrequency,
+  priority,
+  alternates: { languages: { fr: abs("fr", path), ar: abs("ar", path) } },
+});
+
+export default async function sitemap({ id }: { id: Promise<string> | string }): Promise<MetadataRoute.Sitemap> {
+  const n = Number(await id);
+  const updated = getCatalog().generatedAt;
+  if (n === 0) {
+    return [
+      entry("/", updated, 1, "daily"),
+      entry("/paras", updated, 0.5, "weekly"),
+      entry("/marques", updated, 0.6, "weekly"),
+      entry("/ajouter-ma-para", updated, 0.3, "monthly"),
+      ...CATEGORY_IDS.map((c) => entry(`/categorie/${c}`, updated, 0.8, "daily")),
+      ...brands()
+        .filter((b) => b.count >= 2)
+        .map((b) => entry(`/marque/${b.slug}`, updated, 0.6, "daily")),
+    ];
+  }
+  return indexable()
+    .slice((n - 1) * PER, n * PER)
+    .map((p) => entry(`/produit/${p.slug}`, updated, p.inStockCount >= 3 ? 0.7 : 0.5, "daily"));
+}
