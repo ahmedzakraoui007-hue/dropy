@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { createClient } from "@supabase/supabase-js";
 import { supabaseServer } from "@/lib/supabase";
 import { getPartner } from "@/lib/partner";
 import { isLang, lp, SITE_URL, type Lang } from "@/lib/site";
@@ -12,13 +13,28 @@ export async function sendLink(form: FormData) {
   const lang = langOf(form.get("lang"));
   const email = String(form.get("email") || "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) redirect(`${lp(lang, "/espace-para/connexion")}?e=1`);
-  const supabase = await supabaseServer();
+  const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!, { auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false } });
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: { shouldCreateUser: false, emailRedirectTo: `${SITE_URL}${lp(lang, "/espace-para/auth/callback")}` },
   });
   if (error && !/signups not allowed|user not found/i.test(error.message)) console.error("paramin login", error.message);
   redirect(`${lp(lang, "/espace-para/connexion")}?sent=1`);
+}
+
+export async function startSession(lang: Lang, accessToken: string, refreshToken: string) {
+  const base = lp(lang, "/espace-para");
+  if (typeof accessToken !== "string" || typeof refreshToken !== "string" || accessToken.length > 4000 || refreshToken.length > 500) redirect(`${base}/connexion?expired=1`);
+  const supabase = await supabaseServer();
+  const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+  redirect(error ? `${base}/connexion?expired=1` : base);
+}
+
+export async function exchangeCode(lang: Lang, code: string) {
+  const base = lp(lang, "/espace-para");
+  const supabase = await supabaseServer();
+  const { error } = typeof code === "string" && code.length < 500 ? await supabase.auth.exchangeCodeForSession(code) : { error: true };
+  redirect(error ? `${base}/connexion?expired=1` : base);
 }
 
 export async function logout(form: FormData) {
