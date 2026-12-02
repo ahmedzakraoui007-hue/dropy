@@ -4,6 +4,8 @@ import { getShop, search, type SortKey } from "@/lib/catalog";
 import { getT } from "@/lib/i18n";
 import { lp, type Lang } from "@/lib/site";
 import ProductCard from "./ProductCard";
+import JsonLd from "./JsonLd";
+import { abs } from "@/lib/site";
 
 export type ListParams = { q?: string; sort?: string; page?: string; compare?: string; stock?: string; brand?: string; cat?: string; shop?: string; min?: string; max?: string };
 
@@ -19,6 +21,7 @@ export default function Results({
   intro,
   children,
   between,
+  schema = false,
 }: {
   lang: Lang;
   basePath: string;
@@ -28,6 +31,7 @@ export default function Results({
   intro?: React.ReactNode;
   children?: React.ReactNode;
   between?: React.ReactNode;
+  schema?: boolean;
 }) {
   const { t } = getT(lang);
   const sort = (SORTS.includes(params.sort as SortKey) ? params.sort : "pertinence") as SortKey;
@@ -228,6 +232,17 @@ export default function Results({
           ) : null}
         </div>
       </div>
+      {schema && r.items.length ? (
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            name: title,
+            numberOfItems: r.total,
+            itemListElement: r.items.map((p, i) => ({ "@type": "ListItem", position: (r.page - 1) * 24 + i + 1, url: abs(lang, `/produit/${p.slug}`), name: p.title })),
+          }}
+        />
+      ) : null}
     </div>
   );
 }

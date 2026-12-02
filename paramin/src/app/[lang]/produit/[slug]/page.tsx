@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ExternalLink } from "lucide-react";
-import { displayPrice, fmt, getCatalog, getProduct, getShop, otherSizes, pricePerUnit, resolveProduct, search } from "@/lib/catalog";
+import { brandCategories, displayPrice, fmt, getCatalog, getProduct, getShop, otherSizes, pricePerUnit, resolveProduct, search } from "@/lib/catalog";
 import { fmtDate, getT } from "@/lib/i18n";
 import { abs, alternates, fullImage, lp, type Lang } from "@/lib/site";
 import ProductCard from "@/components/ProductCard";
@@ -123,6 +123,11 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
             <Link href={lp(lang, `/categorie/${p.category}`)} className="text-brand hover:underline">
               {t.catNames[p.category]}
             </Link>
+            {p.brand && p.brandSlug && brandCategories(p.brandSlug).some(([cat]) => cat === p.category) ? (
+              <Link href={lp(lang, `/marque/${p.brandSlug}/${p.category}`)} className="text-brand hover:underline">
+                {t.allOfBrandIn(p.brand, t.catNames[p.category])}
+              </Link>
+            ) : null}
           </p>
 
           {cheapest ? (
@@ -261,6 +266,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
       ) : null}
 
       <JsonLd data={ld} />
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "WebPage", url, name: p.title, inLanguage: lang === "ar" ? "ar-TN" : "fr-TN", dateModified: c.generatedAt, isPartOf: { "@type": "WebSite", name: "Paramin" } }} />
     </div>
   );
 }

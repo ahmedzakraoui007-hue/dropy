@@ -22,6 +22,16 @@ const fr = {
   fromPrice: "à partir de",
   paraLine: "Vous êtes une parapharmacie ? Référencez vos produits gratuitement.",
   sortBy: "Trier par :",
+  bcTitle: (b: string, c: string) => `${b} ${c} : prix en Tunisie, comparez les parapharmacies`,
+  bcH1: (b: string, c: string) => `${b} · ${c}`,
+  bcDesc: (b: string, c: string, n: number, s: number) => `Comparez les prix de ${n} produits ${b} (${c.toLowerCase()}) dans ${s} parapharmacies tunisiennes en ligne et achetez au meilleur prix.`,
+  statLine: (d: { count: number; compared: number; gap: number; topShop: string | null; topShopPct: number }) =>
+    `${d.count.toLocaleString("fr-FR")} produits suivis, dont ${d.compared.toLocaleString("fr-FR")} vendus par au moins deux parapharmacies.` +
+    (d.gap ? ` Sur un même produit, l'écart moyen entre la para la moins chère et la plus chère est de ${d.gap} %.` : "") +
+    (d.topShop ? ` ${d.topShop} est la moins chère le plus souvent (${d.topShopPct} % des produits comparés).` : ""),
+  popularLine: (title: string, price: string, n: number) => `Produit le plus comparé : ${title}, dès ${price} DT dans ${n} parapharmacies.`,
+  byCategory: "Par catégorie",
+  allOfBrandIn: (b: string, c: string) => `Tous les produits ${b} en ${c.toLowerCase()}`,
   heroSub: "Avant d'acheter, voyez le prix de votre produit dans chaque parapharmacie tunisienne en ligne. Gratuit, sans inscription.",
   searchPlaceholder: "Produit, marque ou code-barres…",
   searchPlaceholderLong: "Ex. Effaclar Duo, Cicaplast, Bioderma Sensibio…",
@@ -179,6 +189,16 @@ const ar: Dict = {
   fromPrice: "ابتداءً من",
   paraLine: "عندك بارافارماسي؟ أضف منتجاتك مجاناً.",
   sortBy: "ترتيب حسب:",
+  bcTitle: (b: string, c: string) => `أسعار ${b} - ${c} في تونس: قارن البارافارماسيات`,
+  bcH1: (b: string, c: string) => `${b} · ${c}`,
+  bcDesc: (b: string, c: string, n: number, s: number) => `قارن أسعار ${n} منتج ${b} (${c}) في ${s} بارافارماسي تونسية على الإنترنت واشري بأحسن سعر.`,
+  statLine: (d) =>
+    `${d.count.toLocaleString("fr-FR")} منتج متابع، منها ${d.compared.toLocaleString("fr-FR")} تباع في بارافارماسيين على الأقل.` +
+    (d.gap ? ` لنفس المنتج، الفرق المتوسط بين أرخص بارا وأغلى بارا هو ${d.gap} %.` : "") +
+    (d.topShop ? ` ${d.topShop} هي الأرخص في أغلب الأحيان (${d.topShopPct} % من المنتجات المقارنة).` : ""),
+  popularLine: (title: string, price: string, n: number) => `المنتج الأكثر مقارنة: ${title}، من ${price} د.ت في ${n} بارافارماسي.`,
+  byCategory: "حسب الصنف",
+  allOfBrandIn: (b: string, c: string) => `كل منتجات ${b} - ${c}`,
   heroSub: "قبل ما تشري، شوف سوم المنتج متاعك في كل بارافارماسي تونسية على الإنترنت. مجاناً وبدون تسجيل.",
   searchPlaceholder: "المنتج، الماركة أو الرمز الشريطي…",
   searchPlaceholderLong: "مثال: Effaclar Duo، Cicaplast، Bioderma Sensibio…",

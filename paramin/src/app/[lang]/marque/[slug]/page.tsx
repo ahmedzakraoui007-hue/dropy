@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Results, { type ListParams } from "@/components/Results";
 import Breadcrumbs from "@/components/Breadcrumbs";
-import { brands, stats } from "@/lib/catalog";
+import Link from "next/link";
+import StatsIntro from "@/components/StatsIntro";
+import { brandCategories, brands, stats } from "@/lib/catalog";
 import { getT } from "@/lib/i18n";
-import { alternates, type Lang } from "@/lib/site";
+import { alternates, lp, type Lang } from "@/lib/site";
 import { brandSeo } from "@/content/seo";
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
@@ -31,7 +33,27 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { t } = getT(lang);
   const v = { brand: b.name, count: b.count, shops: stats().shops, year: new Date().getFullYear() };
   return (
-    <Results lang={lang} basePath={`/marque/${slug}`} params={await searchParams} fixed={{ brand: slug }} title={b.name} intro={<p>{fill(brandSeo[lang].intro, v)}</p>}>
+    <Results
+      lang={lang}
+      basePath={`/marque/${slug}`}
+      params={await searchParams}
+      fixed={{ brand: slug }}
+      title={b.name}
+      schema
+      intro={<StatsIntro lang={lang} t={t} filter={{ brand: slug }} lead={fill(brandSeo[lang].intro, v)} />}
+      between={
+        brandCategories(slug).length ? (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <span className="text-ink-soft">{t.byCategory} :</span>
+            {brandCategories(slug).map(([c, n]) => (
+              <Link key={c} href={lp(lang, `/marque/${slug}/${c}`)} className="text-brand hover:underline">
+                {t.catNames[c]} ({n})
+              </Link>
+            ))}
+          </p>
+        ) : null
+      }
+    >
       <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: t.allBrands, path: "/marques" }, { name: b.name, path: `/marque/${slug}` }]} />
     </Results>
   );

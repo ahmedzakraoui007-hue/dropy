@@ -13,6 +13,9 @@ export const norm = (s) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
+const BRAND_ALIASES = { doppelhertz: "doppelherz", gummyber: "gummybear", pediakid: "pediakids", aevene: "avene", momcosy: "momcozy", bioil: "biooil" };
+const NOT_BRANDS = new Set(["coffret", "coffet", "pack", "promo", "promotion", "nouveaute", "offre"]);
+
 const STOP = new Set(["de", "du", "des", "la", "le", "les", "et", "a", "au", "aux", "pour", "en", "avec", "un", "une", "the", "of", "offert", "offerte", "gratuit", "promo", "prix", "special", "nouveau", "new"]);
 
 const CATEGORIES = [
@@ -78,16 +81,40 @@ async function main() {
     e.names.set(o.brand, (e.names.get(o.brand) || 0) + 1);
     brandMap.set(k, e);
   }
+  for (const k of [...brandMap.keys()]) if (NOT_BRANDS.has(k.replace(/ /g, ""))) brandMap.delete(k);
+  const compact = (k) => {
+    const c = k.replace(/ (tunisie|tn|officiel|official)$/, "").replace(/ /g, "");
+    return BRAND_ALIASES[c] || c;
+  };
+  const brandGroups = new Map();
+  for (const [k, e] of brandMap) {
+    const g = brandGroups.get(compact(k)) || [];
+    g.push([k, e]);
+    brandGroups.set(compact(k), g);
+  }
+  const canonical = new Map();
+  for (const g of brandGroups.values()) {
+    g.sort((a, b) => b[1].count - a[1].count);
+    const [head, he] = g[0];
+    for (const [k, e] of g.slice(1)) {
+      he.count += e.count;
+      for (const [n, c] of e.names) he.names.set(n, (he.names.get(n) || 0) + c);
+      brandMap.delete(k);
+      canonical.set(k, head);
+    }
+  }
+  const canon = (k) => (k ? canonical.get(k) || k : k);
   const brandKeys = [...brandMap.entries()].filter(([, e]) => e.count >= 3).map(([k]) => k).sort((a, b) => b.length - a.length);
   const brandLabel = (k) => {
-    const names = [...brandMap.get(k).names.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n);
+    const target = k.replace(/ /g, "");
+    const names = [...brandMap.get(k).names.entries()].sort((a, b) => Number(norm(b[0]).replace(/ /g, "") === target) - Number(norm(a[0]).replace(/ /g, "") === target) || b[1] - a[1]).map(([n]) => n);
     const mixed = names.find((n) => n !== n.toUpperCase());
     return mixed || titleCase(names[0]);
   };
 
   for (const o of offers) {
     const n = norm(o.name);
-    let bk = o.brand ? norm(o.brand) : null;
+    let bk = o.brand ? canon(norm(o.brand)) : null;
     if (!bk || !brandMap.has(bk)) bk = brandKeys.find((k) => n === k || n.startsWith(k + " ")) || bk;
     o.brandKey = bk && brandMap.has(bk) ? bk : null;
     o.size = sizeOf(o.name);
