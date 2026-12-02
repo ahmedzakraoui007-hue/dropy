@@ -1,4 +1,4 @@
-import { getCatalog, getShop, type Offer, type Product } from "./catalog";
+import { getCatalog, getProductById, getShop, type Offer, type Product } from "./catalog";
 import { supabaseServer } from "./supabase";
 
 export type PartnerShop = { id: string; name: string };
@@ -173,4 +173,39 @@ export function versus(shopId: string, otherId: string) {
     if (theirs && theirs.price < mine.price - 0.0005) rows.push({ p, mine, theirs, diff: mine.price - theirs.price });
   }
   return rows.sort((a, b) => b.diff - a.diff);
+}
+
+export type AlertKind = "undercut" | "drop" | "rise" | "outOfStock";
+export type Alert = { kind: AlertKind; p: Product; shop: string; oldPrice: number | null; newPrice: number | null; mine: number; at: string };
+
+export async function alerts(supabase: Awaited<ReturnType<typeof supabaseServer>>, shopId: string, days = 14) {
+  const since = new Date(Date.now() - days * 86400000).toISOString();
+  const { data } = await supabase
+    .from("paramin_price_changes")
+    .select("product_id, shop, old_price, new_price, old_in_stock, new_in_stock, changed_at")
+    .contains("also_sold_by", [shopId])
+    .neq("shop", shopId)
+    .gte("changed_at", since)
+    .order("changed_at", { ascending: false })
+    .limit(3000);
+  const seen = new Set<string>();
+  const out: Alert[] = [];
+  for (const r of (data || []) as { product_id: string; shop: string; old_price: number | null; new_price: number | null; old_in_stock: boolean; new_in_stock: boolean; changed_at: string }[]) {
+    const k = `${r.product_id}|${r.shop}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const p = getProductById(r.product_id);
+    const mine = p?.offers.find((o) => o.shop === shopId && o.inStock);
+    if (!p || !mine) continue;
+    const oldP = r.old_price == null || !r.old_in_stock ? null : Number(r.old_price);
+    const newP = r.new_price == null ? null : Number(r.new_price);
+    let kind: AlertKind | null = null;
+    if (r.old_in_stock && !r.new_in_stock) kind = "outOfStock";
+    else if (r.new_in_stock && newP != null && newP < mine.price - 0.0005 && (oldP == null || oldP >= mine.price - 0.0005)) kind = "undercut";
+    else if (r.new_in_stock && r.old_in_stock && newP != null && oldP != null && newP < oldP) kind = "drop";
+    else if (r.new_in_stock && r.old_in_stock && newP != null && oldP != null && newP > oldP) kind = "rise";
+    if (kind) out.push({ kind, p, shop: r.shop, oldPrice: oldP, newPrice: newP, mine: mine.price, at: r.changed_at });
+  }
+  const group = (k: AlertKind) => out.filter((a) => a.kind === k);
+  return { undercut: group("undercut"), drop: group("drop"), rise: group("rise"), outOfStock: group("outOfStock"), total: out.length };
 }

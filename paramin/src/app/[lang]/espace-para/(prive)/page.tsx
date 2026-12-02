@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { getPT } from "@/lib/i18n-partner";
-import { clickStats, competitiveness, getPartner, opportunities, positioning } from "@/lib/partner";
+import { alerts, clickStats, competitiveness, getPartner, opportunities, positioning } from "@/lib/partner";
 import { fmt, getProductById } from "@/lib/catalog";
 import { lp, type Lang } from "@/lib/site";
 
@@ -17,7 +17,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   const pos = positioning(shop.id);
   const opp = opportunities(shop.id);
   const score = competitiveness(shop.id);
-  const clicks = await clickStats(partner.supabase, shop.id);
+  const [clicks, al] = await Promise.all([clickStats(partner.supabase, shop.id), alerts(partner.supabase, shop.id)]);
   const pct = (n: number) => (pos.compared ? Math.round((n * 100) / pos.compared) : 0);
   const q = partner.shops.length > 1 ? `?shop=${encodeURIComponent(shop.id)}` : "";
   const maxDay = Math.max(1, ...clicks.days.map((d) => d.n));
@@ -30,6 +30,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
     [`${pct(pos.priciest)} %`, pt.kPriciest, `${pos.priciest.toLocaleString("fr-FR")}`],
   ];
   const actions: [string, string][] = [
+    ...(al.undercut.length ? [[pt.actionAlerts(al.undercut.length), `/espace-para/alertes${q}`] as [string, string]] : []),
     [pt.actionLosses(pos.losses.length), `/espace-para/prix${q}`],
     [pt.actionStock(opp.outOfStock.length), `/espace-para/opportunites${q}#rupture`],
     [pt.actionMissing(opp.missing.length), `/espace-para/opportunites${q}`],
