@@ -31,12 +31,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Vérifier la configuration
+        id: config
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "Secrets SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY absents : mise à jour ignorée."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Restaurer les données de la veille
+        if: steps.config.outputs.ready == 'true'
         run: node scripts/fetch-catalog.mjs raw
       - name: Lire les paras WooCommerce et Shopify
+        if: steps.config.outputs.ready == 'true'
         run: node scripts/crawl.mjs
       - name: Lire les paras PrestaShop et OpenCart (le dimanche ou à la demande)
-        if: ${{ github.event.inputs.html == 'true' || github.event_name == 'schedule' }}
+        if: steps.config.outputs.ready == 'true' && (github.event.inputs.html == 'true' || github.event_name == 'schedule')
         timeout-minutes: 100
         continue-on-error: true
         run: |
@@ -46,9 +57,11 @@ jobs:
             echo "Pas aujourd'hui : données de la semaine conservées."
           fi
       - name: Construire le catalogue
+        if: steps.config.outputs.ready == 'true'
         run: node scripts/build-catalog.mjs
       - name: Envoyer le catalogue
+        if: steps.config.outputs.ready == 'true'
         run: node scripts/upload-catalog.mjs
       - name: Redéployer le site
-        if: ${{ env.DEPLOY_HOOK != '' }}
+        if: steps.config.outputs.ready == 'true' && env.DEPLOY_HOOK != ''
         run: curl -fsS -X POST "$DEPLOY_HOOK" > /dev/null && echo "Redéploiement demandé."
