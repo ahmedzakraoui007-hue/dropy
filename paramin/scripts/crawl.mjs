@@ -126,6 +126,7 @@ async function main() {
   const results = await Promise.allSettled(
     targets.map(async (shop) => {
       const offers = shop.type === "shopify" ? await crawlShopify(shop) : await crawlWoo(shop);
+      if (offers.length === 0) throw new Error("aucun produit lu, données précédentes conservées");
       await writeFile(new URL(`../data/raw/${shop.id}.json`, import.meta.url), JSON.stringify({ shop: shop.id, crawledAt: new Date().toISOString(), offers }));
       return { shop: shop.id, count: offers.length };
     }),

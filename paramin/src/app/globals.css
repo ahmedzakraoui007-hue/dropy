@@ -12,7 +12,7 @@
   --color-deal: #e8590c;
   --color-deal-tint: #fff1e8;
   --color-alert: #c92a2a;
-  --font-sans: var(--font-rubik), system-ui, sans-serif;
+  --font-sans: "Rubik Variable", system-ui, sans-serif;
 }
 
 html {
