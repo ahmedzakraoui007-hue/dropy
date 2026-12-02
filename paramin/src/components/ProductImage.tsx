@@ -1,0 +1,19 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+const big = (url: string) => url.replace(/-\d{2,4}x\d{2,4}(?=\.(?:jpe?g|png|webp|gif)(?:\?|$))/i, "");
+
+export default function ProductImage({ images, alt, className = "", lazy = true, large = false }: { images: string[]; alt: string; className?: string; lazy?: boolean; large?: boolean }) {
+  const list = large ? [...new Set(images.flatMap((u) => [big(u), u]))] : images;
+  const [i, setI] = useState(0);
+  const ref = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (el && el.complete && el.naturalWidth === 0) setI((n) => n + 1);
+  }, [i]);
+
+  if (i >= list.length) return <div className="grid h-full w-full place-items-center bg-mist text-xs text-ink-soft">—</div>;
+  return <img ref={ref} key={list[i]} src={list[i]} alt={alt} loading={lazy ? "lazy" : "eager"} decoding="async" referrerPolicy="no-referrer" onError={() => setI((n) => n + 1)} className={className} />;
+}

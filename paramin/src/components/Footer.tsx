@@ -1,0 +1,78 @@
+import Link from "next/link";
+import { fmtDate, getT } from "@/lib/i18n";
+import { activeShops, brands, CATEGORY_IDS, stats } from "@/lib/catalog";
+import { lp, type Lang } from "@/lib/site";
+import Logo from "./Logo";
+
+export default function Footer({ lang }: { lang: Lang }) {
+  const { t } = getT(lang);
+  const s = stats();
+  const top = brands().slice(0, 10);
+  const shops = [...activeShops()].sort((a, b) => b.offers - a.offers).slice(0, 10);
+  const col = "space-y-1.5 text-sm text-ink-soft";
+  const head = "mb-3 text-sm font-semibold text-ink";
+  return (
+    <footer className="mt-16 border-t border-line bg-mist">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+        <div className="space-y-3">
+          <Logo />
+          <p className="max-w-xs text-sm leading-relaxed text-ink-soft">{t.footerAbout}</p>
+          <p className="text-xs text-ink-soft">
+            {t.footerUpdated} {fmtDate(s.generatedAt, lang)}
+          </p>
+        </div>
+        <div>
+          <p className={head}>{t.categories}</p>
+          <ul className={col}>
+            {CATEGORY_IDS.filter((c) => c !== "autres").map((c) => (
+              <li key={c}>
+                <Link href={lp(lang, `/categorie/${c}`)} className="hover:text-brand">
+                  {t.catNames[c]}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <p className={head}>{t.brands}</p>
+          <ul className={col}>
+            {top.map((b) => (
+              <li key={b.slug}>
+                <Link href={lp(lang, `/marque/${b.slug}`)} className="hover:text-brand" dir="ltr">
+                  {b.name}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link href={lp(lang, "/marques")} className="font-medium text-brand hover:underline">
+                {t.allBrands}
+              </Link>
+            </li>
+          </ul>
+        </div>
+        <div>
+          <p className={head}>{t.shopsBlock}</p>
+          <ul className={col}>
+            {shops.map((sh) => (
+              <li key={sh.id}>
+                <Link href={`${lp(lang, "/recherche")}?shop=${sh.id}`} className="hover:text-brand">
+                  {sh.name}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link href={lp(lang, "/ajouter-ma-para")} className="font-medium text-brand hover:underline">
+                {t.addPara}
+              </Link>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div className="border-t border-line">
+        <p className="mx-auto max-w-7xl px-4 py-4 text-xs text-ink-soft">
+          © {new Date(s.generatedAt).getFullYear()} Paramin · {t.footerBy}
+        </p>
+      </div>
+    </footer>
+  );
+}

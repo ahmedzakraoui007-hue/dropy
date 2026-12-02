@@ -2,7 +2,7 @@ export const STORE_ROOT_DOMAIN = (process.env.NEXT_PUBLIC_STORE_ROOT_DOMAIN || "
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://dropy.store").trim().replace(/\/+$/, "");
 
-const NON_STORE_SUBDOMAINS = new Set(["www", "app", "api", "admin", "mail", "blog", "seller", "supplier", "creator", "static", "cdn"]);
+const NON_STORE_SUBDOMAINS = new Set(["www", "app", "api", "admin", "mail", "blog", "seller", "supplier", "creator", "static", "cdn", "paramin"]);
 
 function withLeadingSlash(path: string) {
   if (!path) return "";

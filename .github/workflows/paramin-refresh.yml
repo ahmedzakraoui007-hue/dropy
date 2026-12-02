@@ -1,0 +1,54 @@
+name: Paramin - mise à jour des prix
+
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+    inputs:
+      html:
+        description: "Relire aussi les paras PrestaShop/OpenCart (long)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: paramin-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    defaults:
+      run:
+        working-directory: paramin
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      PARAMIN_STORAGE_URL: ${{ secrets.SUPABASE_URL }}/storage/v1/object/public/paramin
+      DEPLOY_HOOK: ${{ secrets.PARAMIN_DEPLOY_HOOK }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Restaurer les données de la veille
+        run: node scripts/fetch-catalog.mjs raw
+      - name: Lire les paras WooCommerce et Shopify
+        run: node scripts/crawl.mjs
+      - name: Lire les paras PrestaShop et OpenCart (le dimanche ou à la demande)
+        if: ${{ github.event.inputs.html == 'true' || github.event_name == 'schedule' }}
+        timeout-minutes: 100
+        continue-on-error: true
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$(date -u +%u)" = "7" ]; then
+            node scripts/crawl-html.mjs
+          else
+            echo "Pas aujourd'hui : données de la semaine conservées."
+          fi
+      - name: Construire le catalogue
+        run: node scripts/build-catalog.mjs
+      - name: Envoyer le catalogue
+        run: node scripts/upload-catalog.mjs
+      - name: Redéployer le site
+        if: ${{ env.DEPLOY_HOOK != '' }}
+        run: curl -fsS -X POST "$DEPLOY_HOOK" > /dev/null && echo "Redéploiement demandé."

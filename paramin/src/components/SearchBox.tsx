@@ -1,0 +1,210 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Clock, Search, Tag, LayoutGrid, X } from "lucide-react";
+
+type Suggest = {
+  products: { slug: string; title: string; brand: string | null; image: string | null; price: number | null; shops: number; inStock: boolean }[];
+  brands: { slug: string; name: string; count: number }[];
+  categories: { id: string; name: string }[];
+};
+
+export type SearchLabels = { placeholder: string; button: string; products: string; all: string; recent: string; shopsOne: string; shopsMany: string };
+
+const RECENT_KEY = "paramin:recent";
+
+function readRecent(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]").slice(0, 5);
+  } catch {
+    return [];
+  }
+}
+
+function pushRecent(q: string) {
+  try {
+    const list = [q, ...readRecent().filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 5);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+  } catch {}
+}
+
+const price = (n: number | null) => (n == null ? "" : `${n.toFixed(3).replace(".", ",")} DT`);
+
+export default function SearchBox({ lang, labels, defaultValue = "", size = "md", autoFocus = false }: { lang: "fr" | "ar"; labels: SearchLabels; defaultValue?: string; size?: "md" | "lg"; autoFocus?: boolean }) {
+  const router = useRouter();
+  const prefix = lang === "ar" ? "/ar" : "";
+  const [q, setQ] = useState(defaultValue);
+  const [open, setOpen] = useState(false);
+  const [data, setData] = useState<Suggest | null>(null);
+  const [active, setActive] = useState(-1);
+  const [recent, setRecent] = useState<string[]>([]);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const big = size === "lg";
+
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 2) {
+      setData(null);
+      return;
+    }
+    const ctrl = new AbortController();
+    const id = setTimeout(() => {
+      fetch(`/api/suggest?lang=${lang}&q=${encodeURIComponent(term)}`, { signal: ctrl.signal })
+        .then((r) => r.json())
+        .then((d: Suggest) => {
+          setData(d);
+          setActive(-1);
+        })
+        .catch(() => {});
+    }, 140);
+    return () => {
+      clearTimeout(id);
+      ctrl.abort();
+    };
+  }, [q, lang]);
+
+  useEffect(() => {
+    const onDoc = (e: MouseEvent) => {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, []);
+
+  const items = useMemo(() => {
+    const list: { href: string; key: string }[] = [];
+    if (q.trim().length < 2) {
+      for (const r of recent) list.push({ key: `r:${r}`, href: `${prefix}/recherche?q=${encodeURIComponent(r)}` });
+      return list;
+    }
+    if (!data) return list;
+    for (const c of data.categories) list.push({ key: `c:${c.id}`, href: `${prefix}/categorie/${c.id}` });
+    for (const b of data.brands) list.push({ key: `b:${b.slug}`, href: `${prefix}/marque/${b.slug}` });
+    for (const p of data.products) list.push({ key: `p:${p.slug}`, href: `${prefix}/produit/${p.slug}` });
+    list.push({ key: "all", href: `${prefix}/recherche?q=${encodeURIComponent(q.trim())}` });
+    return list;
+  }, [data, q, recent, prefix]);
+
+  const go = (href: string) => {
+    if (q.trim()) pushRecent(q.trim());
+    setOpen(false);
+    router.push(href);
+  };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (active >= 0 && items[active]) return go(items[active].href);
+    const term = q.trim();
+    go(term ? `${prefix}/recherche?q=${encodeURIComponent(term)}` : `${prefix}/recherche`);
+  };
+
+  const onKey = (e: React.KeyboardEvent) => {
+    if (!open && (e.key === "ArrowDown" || e.key === "ArrowUp")) setOpen(true);
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActive((a) => Math.min(a + 1, items.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive((a) => Math.max(a - 1, -1));
+    } else if (e.key === "Escape") {
+      setOpen(false);
+      inputRef.current?.blur();
+    }
+  };
+
+  const idxOf = (key: string) => items.findIndex((i) => i.key === key);
+  const rowCls = (key: string) => `flex w-full items-center gap-3 px-4 py-2 text-start transition ${idxOf(key) === active ? "bg-mist" : "hover:bg-mist"}`;
+  const showPanel = open && items.length > 0;
+
+  return (
+    <div ref={boxRef} className="relative w-full">
+      <form onSubmit={submit} role="search" className={`flex w-full items-stretch overflow-hidden rounded-md border-2 border-brand bg-paper ${big ? "h-14" : "h-11"}`}>
+        <Search className={`ms-3 shrink-0 self-center text-ink-soft ${big ? "h-5 w-5" : "h-4 w-4"}`} aria-hidden />
+        <input
+          ref={inputRef}
+          name="q"
+          value={q}
+          autoFocus={autoFocus}
+          autoComplete="off"
+          enterKeyHint="search"
+          onChange={(e) => {
+            setQ(e.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => {
+            setRecent(readRecent());
+            setOpen(true);
+          }}
+          onKeyDown={onKey}
+          placeholder={labels.placeholder}
+          aria-label={labels.placeholder}
+          aria-expanded={showPanel}
+          aria-autocomplete="list"
+          role="combobox"
+          className={`min-w-0 flex-1 bg-transparent px-2 outline-none placeholder:text-ink-soft/70 ${big ? "text-base sm:text-lg" : "text-[15px]"}`}
+        />
+        {q ? (
+          <button type="button" onClick={() => { setQ(""); inputRef.current?.focus(); }} aria-label="×" className="self-center rounded-full p-1 text-ink-soft hover:bg-mist">
+            <X className="h-4 w-4" />
+          </button>
+        ) : null}
+        <button className={`shrink-0 bg-brand font-medium text-paper transition hover:bg-brand-deep ${big ? "px-6 text-base" : "px-4 text-sm"}`}>{labels.button}</button>
+      </form>
+
+      {showPanel ? (
+        <div role="listbox" className="absolute inset-x-0 top-full z-50 mt-1 max-h-[70vh] overflow-auto rounded-md border border-line bg-paper py-2 shadow-lg">
+          {q.trim().length < 2 ? (
+            <>
+              <p className="px-4 pb-1 pt-1 text-xs text-ink-soft">{labels.recent}</p>
+              {recent.map((r) => (
+                <button key={r} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { setQ(r); go(`${prefix}/recherche?q=${encodeURIComponent(r)}`); }} className={rowCls(`r:${r}`)}>
+                  <Clock className="h-4 w-4 text-ink-soft" />
+                  <span className="text-sm">{r}</span>
+                </button>
+              ))}
+            </>
+          ) : data ? (
+            <>
+              {data.categories.length || data.brands.length ? (
+                <div className="flex flex-wrap gap-2 px-4 pb-2 pt-1">
+                  {data.categories.map((c) => (
+                    <button key={c.id} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(`${prefix}/categorie/${c.id}`)} className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-sm ${idxOf(`c:${c.id}`) === active ? "border-brand bg-brand-tint" : "border-line hover:border-brand"}`}>
+                      <LayoutGrid className="h-3.5 w-3.5 text-brand" />
+                      {c.name}
+                    </button>
+                  ))}
+                  {data.brands.map((b) => (
+                    <button key={b.slug} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(`${prefix}/marque/${b.slug}`)} className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-sm ${idxOf(`b:${b.slug}`) === active ? "border-brand bg-brand-tint" : "border-line hover:border-brand"}`} dir="ltr">
+                      <Tag className="h-3.5 w-3.5 text-brand" />
+                      {b.name} <span className="text-ink-soft">{b.count}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              {data.products.length ? <p className="px-4 pb-1 pt-1 text-xs text-ink-soft">{labels.products}</p> : null}
+              {data.products.map((p) => (
+                <button key={p.slug} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(`${prefix}/produit/${p.slug}`)} className={rowCls(`p:${p.slug}`)}>
+                  <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded border border-line bg-paper">{p.image ? <img src={p.image} alt="" referrerPolicy="no-referrer" className="h-full w-full object-contain p-1 mix-blend-multiply" /> : null}</span>
+                  <span className="min-w-0 flex-1">
+                    {p.brand ? <span className="block text-[11px] uppercase text-ink-soft">{p.brand}</span> : null}
+                    <span className="block truncate text-sm">{p.title}</span>
+                  </span>
+                  <span className="shrink-0 text-end">
+                    <span className="block text-sm font-semibold num">{price(p.price)}</span>
+                    <span className="block text-[11px] text-ink-soft">{(p.shops > 1 ? labels.shopsMany : labels.shopsOne).replace("{n}", String(p.shops))}</span>
+                  </span>
+                </button>
+              ))}
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(`${prefix}/recherche?q=${encodeURIComponent(q.trim())}`)} className={`${rowCls("all")} mt-1 border-t border-line pt-3 font-medium text-brand`}>
+                <Search className="h-4 w-4" />
+                <span className="text-sm">{labels.all.replace("{q}", q.trim())}</span>
+              </button>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}

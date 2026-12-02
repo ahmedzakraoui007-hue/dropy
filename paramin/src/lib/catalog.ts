@@ -1,0 +1,283 @@
+import { readFileSync, statSync } from "node:fs";
+import path from "node:path";
+
+export type Offer = { shop: string; price: number; regular: number | null; inStock: boolean; url: string; name: string };
+export type Product = {
+  id: string;
+  slug: string;
+  title: string;
+  brand: string | null;
+  brandSlug: string | null;
+  ean: string | null;
+  size: string | null;
+  category: string;
+  images: string[];
+  minPrice: number | null;
+  maxPrice: number | null;
+  medianPrice: number | null;
+  shopsCount: number;
+  inStockCount: number;
+  offers: Offer[];
+};
+export type Shop = { id: string; name: string; url: string; offers: number; crawledAt: string | null };
+type Catalog = { generatedAt: string; shops: Shop[]; products: Product[] };
+type Indexed = Catalog & {
+  hay: string[];
+  base: string[];
+  bySlug: Map<string, Product>;
+  byId: Map<string, Product>;
+  byBase: Map<string, Product[]>;
+  shopMap: Map<string, Shop>;
+  mtime: number;
+};
+
+const file = path.join(process.cwd(), "data", "catalog.json");
+const g = globalThis as unknown as { __paramin?: Indexed };
+
+export const norm = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+const SIZE_WORDS = /\b\d+(?:[.,]\d+)?\s?(?:ml|g|gr|l|cl|mg|caps|capsules|gelules|comprimes|cp|sachets|ampoules)\b|\b\d+\b/g;
+const baseKey = (p: Product) => (p.brandSlug ? `${p.brandSlug}|${norm(p.title).replace(SIZE_WORDS, " ").replace(/\s+/g, " ").trim()}` : "");
+
+function empty(): Indexed {
+  return { generatedAt: new Date(0).toISOString(), shops: [], products: [], hay: [], base: [], bySlug: new Map(), byId: new Map(), byBase: new Map(), shopMap: new Map(), mtime: 0 };
+}
+
+function load(): Indexed {
+  let mtime = 0;
+  try {
+    mtime = statSync(file).mtimeMs;
+  } catch {
+    return empty();
+  }
+  if (g.__paramin && g.__paramin.mtime === mtime) return g.__paramin;
+  const c = JSON.parse(readFileSync(file, "utf8")) as Catalog;
+  const base = c.products.map(baseKey);
+  const byBase = new Map<string, Product[]>();
+  c.products.forEach((p, i) => {
+    if (!base[i]) return;
+    const arr = byBase.get(base[i]) || [];
+    arr.push(p);
+    byBase.set(base[i], arr);
+  });
+  const idx: Indexed = {
+    ...c,
+    hay: c.products.map((p) => ` ${norm(`${p.title} ${p.brand ?? ""} ${p.ean ?? ""}`)} `),
+    base,
+    bySlug: new Map(c.products.map((p) => [p.slug, p])),
+    byId: new Map(c.products.map((p) => [p.id, p])),
+    byBase,
+    shopMap: new Map(c.shops.map((s) => [s.id, s])),
+    mtime,
+  };
+  g.__paramin = idx;
+  return idx;
+}
+
+export const getCatalog = () => load();
+export const getShop = (id: string) => load().shopMap.get(id);
+export const getProduct = (slug: string) => load().bySlug.get(slug);
+export function resolveProduct(slug: string): { product?: Product; redirect?: string } {
+  const exact = load().bySlug.get(slug);
+  if (exact) return { product: exact };
+  const id = slug.match(/([0-9a-f]{8})$/)?.[1];
+  const byId = id ? load().byId.get(id) : undefined;
+  return byId ? { redirect: byId.slug } : {};
+}
+export const getProductById = (id: string) => load().byId.get(id);
+export const activeShops = () => load().shops.filter((s) => s.offers > 0);
+
+export const CATEGORY_IDS = ["visage", "solaire", "cheveux", "corps", "bebe-maman", "complements", "maquillage", "homme", "minceur", "bucco-dentaire", "parfum", "materiel", "autres"] as const;
+
+export type SortKey = "pertinence" | "prix-asc" | "prix-desc" | "economie";
+export type Filters = { q?: string; category?: string; brand?: string; shop?: string; min?: number; max?: number; inStock?: boolean; onlyCompared?: boolean };
+
+export function savings(p: Product) {
+  if (p.inStockCount < 2 || p.minPrice == null || p.maxPrice == null || p.maxPrice <= 0) return 0;
+  return (p.maxPrice - p.minPrice) / p.maxPrice;
+}
+
+export const displayPrice = (p: Product) => p.minPrice ?? p.offers[0]?.price ?? null;
+
+export function pricePerUnit(p: Product): { value: number; unit: string } | null {
+  const price = p.minPrice;
+  if (price == null || !p.size) return null;
+  const m = p.size.match(/^([\d.]+)(ml|g|u)$/);
+  if (!m) return null;
+  const qty = Number(m[1]);
+  if (!qty) return null;
+  if (m[2] === "u") return qty > 1 ? { value: price / qty, unit: "u" } : null;
+  return qty >= 5 ? { value: (price / qty) * 100, unit: m[2] } : null;
+}
+
+function matchScore(h: string, tokens: string[]) {
+  let score = 0;
+  for (const t of tokens) {
+    if (h.includes(` ${t} `)) score += 30;
+    else if (h.includes(` ${t}`)) score += 15;
+    else if (t.length >= 4 && h.includes(t)) score += 5;
+    else return -1;
+  }
+  return score;
+}
+
+export function search(f: Filters & { sort?: SortKey; page?: number; perPage?: number; facets?: boolean }) {
+  const c = load();
+  const tokens = norm(f.q || "").split(" ").filter(Boolean);
+  const results: { p: Product; score: number }[] = [];
+  const facetBrand = new Map<string, { slug: string; name: string; count: number }>();
+  const facetCat = new Map<string, number>();
+  const facetShop = new Map<string, number>();
+  for (let i = 0; i < c.products.length; i++) {
+    const p = c.products[i];
+    let score = p.inStockCount * 2 + p.shopsCount;
+    if (tokens.length) {
+      const s = matchScore(c.hay[i], tokens);
+      if (s < 0) continue;
+      score += s;
+    }
+    if (f.onlyCompared && p.shopsCount < 2) continue;
+    if (f.inStock && p.inStockCount === 0) continue;
+    const price = displayPrice(p) ?? 0;
+    if (f.min != null && price < f.min) continue;
+    if (f.max != null && price > f.max) continue;
+    const okCat = !f.category || p.category === f.category;
+    const okBrand = !f.brand || p.brandSlug === f.brand;
+    const okShop = !f.shop || p.offers.some((o) => o.shop === f.shop);
+    if (f.facets) {
+      if (okBrand && okShop) facetCat.set(p.category, (facetCat.get(p.category) || 0) + 1);
+      if (okCat && okShop && p.brandSlug && p.brand) {
+        const e = facetBrand.get(p.brandSlug) || { slug: p.brandSlug, name: p.brand, count: 0 };
+        e.count++;
+        facetBrand.set(p.brandSlug, e);
+      }
+      if (okCat && okBrand) for (const o of p.offers) facetShop.set(o.shop, (facetShop.get(o.shop) || 0) + 1);
+    }
+    if (!okCat || !okBrand || !okShop) continue;
+    results.push({ p, score });
+  }
+  const price = (p: Product) => displayPrice(p) ?? Infinity;
+  const sort = f.sort || "pertinence";
+  if (sort === "prix-asc") results.sort((a, b) => price(a.p) - price(b.p));
+  else if (sort === "prix-desc") results.sort((a, b) => price(b.p) - price(a.p));
+  else if (sort === "economie") results.sort((a, b) => savings(b.p) - savings(a.p));
+  else results.sort((a, b) => b.score - a.score);
+  const perPage = f.perPage || 24;
+  const total = results.length;
+  const pages = Math.max(1, Math.ceil(total / perPage));
+  const page = Math.min(Math.max(1, f.page || 1), pages);
+  return {
+    total,
+    page,
+    pages,
+    items: results.slice((page - 1) * perPage, page * perPage).map((r) => r.p),
+    facets: {
+      brands: [...facetBrand.values()].sort((a, b) => b.count - a.count),
+      categories: [...facetCat.entries()].sort((a, b) => b[1] - a[1]),
+      shops: [...facetShop.entries()].sort((a, b) => b[1] - a[1]),
+    },
+  };
+}
+
+export function suggest(q: string, catNames: Record<string, string>) {
+  const c = load();
+  const tokens = norm(q).split(" ").filter(Boolean);
+  if (!tokens.length) return { products: [], brands: [], categories: [] };
+  const scored: { p: Product; s: number }[] = [];
+  for (let i = 0; i < c.products.length; i++) {
+    const s = matchScore(c.hay[i], tokens);
+    if (s < 0) continue;
+    const p = c.products[i];
+    scored.push({ p, s: s + p.inStockCount * 4 + p.shopsCount * 2 });
+  }
+  scored.sort((a, b) => b.s - a.s);
+  const nq = norm(q);
+  const brandList = brands().filter((b) => norm(b.name).startsWith(nq) || norm(b.name).includes(` ${nq}`) || (nq.length >= 3 && norm(b.name).includes(nq))).slice(0, 3);
+  const categories = Object.entries(catNames)
+    .filter(([id, name]) => id !== "autres" && (norm(name).includes(nq) || id.includes(nq)))
+    .slice(0, 2)
+    .map(([id, name]) => ({ id, name }));
+  return {
+    products: scored.slice(0, 7).map(({ p }) => ({ slug: p.slug, title: p.title, brand: p.brand, image: p.images[0] || null, price: displayPrice(p), shops: p.shopsCount, inStock: p.inStockCount > 0 })),
+    brands: brandList.map((b) => ({ slug: b.slug, name: b.name, count: b.count })),
+    categories,
+  };
+}
+
+export function otherSizes(p: Product, limit = 8) {
+  const c = load();
+  const i = c.products.indexOf(p);
+  const key = i >= 0 ? c.base[i] : "";
+  if (!key) return [];
+  return (c.byBase.get(key) || []).filter((x) => x.id !== p.id).sort((a, b) => b.inStockCount - a.inStockCount).slice(0, limit);
+}
+
+export function topDeals(limit = 12, category?: string, brand?: string) {
+  return load()
+    .products.filter(
+      (p) =>
+        p.inStockCount >= 3 &&
+        p.images.length &&
+        (!category || p.category === category) &&
+        (!brand || p.brandSlug === brand) &&
+        savings(p) >= 0.08 &&
+        savings(p) <= 0.5 &&
+        p.minPrice != null &&
+        p.medianPrice != null &&
+        p.minPrice >= p.medianPrice * 0.7 &&
+        p.minPrice >= 25 &&
+        !/coffret|pack|offert|\+/i.test(p.title),
+    )
+    .sort((a, b) => b.maxPrice! - b.minPrice! - (a.maxPrice! - a.minPrice!))
+    .slice(0, limit);
+}
+
+export function popularIn(category: string, limit = 6, exclude: Set<string> = new Set()) {
+  return load()
+    .products.filter((p) => p.category === category && p.inStockCount >= 3 && p.images.length && !exclude.has(p.id) && !/coffret|pack|offert|\+/i.test(p.title))
+    .sort((a, b) => b.inStockCount - a.inStockCount || b.shopsCount - a.shopsCount || savings(b) - savings(a))
+    .slice(0, limit);
+}
+
+const HERO_BRANDS =["la-roche-posay", "avene", "bioderma", "vichy", "cerave", "uriage", "svr", "nuxe"];
+
+export function heroExample() {
+  const c = load();
+  const pick = c.products
+    .filter((p) => p.inStockCount >= 4 && p.images.length && p.brandSlug && HERO_BRANDS.includes(p.brandSlug) && savings(p) >= 0.1 && savings(p) <= 0.4 && p.minPrice! >= 40 && !/coffret|pack|offert|\+/i.test(p.title))
+    .sort((a, b) => b.inStockCount - a.inStockCount || savings(b) - savings(a));
+  return pick[0] || topDeals(1)[0] || null;
+}
+
+export function brands() {
+  const m = new Map<string, { slug: string; name: string; count: number }>();
+  for (const p of load().products) {
+    if (!p.brand || !p.brandSlug) continue;
+    const e = m.get(p.brandSlug) || { slug: p.brandSlug, name: p.brand, count: 0 };
+    e.count++;
+    m.set(p.brandSlug, e);
+  }
+  return [...m.values()].sort((a, b) => b.count - a.count);
+}
+
+export function stats() {
+  const c = load();
+  const compared = c.products.filter((p) => p.shopsCount >= 2).length;
+  const gaps = c.products.filter((p) => p.inStockCount >= 2).map(savings);
+  const gap = gaps.length ? Math.round((gaps.reduce((a, b) => a + b, 0) / gaps.length) * 100) : 0;
+  return { products: c.products.length, compared, shops: activeShops().length, gap, generatedAt: c.generatedAt };
+}
+
+export function categoryCounts() {
+  const m: Record<string, number> = {};
+  for (const p of load().products) m[p.category] = (m[p.category] || 0) + 1;
+  return m;
+}
+
+export const fmt = (n: number | null | undefined) => (n == null ? "—" : n.toFixed(3).replace(".", ","));

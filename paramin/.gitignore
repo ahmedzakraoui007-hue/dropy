@@ -1,0 +1,9 @@
+node_modules
+.next
+next-env.d.ts
+*.tsbuildinfo
+data/raw
+data/crawl.log
+data/clicks.jsonl
+data/catalog.json
+data/*.log
