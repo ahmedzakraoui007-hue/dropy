@@ -1,0 +1,104 @@
+import { getCatalog, getShop, type Product } from "./catalog";
+import { supabaseServer } from "./supabase";
+
+export type PartnerShop = { id: string; name: string };
+
+export async function getPartner() {
+  const supabase = await supabaseServer();
+  const devShop = process.env.NODE_ENV === "development" ? process.env.PARAMIN_DEV_PARTNER : undefined;
+  if (devShop) return { supabase, user: { email: `dev · ${devShop}` }, shops: [{ id: devShop, name: getShop(devShop)?.name ?? devShop }] };
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return null;
+  const { data } = await supabase.from("paramin_partners").select("shop").order("shop");
+  const shops: PartnerShop[] = (data || []).map((r: { shop: string }) => ({ id: r.shop, name: getShop(r.shop)?.name ?? r.shop }));
+  return { supabase, user: auth.user, shops };
+}
+
+export type Line = { p: Product; mine: number; other: number; otherShop: string; competitors: number; diff: number };
+
+export function positioning(shopId: string) {
+  const c = getCatalog();
+  let listed = 0, inStock = 0, compared = 0, cheapest = 0, priciest = 0;
+  const losses: Line[] = [];
+  const wins: Line[] = [];
+  const middle: Line[] = [];
+  for (const p of c.products) {
+    const mineOffer = p.offers.find((o) => o.shop === shopId);
+    if (!mineOffer) continue;
+    listed++;
+    if (!mineOffer.inStock) continue;
+    inStock++;
+    const others = p.offers.filter((o) => o.inStock && o.shop !== shopId);
+    if (!others.length) continue;
+    compared++;
+    const best = others[0];
+    const worst = others[others.length - 1];
+    if (mineOffer.price <= best.price) {
+      cheapest++;
+      wins.push({ p, mine: mineOffer.price, other: best.price, otherShop: best.shop, competitors: others.length, diff: best.price - mineOffer.price });
+    } else {
+      if (mineOffer.price >= worst.price) priciest++;
+      (mineOffer.price >= worst.price ? losses : middle).push({ p, mine: mineOffer.price, other: best.price, otherShop: best.shop, competitors: others.length, diff: mineOffer.price - best.price });
+    }
+  }
+  const sane = (l: Line) => l.diff > 0.05 && l.mine / Math.max(l.other, 0.001) < 2 && l.other / Math.max(l.mine, 0.001) < 2;
+  const byImpact = (a: Line, b: Line) => b.competitors - a.competitors || b.diff - a.diff;
+  return {
+    listed,
+    inStock,
+    compared,
+    cheapest,
+    priciest,
+    losses: [...losses, ...middle].filter(sane).sort(byImpact),
+    wins: wins.filter(sane).sort(byImpact),
+  };
+}
+
+export function opportunities(shopId: string) {
+  const c = getCatalog();
+  const missing: Product[] = [];
+  const outOfStock: Product[] = [];
+  for (const p of c.products) {
+    const mine = p.offers.find((o) => o.shop === shopId);
+    if (!mine) {
+      if (p.inStockCount >= 4 && p.images.length && !/coffret|pack|offert|\+/i.test(p.title)) missing.push(p);
+    } else if (!mine.inStock && p.inStockCount >= 2) outOfStock.push(p);
+  }
+  const rank = (a: Product, b: Product) => b.inStockCount - a.inStockCount || b.shopsCount - a.shopsCount;
+  return { missing: missing.sort(rank), outOfStock: outOfStock.sort(rank) };
+}
+
+export type ClickRow = { created_at: string; product_id: string; product_title: string | null; price: number | null };
+
+export async function clickStats(supabase: Awaited<ReturnType<typeof supabaseServer>>, shopId: string) {
+  const since = new Date(Date.now() - 30 * 86400000).toISOString();
+  const { data } = await supabase.from("paramin_clicks").select("created_at, product_id, product_title, price").eq("shop", shopId).gte("created_at", since).order("created_at", { ascending: false }).limit(10000);
+  const rows = (data || []) as ClickRow[];
+  const days: { day: string; n: number }[] = [];
+  const fmtDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Africa/Tunis" });
+  for (let i = 29; i >= 0; i--) days.push({ day: fmtDay(new Date(Date.now() - i * 86400000)), n: 0 });
+  const idx = new Map(days.map((d, i) => [d.day, i]));
+  const products = new Map<string, { id: string; title: string; n: number; value: number }>();
+  let last7 = 0, prev7 = 0, value30 = 0;
+  const now = Date.now();
+  for (const r of rows) {
+    const t = new Date(r.created_at).getTime();
+    const i = idx.get(fmtDay(new Date(r.created_at)));
+    if (i != null) days[i].n++;
+    if (now - t < 7 * 86400000) last7++;
+    else if (now - t < 14 * 86400000) prev7++;
+    value30 += Number(r.price || 0);
+    const e = products.get(r.product_id) || { id: r.product_id, title: r.product_title || r.product_id, n: 0, value: 0 };
+    e.n++;
+    e.value += Number(r.price || 0);
+    products.set(r.product_id, e);
+  }
+  return { total30: rows.length, last7, prev7, value30, days, top: [...products.values()].sort((a, b) => b.n - a.n).slice(0, 10) };
+}
+
+export type Settings = { shop: string; partner: boolean; free_shipping_from: number | null; phone: string | null; excluded_products: string[] };
+
+export async function getSettings(supabase: Awaited<ReturnType<typeof supabaseServer>>, shopId: string): Promise<Settings> {
+  const { data } = await supabase.from("paramin_shop_settings").select("shop, partner, free_shipping_from, phone, excluded_products").eq("shop", shopId).maybeSingle();
+  return (data as Settings) || { shop: shopId, partner: false, free_shipping_from: null, phone: null, excluded_products: [] };
+}

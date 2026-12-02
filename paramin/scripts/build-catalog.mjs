@@ -66,7 +66,22 @@ function slugify(s) {
 
 const shortId = (s) => createHash("sha1").update(s).digest("hex").slice(0, 8);
 
+async function loadExclusions() {
+  const url = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || "";
+  if (!url || !key) return new Map();
+  try {
+    const res = await fetch(`${url}/rest/v1/paramin_shop_settings?select=shop,excluded_products`, { headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(15000) });
+    if (!res.ok) return new Map();
+    const rows = await res.json();
+    return new Map(rows.map((r) => [r.shop, new Set(r.excluded_products || [])]));
+  } catch {
+    return new Map();
+  }
+}
+
 async function main() {
+  const exclusions = await loadExclusions();
   const files = (await readdir(rawDir)).filter((f) => f.endsWith(".json"));
   const crawls = await Promise.all(files.map(async (f) => JSON.parse(await readFile(new URL(f, rawDir), "utf8"))));
   const offers = crawls.flatMap((c) => c.offers.map((o) => ({ ...o, crawledAt: c.crawledAt })));
@@ -170,7 +185,9 @@ async function main() {
   }
 
   const products = [];
-  for (const [key, list] of groups) {
+  for (const [key, all] of groups) {
+    const list = all.filter((o) => !exclusions.get(o.shop)?.has(shortId(key)));
+    if (!list.length) continue;
     const byShop = new Map();
     for (const o of list) {
       const prev = byShop.get(o.shop);
