@@ -1,14 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
-import { Rubik } from "next/font/google";
+import "@fontsource-variable/rubik";
 import "../globals.css";
 import { getT } from "@/lib/i18n";
 import { abs, isLang, LANGS, NOINDEX, SITE_NAME, SITE_URL } from "@/lib/site";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import JsonLd from "@/components/JsonLd";
-
-const rubik = Rubik({ subsets: ["latin", "arabic"], variable: "--font-rubik", weight: ["400", "500", "600", "700"], display: "swap" });
 
 export const dynamicParams = false;
 export const generateStaticParams = () => LANGS.map((lang) => ({ lang }));
@@ -34,7 +32,7 @@ export default async function LangLayout({ children, params }: { children: React
   if (!isLang(lang)) notFound();
   const { dir } = getT(lang);
   return (
-    <html lang={lang === "ar" ? "ar-TN" : "fr-TN"} dir={dir} className={rubik.variable}>
+    <html lang={lang === "ar" ? "ar-TN" : "fr-TN"} dir={dir}>
       <body className="flex min-h-screen flex-col font-sans text-[15px] antialiased">
         <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-3 focus:py-2 focus:text-paper">
           {lang === "ar" ? "انتقل إلى المحتوى" : "Aller au contenu"}
