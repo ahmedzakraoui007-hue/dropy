@@ -5,7 +5,8 @@ import Results, { type ListParams } from "@/components/Results";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import Faq from "@/components/Faq";
 import ProductCard from "@/components/ProductCard";
-import { CATEGORY_IDS, categoryCounts, search, stats, topDeals } from "@/lib/catalog";
+import StatsIntro from "@/components/StatsIntro";
+import { BRAND_CAT_MIN, CATEGORY_IDS, categoryCounts, search, stats, topDeals } from "@/lib/catalog";
 import { getT } from "@/lib/i18n";
 import { alternates, lp, type Lang } from "@/lib/site";
 import { categorySeo } from "@/content/seo";
@@ -23,7 +24,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
     title: { absolute: fill(seo.title, vars(id)) },
     description: fill(seo.description, vars(id)),
     alternates: alternates(lang, `/categorie/${id}`),
-    robots: filtered ? { index: false, follow: true } : undefined,
+    robots: filtered || id === "autres" ? { index: false, follow: true } : undefined,
     openGraph: { title: fill(seo.title, vars(id)), description: fill(seo.description, vars(id)) },
   };
 }
@@ -36,7 +37,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const seo = categorySeo[lang][id];
   const v = vars(id);
   const deals = Object.keys(sp).length ? [] : topDeals(4, id);
-  const catBrands = search({ category: id, facets: true, perPage: 1 }).facets.brands.slice(0, 14);
+  const catBrands = search({ category: id, facets: true, perPage: 1 }).facets.brands.filter((b) => b.count >= BRAND_CAT_MIN).slice(0, 24);
 
   return (
     <>
@@ -46,14 +47,15 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         params={sp}
         fixed={{ category: id }}
         title={seo ? fill(seo.h1, v) : t.catNames[id]}
-        intro={seo ? <p>{fill(seo.intro, v)}</p> : null}
+        schema
+        intro={<StatsIntro lang={lang} t={t} filter={{ category: id }} lead={seo ? fill(seo.intro, v) : undefined} />}
         between={
           <>
           <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <span className="text-ink-soft">{t.brands} :</span>
           <div className="contents" dir="ltr">
             {catBrands.map((b) => (
-              <Link key={b.slug} href={`${lp(lang, `/categorie/${id}`)}?brand=${b.slug}`} className="text-brand hover:underline">
+              <Link key={b.slug} href={id === "autres" ? `${lp(lang, `/categorie/${id}`)}?brand=${b.slug}` : lp(lang, `/marque/${b.slug}/${id}`)} className="text-brand hover:underline">
                 {b.name}
               </Link>
             ))}

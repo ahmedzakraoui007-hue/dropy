@@ -23,6 +23,10 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     openGraph: { siteName: SITE_NAME, locale: ar ? "ar_TN" : "fr_TN", type: "website" },
     twitter: { card: "summary_large_image" },
     formatDetection: { telephone: false },
+    verification: {
+      ...(process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : {}),
+      ...(process.env.BING_SITE_VERIFICATION ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } } : {}),
+    },
     ...(NOINDEX ? { robots: { index: false, follow: false } } : {}),
   };
 }

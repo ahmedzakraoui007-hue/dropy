@@ -65,3 +65,10 @@ jobs:
       - name: Redéployer le site
         if: steps.config.outputs.ready == 'true' && env.DEPLOY_HOOK != ''
         run: curl -fsS -X POST "$DEPLOY_HOOK" > /dev/null && echo "Redéploiement demandé."
+      - name: Prévenir Bing et les moteurs IndexNow
+        if: steps.config.outputs.ready == 'true'
+        continue-on-error: true
+        env:
+          NEXT_PUBLIC_SITE_URL: ${{ vars.PARAMIN_SITE_URL }}
+          NEXT_PUBLIC_NOINDEX: ${{ vars.PARAMIN_NOINDEX }}
+        run: node scripts/indexnow.mjs

@@ -266,6 +266,58 @@ export function brands() {
   return [...m.values()].sort((a, b) => b.count - a.count);
 }
 
+export function listStats(f: { category?: string; brand?: string }) {
+  const c = load();
+  let count = 0, compared = 0, gapSum = 0, gapN = 0;
+  const wins: Record<string, number> = {};
+  let best: Product | null = null;
+  for (const p of c.products) {
+    if (f.category && p.category !== f.category) continue;
+    if (f.brand && p.brandSlug !== f.brand) continue;
+    count++;
+    if (p.shopsCount >= 2) compared++;
+    const st = p.offers.filter((o) => o.inStock);
+    if (st.length >= 2 && st[st.length - 1].price > st[0].price) {
+      gapSum += savings(p);
+      gapN++;
+      wins[st[0].shop] = (wins[st[0].shop] || 0) + 1;
+      if (p.inStockCount >= 3 && (!best || p.inStockCount > best.inStockCount)) best = p;
+    }
+  }
+  const topShopId = Object.entries(wins).sort((a, b) => b[1] - a[1])[0]?.[0];
+  return {
+    count,
+    compared,
+    gap: gapN ? Math.round((gapSum / gapN) * 100) : 0,
+    topShop: topShopId ? getShop(topShopId)?.name ?? topShopId : null,
+    topShopPct: topShopId && gapN ? Math.round((wins[topShopId] / gapN) * 100) : 0,
+    popular: best,
+  };
+}
+
+export const BRAND_CAT_MIN = 4;
+
+export function brandCategories(brandSlug: string) {
+  const m: Record<string, number> = {};
+  for (const p of load().products) if (p.brandSlug === brandSlug && p.category !== "autres") m[p.category] = (m[p.category] || 0) + 1;
+  return Object.entries(m)
+    .filter(([, n]) => n >= BRAND_CAT_MIN)
+    .sort((a, b) => b[1] - a[1]);
+}
+
+export function brandCategoryCombos() {
+  const m = new Map<string, { brand: string; brandName: string; category: string; count: number; compared: number }>();
+  for (const p of load().products) {
+    if (!p.brandSlug || !p.brand || p.category === "autres") continue;
+    const k = `${p.brandSlug}|${p.category}`;
+    const e = m.get(k) || { brand: p.brandSlug, brandName: p.brand, category: p.category, count: 0, compared: 0 };
+    e.count++;
+    if (p.shopsCount >= 2) e.compared++;
+    m.set(k, e);
+  }
+  return [...m.values()].filter((e) => e.count >= BRAND_CAT_MIN && e.compared >= 2);
+}
+
 export function stats() {
   const c = load();
   const compared = c.products.filter((p) => p.shopsCount >= 2).length;

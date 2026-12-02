@@ -15,5 +15,5 @@ export default function ProductImage({ images, alt, className = "", lazy = true,
   }, [i]);
 
   if (i >= list.length) return <div className="grid h-full w-full place-items-center bg-mist text-xs text-ink-soft">—</div>;
-  return <img ref={ref} key={list[i]} src={list[i]} alt={alt} loading={lazy ? "lazy" : "eager"} decoding="async" referrerPolicy="no-referrer" onError={() => setI((n) => n + 1)} className={className} />;
+  return <img ref={ref} key={list[i]} src={list[i]} alt={alt} loading={lazy ? "lazy" : "eager"} fetchPriority={large ? "high" : undefined} decoding={large ? "sync" : "async"} referrerPolicy="no-referrer" onError={() => setI((n) => n + 1)} className={className} />;
 }
