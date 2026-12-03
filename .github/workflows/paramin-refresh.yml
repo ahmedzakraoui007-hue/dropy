@@ -2,7 +2,7 @@ name: Paramin - mise à jour des prix
 
 on:
   schedule:
-    - cron: "0 1 * * *"
+    - cron: "23 1 * * *"
   workflow_dispatch:
     inputs:
       html:
