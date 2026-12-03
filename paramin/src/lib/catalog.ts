@@ -142,7 +142,7 @@ export function search(f: Filters & { sort?: SortKey; page?: number; perPage?: n
       if (s < 0) continue;
       score += s;
     }
-    if (f.onlyCompared && p.shopsCount < 2) continue;
+    if (f.onlyCompared && p.inStockCount < 2) continue;
     if (f.inStock && p.inStockCount === 0) continue;
     const price = displayPrice(p) ?? 0;
     if (f.min != null && price < f.min) continue;
@@ -204,7 +204,7 @@ export function suggest(q: string, catNames: Record<string, string>) {
     .slice(0, 2)
     .map(([id, name]) => ({ id, name }));
   return {
-    products: scored.slice(0, 7).map(({ p }) => ({ slug: p.slug, title: p.title, brand: p.brand, image: p.images[0] || null, price: displayPrice(p), shops: p.shopsCount, inStock: p.inStockCount > 0 })),
+    products: scored.slice(0, 7).map(({ p }) => ({ slug: p.slug, title: p.title, brand: p.brand, image: p.images[0] || null, price: displayPrice(p), shops: p.inStockCount || p.shopsCount, inStock: p.inStockCount > 0 })),
     brands: brandList.map((b) => ({ slug: b.slug, name: b.name, count: b.count })),
     categories,
   };
@@ -275,7 +275,7 @@ export function listStats(f: { category?: string; brand?: string }) {
     if (f.category && p.category !== f.category) continue;
     if (f.brand && p.brandSlug !== f.brand) continue;
     count++;
-    if (p.shopsCount >= 2) compared++;
+    if (p.inStockCount >= 2) compared++;
     const st = p.offers.filter((o) => o.inStock);
     if (st.length >= 2 && st[st.length - 1].price > st[0].price) {
       gapSum += savings(p);
@@ -320,7 +320,7 @@ export function brandCategoryCombos() {
 
 export function stats() {
   const c = load();
-  const compared = c.products.filter((p) => p.shopsCount >= 2).length;
+  const compared = c.products.filter((p) => p.inStockCount >= 2).length;
   const gaps = c.products.filter((p) => p.inStockCount >= 2).map(savings);
   const gap = gaps.length ? Math.round((gaps.reduce((a, b) => a + b, 0) / gaps.length) * 100) : 0;
   return { products: c.products.length, compared, shops: activeShops().length, gap, generatedAt: c.generatedAt };

@@ -19,7 +19,7 @@ export default function ProductCard({ p, t, lang, priority = false }: { p: Produ
         <div className="mt-auto pt-2.5">
           {p.minPrice == null ? <span className="block text-xs text-alert">{t.outOfStock}</span> : <span className="block text-xs text-ink-soft">{t.fromPrice}</span>}
           <span className="text-lg font-semibold leading-tight num">{fmt(price)} DT</span>
-          <span className="mt-0.5 block text-xs text-ink-soft">{t.comparedIn(p.shopsCount)}</span>
+          <span className="mt-0.5 block text-xs text-ink-soft">{p.inStockCount ? t.comparedIn(p.inStockCount) : t.outOfStock}</span>
         </div>
       </div>
     </Link>
