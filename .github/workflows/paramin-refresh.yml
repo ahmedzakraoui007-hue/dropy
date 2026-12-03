@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       html:
-        description: "Relire aussi les paras PrestaShop/OpenCart (long)"
+        description: "Relire aussi les paras PrestaShop/OpenCart"
         type: boolean
-        default: false
+        default: true
 
 concurrency:
   group: paramin-refresh
@@ -50,15 +50,15 @@ jobs:
       - name: Lire les paras WooCommerce et Shopify
         if: steps.config.outputs.ready == 'true'
         run: node scripts/crawl.mjs
-      - name: Lire les paras PrestaShop et OpenCart (le dimanche ou à la demande)
-        if: steps.config.outputs.ready == 'true' && (github.event.inputs.html == 'true' || github.event_name == 'schedule')
-        timeout-minutes: 100
+      - name: Lire les paras PrestaShop et OpenCart
+        if: steps.config.outputs.ready == 'true' && (github.event.inputs.html != 'false')
+        timeout-minutes: 95
         continue-on-error: true
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$(date -u +%u)" = "7" ]; then
-            node scripts/crawl-html.mjs
+          if [ "$(date -u +%u)" = "7" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            node scripts/crawl-html.mjs --minutes 85
           else
-            echo "Pas aujourd'hui : données de la semaine conservées."
+            node scripts/crawl-html.mjs --minutes 45
           fi
       - name: Construire le catalogue
         if: steps.config.outputs.ready == 'true'
