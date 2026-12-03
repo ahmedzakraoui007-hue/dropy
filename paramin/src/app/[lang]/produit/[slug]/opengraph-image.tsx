@@ -58,7 +58,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           </div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#eaf6ee", borderRadius: 12, padding: "16px 24px" }}>
             <div style={{ fontSize: 30, fontWeight: 800, color: "#1d2328", display: "flex" }}>{p?.minPrice != null ? `dès ${fmt(p.minPrice)} DT` : "Comparez les prix"}</div>
-            <div style={{ fontSize: 24, color: "#1d2328", display: "flex" }}>{p ? `${p.shopsCount} parapharmacie${p.shopsCount > 1 ? "s" : ""}` : ""}</div>
+            <div style={{ fontSize: 24, color: "#1d2328", display: "flex" }}>{p ? `${p.inStockCount || p.shopsCount} parapharmacie${(p.inStockCount || p.shopsCount) > 1 ? "s" : ""}` : ""}</div>
           </div>
         </div>
       </div>

@@ -48,6 +48,8 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   const pt = getPT(lang);
   const c = getCatalog();
   const inStock = p.offers.filter((o) => o.inStock);
+  const shown = inStock.length ? inStock : p.offers;
+  const gone = inStock.length ? p.offers.filter((o) => !o.inStock) : [];
   const cheapest = inStock[0];
   const priciest = inStock[inStock.length - 1];
   const diff = cheapest && priciest && priciest.price > cheapest.price ? priciest.price - cheapest.price : 0;
@@ -77,9 +79,9 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
       priceCurrency: "TND",
       lowPrice: (cheapest ?? p.offers[0]).price.toFixed(3),
       highPrice: (priciest ?? p.offers[p.offers.length - 1]).price.toFixed(3),
-      offerCount: p.offers.length,
+      offerCount: shown.length,
       availability: inStock.length ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-      offers: p.offers.map((o) => ({
+      offers: shown.map((o) => ({
         "@type": "Offer",
         price: o.price.toFixed(3),
         priceCurrency: "TND",
@@ -183,7 +185,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
 
       <section className="mt-10" aria-labelledby="offres">
         <h2 id="offres" className="border-b border-line pb-2 text-lg font-semibold md:text-xl">
-          {t.offersTitle} <span className="text-base font-normal text-ink-soft">· {t.offersSub(p.offers.length)}</span>
+          {t.offersTitle} <span className="text-base font-normal text-ink-soft">· {t.offersSub(shown.length)}</span>
         </h2>
         <table className="mt-0 w-full text-sm">
           <thead className="hidden text-xs text-ink-soft md:table-header-group">
@@ -197,7 +199,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
             </tr>
           </thead>
           <tbody>
-            {p.offers.map((o, i) => {
+            {shown.map((o, i) => {
               const best = o.inStock && i === 0;
               const delta = cheapest && o.inStock ? o.price - cheapest.price : null;
               return (
@@ -233,6 +235,24 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
             })}
           </tbody>
         </table>
+        {gone.length ? (
+          <details className="mt-4 rounded-lg border border-line">
+            <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-ink-soft hover:text-ink">{t.goneTitle(gone.length)}</summary>
+            <p className="px-4 text-xs text-ink-soft">{t.goneSub}</p>
+            <ul className="mt-2 divide-y divide-line border-t border-line text-sm">
+              {gone.map((o) => (
+                <li key={o.shop} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-ink-soft">
+                  <span>
+                    <span className="font-medium text-ink">{shopName(o.shop)}</span> · <span className="text-alert">{t.outOfStock}</span>
+                  </span>
+                  <span className="text-xs num">
+                    {t.lastPrice} {fmt(o.price)} DT · {fmtDate(crawled(o.shop), lang)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
         <p className="mt-3 text-xs leading-relaxed text-ink-soft">{t.priceNote}</p>
       </section>
 
