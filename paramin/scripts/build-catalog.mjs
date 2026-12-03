@@ -136,6 +136,10 @@ async function main() {
     o.size = sizeOf(o.name);
     const tokens = n.split(" ").filter((t) => t && !STOP.has(t) && !(o.brandKey || "").split(" ").includes(t) && !SIZE_RE.test(t) && !/^\d+$/.test(t));
     o.fuzzy = o.brandKey && o.size && tokens.length >= 2 ? `${o.brandKey}|${o.size}|${[...new Set(tokens)].sort().join(" ")}` : null;
+    const clean = n.replace(/\b(date|dlu|dluo|exp|expiration|peremption)\b( (exp|proche|courte|de|d))*( \d{1,2})?( \d{2,4})?/g, " ").replace(/\b(promo|destockage|offre speciale)\b/g, " ");
+    o.tokens = new Set(clean.split(" ").filter((t) => t && !STOP.has(t) && !(o.brandKey || "").split(" ").includes(t) && !SIZE_RE.test(t) && !/^\d+$/.test(t)));
+    o.nums = [...new Set(clean.replace(SIZE_RE, " ").match(/\d+/g) || [])].sort().join(",");
+    o.bundle = /\b(coffret|pack|kit|lot|trousse|offert|offerte|cadeau|gratuit|duo|trio)\b/.test(n) || /(^|[^0-9a-z])\+\s*[a-z]/i.test(o.name.replace(/spf\s*\d+\s*\+/gi, ""));
   }
 
   const groups = new Map();
@@ -178,13 +182,97 @@ async function main() {
     groups.set(key, keep);
   }
   for (const [key, list] of groups) for (const o of list) if (o.fuzzy && !fuzzyToGroup.has(o.fuzzy)) fuzzyToGroup.set(o.fuzzy, key);
+  const VARIANTS = [
+    ["souple", "medium", "dure", "extra", "ultra"],
+    ["jour", "nuit"],
+    ["homme", "femme", "men", "women"],
+    ["fille", "garcon"],
+    ["enfant", "enfants", "adulte", "bebe", "junior", "kids"],
+    ["claire", "clair", "doree", "dore", "medium", "sable", "beige", "naturel", "naturelle", "fonce", "bronze", "ivoire", "light", "dark"],
+    ["riche", "legere", "leger"],
+    ["grasse", "grasses", "seche", "seches", "mixte", "mixtes", "normale", "normales"],
+    ["blanc", "blanche", "noir", "noire", "rose", "bleu", "bleue", "vert", "verte", "rouge", "jaune", "gris", "violet"],
+    ["teintee", "teinte", "invisible", "transparent"],
+  ];
+  const variantSig = (tokens) => VARIANTS.map((g) => g.filter((t) => tokens.has(t)).sort().join("+"));
+  const groupVariants = new Map();
+  const looseIndex = new Map();
+  const brandIndex = new Map();
+  const groupShops = new Map();
+  const remember = (key, o) => {
+    if (!groupVariants.has(key)) groupVariants.set(key, VARIANTS.map(() => new Set()));
+    variantSig(o.tokens).forEach((v, i) => groupVariants.get(key)[i].add(v));
+    if (!groupShops.has(key)) groupShops.set(key, new Set());
+    groupShops.get(key).add(o.shop);
+    if (!o.brandKey || o.tokens.size < 2) return;
+    if (!brandIndex.has(o.brandKey)) brandIndex.set(o.brandKey, []);
+    brandIndex.get(o.brandKey).push({ key, tokens: o.tokens, nums: o.nums, spf: spfOf(o.name), bundle: o.bundle, price: o.price });
+    if (!o.size) return;
+    const ik = `${o.brandKey}|${o.size}`;
+    if (!looseIndex.has(ik)) looseIndex.set(ik, []);
+    looseIndex.get(ik).push({ key, tokens: o.tokens, nums: o.nums, spf: spfOf(o.name), bundle: o.bundle, price: o.price });
+  };
+  for (const [key, list] of groups) for (const o of list) remember(key, o);
+  const variantsOk = (o, key) => {
+    const mine = variantSig(o.tokens);
+    const theirs = groupVariants.get(key);
+    return !theirs || mine.every((v, i) => [...theirs[i]].every((w) => w === v));
+  };
+  const looseMatch = (o) => {
+    if (!o.brandKey || o.tokens.size < 2) return null;
+    const spf = spfOf(o.name);
+    if (!o.size) {
+      if (o.tokens.size < 3) return null;
+      const hits = new Set();
+      for (const c of brandIndex.get(o.brandKey) || []) {
+        if (c.nums !== o.nums || c.spf !== spf || c.bundle !== o.bundle || !(o.price > 0 && c.price > 0 && o.price / c.price < 1.4 && c.price / o.price < 1.4) || groupShops.get(c.key)?.has(o.shop) || !variantsOk(o, c.key)) continue;
+        let inter = 0;
+        for (const t of o.tokens) if (c.tokens.has(t)) inter++;
+        const small = Math.min(o.tokens.size, c.tokens.size);
+        if (inter < small || small < 3 || inter / (o.tokens.size + c.tokens.size - inter) < 0.75) continue;
+        hits.add(c.key);
+        if (hits.size > 1) return null;
+      }
+      return hits.size === 1 ? [...hits][0] : null;
+    }
+    let best = null, bestScore = 0, tie = false;
+    for (const c of looseIndex.get(`${o.brandKey}|${o.size}`) || []) {
+      if (c.nums !== o.nums || c.spf !== spf || c.bundle !== o.bundle || !(o.price > 0 && c.price > 0 && o.price / c.price < 1.4 && c.price / o.price < 1.4) || groupShops.get(c.key)?.has(o.shop) || !variantsOk(o, c.key)) continue;
+      let inter = 0;
+      for (const t of o.tokens) if (c.tokens.has(t)) inter++;
+      const small = Math.min(o.tokens.size, c.tokens.size);
+      if (inter < small || small < 2) continue;
+      const score = inter / (o.tokens.size + c.tokens.size - inter);
+      if (score < 0.6) continue;
+      if (score > bestScore + 1e-9) {
+        best = c.key;
+        bestScore = score;
+        tie = false;
+      } else if (Math.abs(score - bestScore) < 1e-9 && c.key !== best) tie = true;
+    }
+    return best && !tie ? best : null;
+  };
+  let looseCount = 0;
   for (const o of offers) {
     if (o.ean) continue;
-    const key = (o.fuzzy && fuzzyToGroup.get(o.fuzzy)) || (o.fuzzy ? `fz:${o.fuzzy}` : `one:${o.shop}:${o.id}`);
+    let key = o.fuzzy && fuzzyToGroup.get(o.fuzzy);
+    if (key && key.startsWith("ean:") && groupShops.get(key)?.has(o.shop)) key = null;
+    if (!key) {
+      key = looseMatch(o);
+      if (key) {
+        looseCount++;
+        o.oldKey = o.fuzzy ? `fz:${o.fuzzy}` : `one:${o.shop}:${o.id}`;
+      }
+    }
+    key = key || (o.fuzzy ? `fz:${o.fuzzy}` : `one:${o.shop}:${o.id}`);
     if (o.fuzzy && !fuzzyToGroup.has(o.fuzzy)) fuzzyToGroup.set(o.fuzzy, key);
     add(key, o);
+    remember(key, o);
   }
+  console.log(`${looseCount} offres sans EAN rapprochées par le nom`);
 
+  const aliases = {};
+  for (const [key, list] of groups) for (const o of list) if (o.oldKey && !groups.has(o.oldKey)) aliases[shortId(o.oldKey)] = shortId(key);
   const products = [];
   for (const [key, all] of groups) {
     const list = all.filter((o) => !exclusions.get(o.shop)?.has(shortId(key)));
@@ -234,7 +322,7 @@ async function main() {
     return { id: s.id, name: s.name, url: s.url, offers: c?.offers.length || 0, crawledAt: c?.crawledAt || null };
   });
 
-  const catalog = { generatedAt: new Date().toISOString(), shops: shopStats, products };
+  const catalog = { generatedAt: new Date().toISOString(), shops: shopStats, products, aliases };
   await writeFile(new URL("../data/catalog.json", import.meta.url), JSON.stringify(catalog));
 
   const multi = products.filter((p) => p.shopsCount >= 2);

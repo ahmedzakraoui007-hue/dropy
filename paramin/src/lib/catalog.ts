@@ -20,7 +20,7 @@ export type Product = {
   offers: Offer[];
 };
 export type Shop = { id: string; name: string; url: string; offers: number; crawledAt: string | null };
-type Catalog = { generatedAt: string; shops: Shop[]; products: Product[] };
+type Catalog = { generatedAt: string; shops: Shop[]; products: Product[]; aliases?: Record<string, string> };
 type Indexed = Catalog & {
   hay: string[];
   base: string[];
@@ -66,12 +66,17 @@ function load(): Indexed {
     arr.push(p);
     byBase.set(base[i], arr);
   });
+  const byId = new Map(c.products.map((p) => [p.id, p]));
+  for (const [from, to] of Object.entries(c.aliases || {})) {
+    const target = byId.get(to);
+    if (target && !byId.has(from)) byId.set(from, target);
+  }
   const idx: Indexed = {
     ...c,
     hay: c.products.map((p) => ` ${norm(`${p.title} ${p.brand ?? ""} ${p.ean ?? ""}`)} `),
     base,
     bySlug: new Map(c.products.map((p) => [p.slug, p])),
-    byId: new Map(c.products.map((p) => [p.id, p])),
+    byId,
     byBase,
     shopMap: new Map(c.shops.map((s) => [s.id, s])),
     mtime,
