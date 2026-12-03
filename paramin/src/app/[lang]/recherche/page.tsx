@@ -1,3 +1,7 @@
+import { headers } from "next/headers";
+import { after } from "next/server";
+import { search } from "@/lib/catalog";
+import { isBot, rpc } from "@/lib/track";
 import type { Metadata } from "next";
 import Results, { type ListParams } from "@/components/Results";
 import { getT } from "@/lib/i18n";
@@ -18,5 +22,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { lang } = await params;
   const sp = await searchParams;
   const { t } = getT(lang);
+  if (sp.q && !sp.page && !sp.brand && !sp.cat && !sp.shop && !isBot((await headers()).get("user-agent"))) {
+    const q = sp.q;
+    after(() => rpc("paramin_track_search", { p_q: q, p_results: search({ q, perPage: 1 }).total }).catch(() => {}));
+  }
   return <Results lang={lang} basePath="/recherche" params={sp} title={sp.q ? `« ${sp.q} »` : t.search} />;
 }

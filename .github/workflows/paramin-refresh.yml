@@ -70,6 +70,10 @@ jobs:
         if: steps.config.outputs.ready == 'true'
         continue-on-error: true
         run: node scripts/price-changes.mjs
+      - name: Enregistrer le relevé quotidien des paras
+        if: steps.config.outputs.ready == 'true'
+        continue-on-error: true
+        run: node scripts/shop-daily.mjs
       - name: Redéployer le site
         if: steps.config.outputs.ready == 'true' && env.DEPLOY_HOOK != ''
         run: curl -fsS -X POST "$DEPLOY_HOOK" > /dev/null && echo "Redéploiement demandé."

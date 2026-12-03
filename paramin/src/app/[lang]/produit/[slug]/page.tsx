@@ -10,6 +10,7 @@ import ProductImage from "@/components/ProductImage";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import ShareButtons from "@/components/ShareButtons";
 import JsonLd from "@/components/JsonLd";
+import ViewBeacon from "@/components/ViewBeacon";
 import { getShopSettings } from "@/lib/shop-settings";
 import { getPT } from "@/lib/i18n-partner";
 
@@ -292,6 +293,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
         </div>
       ) : null}
 
+      <ViewBeacon id={p.id} />
       <JsonLd data={ld} />
       <JsonLd data={{ "@context": "https://schema.org", "@type": "WebPage", url, name: p.title, inLanguage: lang === "ar" ? "ar-TN" : "fr-TN", dateModified: c.generatedAt, isPartOf: { "@type": "WebSite", name: "Paramin" } }} />
     </div>

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getPT } from "@/lib/i18n-partner";
-import { competitorsOf, getPartner, versus } from "@/lib/partner";
+import { competitorsOf, getPartner, getSettings, versus } from "@/lib/partner";
+import { toggleFollow } from "../../actions";
 import { fmt, getShop } from "@/lib/catalog";
 import { lp, type Lang } from "@/lib/site";
 import ProductImage from "@/components/ProductImage";
@@ -60,19 +61,25 @@ export default async function Competitors({ params, searchParams }: { params: Pr
     );
   }
 
-  const rows = competitorsOf(shop.id);
+  const settings = await getSettings(partner.supabase, shop.id);
+  const followed = new Set(settings.followed);
+  const rows = competitorsOf(shop.id).sort((a, b) => Number(followed.has(b.shop)) - Number(followed.has(a.shop)));
   return (
     <div>
       <h2 className="text-lg font-semibold">{pt.compTitle}</h2>
-      <p className="mb-3 text-sm text-ink-soft">{pt.compSub}</p>
+      <p className="text-sm text-ink-soft">{pt.compSub}</p>
+      <p className="mb-3 text-xs text-ink-soft">{pt.followHint}</p>
       <div className="grid gap-3 md:grid-cols-2">
         {rows.map((r) => {
           const theyPct = Math.round((r.theyCheaper * 100) / r.common);
           const youPct = Math.round((r.youCheaper * 100) / r.common);
           return (
-            <div key={r.shop} className="rounded-lg border border-line p-4">
+            <div key={r.shop} className={`rounded-lg border p-4 ${followed.has(r.shop) ? "border-brand" : "border-line"}`}>
               <div className="flex items-baseline justify-between gap-3">
-                <p className="font-semibold">{r.name}</p>
+                <p className="font-semibold">
+                  {r.name}
+                  {followed.has(r.shop) ? <span className="ms-2 rounded bg-brand-tint px-1.5 py-0.5 text-[11px] font-medium text-brand">{pt.followedTag}</span> : null}
+                </p>
                 <p className="text-xs text-ink-soft num">
                   {r.common} {pt.colCommon.toLowerCase()}
                 </p>
@@ -98,11 +105,24 @@ export default async function Competitors({ params, searchParams }: { params: Pr
                   </dd>
                 </div>
               </dl>
-              {r.theyCheaper ? (
-                <Link href={base + q({ vs: r.shop })} className="mt-3 inline-block text-sm text-brand hover:underline">
-                  {pt.seeDetail} ({r.theyCheaper})
-                </Link>
-              ) : null}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                {r.theyCheaper ? (
+                  <Link href={base + q({ vs: r.shop })} className="text-sm text-brand hover:underline">
+                    {pt.seeDetail} ({r.theyCheaper})
+                  </Link>
+                ) : (
+                  <span />
+                )}
+                <form action={toggleFollow}>
+                  <input type="hidden" name="lang" value={lang} />
+                  <input type="hidden" name="shop" value={shop.id} />
+                  <input type="hidden" name="target" value={r.shop} />
+                  <input type="hidden" name="back" value={base + q({})} />
+                  <button disabled={!followed.has(r.shop) && followed.size >= 8} className={`rounded border px-2.5 py-1 text-xs disabled:opacity-40 ${followed.has(r.shop) ? "border-line text-ink-soft hover:border-deal hover:text-deal" : "border-brand text-brand hover:bg-brand-tint"}`}>
+                    {followed.has(r.shop) ? pt.unfollow : pt.follow}
+                  </button>
+                </form>
+              </div>
             </div>
           );
         })}
