@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseServer } from "@/lib/supabase";
-import { getPartner } from "@/lib/partner";
+import { getPartner, getSettings } from "@/lib/partner";
 import { isLang, lp, SITE_URL, type Lang } from "@/lib/site";
 
 const langOf = (v: FormDataEntryValue | null): Lang => (typeof v === "string" && isLang(v) ? v : "fr");
@@ -73,4 +73,20 @@ export async function saveSettings(form: FormData) {
   }
   revalidatePath("/", "layout");
   redirect(`${back}&ok=1`);
+}
+
+export async function toggleFollow(form: FormData) {
+  const lang = langOf(form.get("lang"));
+  const shop = String(form.get("shop") || "");
+  const target = String(form.get("target") || "").slice(0, 40);
+  const back = String(form.get("back") || lp(lang, "/espace-para/concurrents"));
+  const partner = await getPartner();
+  if (!partner || !partner.shops.some((s) => s.id === shop)) redirect(lp(lang, "/espace-para/connexion"));
+  const current = await getSettings(partner.supabase, shop);
+  const set = new Set(current.followed);
+  if (set.has(target)) set.delete(target);
+  else if (target && target !== shop && set.size < 8) set.add(target);
+  const { error } = await partner.supabase.from("paramin_shop_settings").upsert({ shop, followed: [...set], updated_at: new Date().toISOString() }, { onConflict: "shop" });
+  if (error) console.error("paramin follow", error.message);
+  redirect(back.startsWith("/") ? back : lp(lang, "/espace-para/concurrents"));
 }

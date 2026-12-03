@@ -1,4 +1,4 @@
-import { getCatalog, getProductById, getShop, type Offer, type Product } from "./catalog";
+import { getCatalog, getProductById, getShop, search, type Offer, type Product } from "./catalog";
 import { supabaseServer } from "./supabase";
 
 export type PartnerShop = { id: string; name: string };
@@ -96,11 +96,12 @@ export async function clickStats(supabase: Awaited<ReturnType<typeof supabaseSer
   return { total30: rows.length, last7, prev7, value30, days, top: [...products.values()].sort((a, b) => b.n - a.n).slice(0, 10) };
 }
 
-export type Settings = { shop: string; partner: boolean; free_shipping_from: number | null; phone: string | null; excluded_products: string[] };
+export type Settings = { shop: string; partner: boolean; free_shipping_from: number | null; phone: string | null; excluded_products: string[]; followed: string[] };
 
 export async function getSettings(supabase: Awaited<ReturnType<typeof supabaseServer>>, shopId: string): Promise<Settings> {
-  const { data } = await supabase.from("paramin_shop_settings").select("shop, partner, free_shipping_from, phone, excluded_products").eq("shop", shopId).maybeSingle();
-  return (data as Settings) || { shop: shopId, partner: false, free_shipping_from: null, phone: null, excluded_products: [] };
+  const { data } = await supabase.from("paramin_shop_settings").select("*").eq("shop", shopId).maybeSingle();
+  const d = (data || {}) as Partial<Settings>;
+  return { shop: shopId, partner: Boolean(d.partner), free_shipping_from: d.free_shipping_from ?? null, phone: d.phone ?? null, excluded_products: d.excluded_products || [], followed: Array.isArray(d.followed) ? d.followed : [] };
 }
 
 type Pair = { p: Product; mine: Offer; others: Offer[] };
@@ -245,4 +246,120 @@ export async function conversionStats(supabase: Awaited<ReturnType<typeof supaba
   }
   const current = monthKey(new Date());
   return { rows, months: [...months.values()].sort((a, b) => b.month.localeCompare(a.month)), thisMonth: months.get(current) || { month: current, orders: 0, revenue: 0, commission: 0 } };
+}
+
+
+type Sb = Awaited<ReturnType<typeof supabaseServer>>;
+const tunisDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Africa/Tunis" });
+
+export async function visibility(supabase: Sb, shopId: string, days: number) {
+  const now = Date.now();
+  const from = tunisDay(new Date(now - (days * 2 - 1) * 86400000));
+  const split = tunisDay(new Date(now - (days - 1) * 86400000));
+  const { data: imp } = await supabase.from("paramin_impressions_daily").select("day, product_id, n, pos_sum").eq("shop", shopId).gte("day", from).limit(50000);
+  const { data: clk } = await supabase.from("paramin_clicks").select("created_at, product_id").eq("shop", shopId).gte("created_at", new Date(now - days * 2 * 86400000).toISOString()).limit(50000);
+  const cur = { imp: 0, pos: 0, clicks: 0 };
+  const prev = { imp: 0, pos: 0, clicks: 0 };
+  const byProduct = new Map<string, { imp: number; pos: number; clicks: number }>();
+  const prevCat = new Map<string, number>();
+  for (const r of (imp || []) as { day: string; product_id: string; n: number; pos_sum: number }[]) {
+    if (r.day >= split) {
+      cur.imp += r.n;
+      cur.pos += r.pos_sum;
+      const e = byProduct.get(r.product_id) || { imp: 0, pos: 0, clicks: 0 };
+      e.imp += r.n;
+      e.pos += r.pos_sum;
+      byProduct.set(r.product_id, e);
+    } else {
+      prev.imp += r.n;
+      prev.pos += r.pos_sum;
+    }
+  }
+  const splitTs = new Date(now - days * 86400000).getTime();
+  for (const r of (clk || []) as { created_at: string; product_id: string }[]) {
+    if (new Date(r.created_at).getTime() >= splitTs) {
+      cur.clicks++;
+      const e = byProduct.get(r.product_id) || { imp: 0, pos: 0, clicks: 0 };
+      e.clicks++;
+      byProduct.set(r.product_id, e);
+    } else {
+      prev.clicks++;
+      const p = getProductById(r.product_id);
+      if (p) prevCat.set(p.category, (prevCat.get(p.category) || 0) + 1);
+    }
+  }
+  const best = new Map<string, { mine: number; best: number }>();
+  for (const { p, mine, others } of comparedPairs(shopId)) best.set(p.id, { mine: mine.price, best: Math.min(...others.map((o) => o.price)) });
+  const cats = new Map<string, { key: string; imp: number; pos: number; clicks: number; prevClicks: number; compared: number; cheapest: number }>();
+  const products: { p: Product; imp: number; clicks: number; pos: number; mine: number | null; best: number | null }[] = [];
+  for (const [id, e] of byProduct) {
+    const p = getProductById(id);
+    if (!p) continue;
+    const c = cats.get(p.category) || { key: p.category, imp: 0, pos: 0, clicks: 0, prevClicks: prevCat.get(p.category) || 0, compared: 0, cheapest: 0 };
+    c.imp += e.imp;
+    c.pos += e.pos;
+    c.clicks += e.clicks;
+    const b = best.get(id);
+    if (b) {
+      c.compared++;
+      if (b.mine <= b.best) c.cheapest++;
+    }
+    cats.set(p.category, c);
+    products.push({ p, imp: e.imp, clicks: e.clicks, pos: e.imp ? e.pos / e.imp : 0, mine: b?.mine ?? p.offers.find((o) => o.shop === shopId)?.price ?? null, best: b?.best ?? null });
+  }
+  for (const [key, n] of prevCat) if (!cats.has(key)) cats.set(key, { key, imp: 0, pos: 0, clicks: 0, prevClicks: n, compared: 0, cheapest: 0 });
+  const kpi = (x: typeof cur) => ({ imp: x.imp, clicks: x.clicks, ctr: x.imp ? (x.clicks * 100) / x.imp : 0, pos: x.imp ? x.pos / x.imp : 0 });
+  return {
+    cur: kpi(cur),
+    prev: kpi(prev),
+    categories: [...cats.values()].map((c) => ({ ...c, ctr: c.imp ? (c.clicks * 100) / c.imp : 0, avgPos: c.imp ? c.pos / c.imp : 0 })).sort((a, b) => b.imp - a.imp || b.clicks - a.clicks),
+    products: products.sort((a, b) => b.imp - a.imp || b.clicks - a.clicks),
+    impressionsByProduct: new Map([...byProduct].map(([k, v]) => [k, v.imp])),
+  };
+}
+
+export async function trends(supabase: Sb, shopId: string, days = 7) {
+  const now = Date.now();
+  const split = tunisDay(new Date(now - (days - 1) * 86400000));
+  const from = tunisDay(new Date(now - (days * 2 - 1) * 86400000));
+  const { data } = await supabase.from("paramin_search_daily").select("day, q, n, results").gte("day", from).limit(50000);
+  const m = new Map<string, { q: string; n: number; prev: number; results: number }>();
+  let total = 0, zero = 0;
+  for (const r of (data || []) as { day: string; q: string; n: number; results: number }[]) {
+    const e = m.get(r.q) || { q: r.q, n: 0, prev: 0, results: r.results };
+    if (r.day >= split) {
+      e.n += r.n;
+      e.results = r.results;
+      total += r.n;
+      if (!r.results) zero += r.n;
+    } else e.prev += r.n;
+    m.set(r.q, e);
+  }
+  const rows = [...m.values()].filter((e) => e.n > 0);
+  const top = rows.sort((a, b) => b.n - a.n).slice(0, 50).map((e) => ({ ...e, mine: search({ q: e.q, shop: shopId, perPage: 1 }).total, all: search({ q: e.q, perPage: 1 }).total }));
+  const unmet = rows.filter((e) => !e.results).sort((a, b) => b.n - a.n).slice(0, 30);
+  const missing = top.filter((e) => e.all > 0 && e.mine === 0).slice(0, 20);
+  return { total, unique: rows.length, zeroPct: total ? Math.round((zero * 1000) / total) / 10 : 0, top, unmet, missing };
+}
+
+export type DailyRow = { day: string; compared: number; cheapest: number; within2: number; close5: number; above30: number; avg_gap: number };
+
+export async function history(supabase: Sb, shopId: string, days = 30): Promise<DailyRow[]> {
+  const { data } = await supabase.from("paramin_shop_daily").select("day, compared, cheapest, within2, close5, above30, avg_gap").eq("shop", shopId).gte("day", tunisDay(new Date(Date.now() - days * 86400000))).order("day");
+  return ((data || []) as DailyRow[]).map((r) => ({ ...r, avg_gap: Number(r.avg_gap) }));
+}
+
+export function priceDistribution(shopId: string) {
+  let cheapest = 0, close = 0, above = 0, far = 0, gapSum = 0;
+  const pairs = comparedPairs(shopId);
+  for (const { mine, others } of pairs) {
+    const best = Math.min(...others.map((o) => o.price));
+    const gap = ((mine.price - best) / best) * 100;
+    gapSum += Math.max(0, gap);
+    if (mine.price <= best) cheapest++;
+    else if (gap <= 5) close++;
+    else if (gap <= 30) above++;
+    else far++;
+  }
+  return { n: pairs.length, cheapest, close, above, far, avgGap: pairs.length ? Math.round((gapSum / pairs.length) * 10) / 10 : 0 };
 }

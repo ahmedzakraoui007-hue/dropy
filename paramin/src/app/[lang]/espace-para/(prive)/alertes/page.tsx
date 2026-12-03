@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getPT } from "@/lib/i18n-partner";
-import { alerts, getPartner, type Alert } from "@/lib/partner";
+import { alerts, getPartner, getSettings, type Alert } from "@/lib/partner";
 import { fmt, getShop } from "@/lib/catalog";
 import { fmtDate } from "@/lib/i18n";
 import { lp, type Lang } from "@/lib/site";
@@ -50,7 +50,7 @@ function Group({ title, sub, items, tone, lang, pt }: { title: string; sub: stri
   );
 }
 
-export default async function Alerts({ params, searchParams }: { params: Promise<{ lang: Lang }>; searchParams: Promise<{ shop?: string }> }) {
+export default async function Alerts({ params, searchParams }: { params: Promise<{ lang: Lang }>; searchParams: Promise<{ shop?: string; suivis?: string }> }) {
   const { lang } = await params;
   const sp = await searchParams;
   const pt = getPT(lang);
@@ -58,10 +58,29 @@ export default async function Alerts({ params, searchParams }: { params: Promise
   if (!partner) redirect(lp(lang, "/espace-para/connexion"));
   const shop = partner.shops.find((s) => s.id === sp.shop) || partner.shops[0];
   if (!shop) return null;
-  const a = await alerts(partner.supabase, shop.id);
+  const [raw, settings] = await Promise.all([alerts(partner.supabase, shop.id), getSettings(partner.supabase, shop.id)]);
+  const followed = new Set(settings.followed);
+  const only = sp.suivis === "1" && followed.size > 0;
+  const keep = (list: Alert[]) => (only ? list.filter((x) => followed.has(x.shop)) : list);
+  const a = { undercut: keep(raw.undercut), drop: keep(raw.drop), rise: keep(raw.rise), outOfStock: keep(raw.outOfStock), total: 0 };
+  a.total = a.undercut.length + a.drop.length + a.rise.length + a.outOfStock.length;
+  const href = (on: boolean) => {
+    const u = new URLSearchParams({ ...(partner.shops.length > 1 ? { shop: shop.id } : {}), ...(on ? { suivis: "1" } : {}) });
+    const s = u.toString();
+    return lp(lang, "/espace-para/alertes") + (s ? `?${s}` : "");
+  };
   return (
     <div className="space-y-10">
       <p className="max-w-3xl text-sm text-ink-soft">{pt.alertsSub}</p>
+      {followed.size ? (
+        <div className="flex flex-wrap gap-2 text-sm">
+          {([[false, pt.allCompetitorsFilter], [true, pt.onlyFollowed]] as [boolean, string][]).map(([on, label]) => (
+            <Link key={label} href={href(on)} className={`rounded-full border px-3 py-1 ${on === only ? "border-brand bg-brand text-white" : "border-line hover:border-brand"}`}>
+              {label}
+            </Link>
+          ))}
+        </div>
+      ) : null}
       {a.total ? null : <p className="rounded-md bg-mist p-4 text-sm text-ink-soft">{pt.alertsEmpty}</p>}
       <Group title={pt.alUndercut} sub={pt.alUndercutSub} items={a.undercut} tone="bg-deal-tint text-deal" lang={lang} pt={pt} />
       <Group title={pt.alOut} sub={pt.alOutSub} items={a.outOfStock} tone="bg-brand-tint text-brand" lang={lang} pt={pt} />

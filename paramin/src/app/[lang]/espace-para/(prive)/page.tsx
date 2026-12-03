@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { getPT } from "@/lib/i18n-partner";
-import { alerts, clickStats, competitiveness, conversionStats, getPartner, opportunities, positioning } from "@/lib/partner";
+import { alerts, clickStats, competitiveness, conversionStats, getPartner, history, opportunities, positioning, priceDistribution, visibility } from "@/lib/partner";
+import { getT } from "@/lib/i18n";
 import { fmt, getProductById } from "@/lib/catalog";
 import { lp, type Lang } from "@/lib/site";
 
@@ -17,7 +18,19 @@ export default async function Overview({ params, searchParams }: { params: Promi
   const pos = positioning(shop.id);
   const opp = opportunities(shop.id);
   const score = competitiveness(shop.id);
-  const [clicks, al, conv] = await Promise.all([clickStats(partner.supabase, shop.id), alerts(partner.supabase, shop.id), conversionStats(partner.supabase, shop.id, 2)]);
+  const [clicks, al, conv, vis, hist] = await Promise.all([clickStats(partner.supabase, shop.id), alerts(partner.supabase, shop.id), conversionStats(partner.supabase, shop.id, 2), visibility(partner.supabase, shop.id, 7), history(partner.supabase, shop.id)]);
+  const { t } = getT(lang);
+  const dist = priceDistribution(shop.id);
+  const quick = pos.losses.filter((l) => ((l.mine - l.other) * 100) / l.other < 3).length;
+  const drop = vis.categories.filter((c) => c.prevClicks >= 3 && c.clicks < c.prevClicks).map((c) => ({ key: c.key, pct: Math.round(((c.clicks - c.prevClicks) * 100) / c.prevClicks) })).sort((a, b) => a.pct - b.pct)[0];
+  const summary = [pt.sClicks(clicks.last7, clicks.prev7), drop ? pt.sCatDrop(t.catNames[drop.key] || drop.key, drop.pct) : null, al.undercut.length ? pt.sUndercut(al.undercut.length) : null, score.n ? pt.sScore(score.score, score.n) : null, quick ? pt.sQuick(quick) : null].filter(Boolean) as string[];
+  const points = hist.filter((h) => h.compared).map((h) => ({ day: h.day, v: Math.round((h.within2 * 100) / h.compared) }));
+  const bars: [string, number, string][] = [
+    [pt.distCheap, dist.cheapest, "bg-brand"],
+    [pt.distClose, dist.close, "bg-brand/50"],
+    [pt.distAbove, dist.above, "bg-amber-400"],
+    [pt.distFar, dist.far, "bg-deal"],
+  ];
   const pct = (n: number) => (pos.compared ? Math.round((n * 100) / pos.compared) : 0);
   const q = partner.shops.length > 1 ? `?shop=${encodeURIComponent(shop.id)}` : "";
   const maxDay = Math.max(1, ...clicks.days.map((d) => d.n));
@@ -38,6 +51,10 @@ export default async function Overview({ params, searchParams }: { params: Promi
 
   return (
     <div className="space-y-8">
+      <section className="rounded-lg border border-brand/30 bg-brand-tint/60 p-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-brand">{pt.summaryTitle}</p>
+        <p className="mt-1.5 text-[15px] leading-relaxed">{summary.join(" ")}</p>
+      </section>
       {score.n ? (
         <section className="flex flex-col gap-4 rounded-lg border border-line p-4 sm:flex-row sm:items-center">
           <div className="relative h-24 w-24 shrink-0" dir="ltr">
@@ -56,6 +73,42 @@ export default async function Overview({ params, searchParams }: { params: Promi
               <Link href={lp(lang, `/espace-para/concurrents${q}`)} className="text-brand hover:underline">{pt.tabs.concurrents}</Link>
               <Link href={lp(lang, `/espace-para/analyse${q}`)} className="text-brand hover:underline">{pt.tabs.analyse}</Link>
             </p>
+          </div>
+        </section>
+      ) : null}
+      {dist.n ? (
+        <section className="grid gap-4 lg:grid-cols-2">
+          <div className="rounded-lg border border-line p-4">
+            <h3 className="font-semibold">{pt.distTitle}</h3>
+            <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-mist" dir="ltr">
+              {bars.map(([l, n, c]) => (n ? <span key={l} className={c} style={{ width: `${(n * 100) / dist.n}%` }} /> : null))}
+            </div>
+            <ul className="mt-3 grid grid-cols-2 gap-2 text-sm">
+              {bars.map(([l, n, c]) => (
+                <li key={l} className="flex items-center gap-2">
+                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${c}`} />
+                  <span className="text-ink-soft">{l}</span>
+                  <span className="ms-auto font-semibold num">{Math.round((n * 100) / dist.n)} %</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-ink-soft">{pt.distAvg(dist.avgGap)}</p>
+          </div>
+          <div className="rounded-lg border border-line p-4">
+            <h3 className="font-semibold">{pt.trendTitle}</h3>
+            {points.length >= 2 ? (
+              <svg viewBox="0 0 300 90" className="mt-3 h-28 w-full" preserveAspectRatio="none">
+                <polyline fill="none" className="stroke-brand" strokeWidth="2" vectorEffect="non-scaling-stroke" points={points.map((p, i) => `${(i * 300) / (points.length - 1)},${88 - p.v * 0.86}`).join(" ")} />
+              </svg>
+            ) : (
+              <p className="mt-3 rounded-md bg-mist p-3 text-sm text-ink-soft">{pt.trendEmpty}</p>
+            )}
+            {points.length >= 2 ? (
+              <p className="mt-1 flex justify-between text-xs text-ink-soft num" dir="ltr">
+                <span>{points[0].day.slice(5)} · {points[0].v}</span>
+                <span>{points[points.length - 1].day.slice(5)} · {points[points.length - 1].v}</span>
+              </p>
+            ) : null}
           </div>
         </section>
       ) : null}
