@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return {
     metadataBase: new URL(SITE_URL),
     applicationName: SITE_NAME,
-    title: { default: ar ? "Paramin · مقارن أسعار البارافارماسي في تونس" : "Paramin · Comparateur de prix parapharmacie en Tunisie", template: "%s · Paramin" },
+    title: { default: ar ? "Paramini · مقارن أسعار البارافارماسي في تونس" : "Paramini · Comparateur de prix parapharmacie en Tunisie", template: "%s · Paramini" },
     openGraph: { siteName: SITE_NAME, locale: ar ? "ar_TN" : "fr_TN", type: "website" },
     twitter: { card: "summary_large_image" },
     formatDetection: { telephone: false },
@@ -38,7 +38,7 @@ export default async function LangLayout({ children, params }: { children: React
   const { dir } = getT(lang);
   return (
     <html lang={lang === "ar" ? "ar-TN" : "fr-TN"} dir={dir}>
-      <body className="flex min-h-screen flex-col font-sans text-[15px] antialiased">
+      <body className="flex min-h-screen flex-col font-sans text-base antialiased">
         <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-3 focus:py-2 focus:text-paper">
           {lang === "ar" ? "انتقل إلى المحتوى" : "Aller au contenu"}
         </a>

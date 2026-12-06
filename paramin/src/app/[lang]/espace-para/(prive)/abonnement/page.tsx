@@ -50,7 +50,7 @@ export default async function Billing({ params, searchParams }: { params: Promis
               <li key={s}>{s}</li>
             ))}
           </ol>
-          <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Paramin Partenaire : ${shop.name}`)}`} className="mt-4 inline-block rounded-md bg-brand px-3 py-2 text-sm font-medium text-white hover:bg-brand/90">
+          <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Paramini Partenaire : ${shop.name}`)}`} className="mt-4 inline-block rounded-md bg-brand px-3 py-2 text-sm font-medium text-white hover:bg-brand/90">
             {CONTACT_EMAIL}
           </a>
         </div>

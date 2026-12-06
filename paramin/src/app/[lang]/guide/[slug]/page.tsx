@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: Lan
   const { t } = getT(lang);
   const d = guideProducts(g.cat, g.match, g.exclude);
   const title = t.guideMetaTitle(g[lang].name, monthLabel(lang));
-  return { title: { absolute: `${title} · Paramin` }, description: t.guideMeta(g[lang].name, d.count, activeShops().length, fmt(d.min)), alternates: alternates(lang, `/guide/${slug}`), openGraph: { title, url: lp(lang, `/guide/${slug}`) } };
+  return { title: { absolute: `${title} · Paramini` }, description: t.guideMeta(g[lang].name, d.count, activeShops().length, fmt(d.min)), alternates: alternates(lang, `/guide/${slug}`), openGraph: { title, url: lp(lang, `/guide/${slug}`) } };
 }
 
 export default async function GuidePage({ params }: { params: Promise<{ lang: Lang; slug: string }> }) {

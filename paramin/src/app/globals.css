@@ -2,14 +2,14 @@
 
 @theme {
   --color-ink: #1d2328;
-  --color-ink-soft: #5f6b76;
-  --color-line: #dfe3e8;
+  --color-ink-soft: #4a5561;
+  --color-line: #d7dce2;
   --color-paper: #ffffff;
   --color-mist: #f4f6f8;
-  --color-brand: #0a8f3c;
-  --color-brand-deep: #076b2d;
-  --color-brand-tint: #eaf6ee;
-  --color-deal: #e8590c;
+  --color-brand: #067a34;
+  --color-brand-deep: #04602a;
+  --color-brand-tint: #e8f5ec;
+  --color-deal: #c4410b;
   --color-deal-tint: #fff1e8;
   --color-alert: #c92a2a;
   --font-sans: "Rubik Variable", system-ui, sans-serif;

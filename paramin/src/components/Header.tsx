@@ -6,6 +6,7 @@ import { CATEGORY_IDS, fmt, megaMenu } from "@/lib/catalog";
 import ProductImage from "./ProductImage";
 import Logo from "./Logo";
 import SearchBox from "./SearchBox";
+import HideOnHome from "./HideOnHome";
 import LangSwitch from "./LangSwitch";
 import { searchLabels } from "./labels";
 
@@ -15,12 +16,14 @@ export default function Header({ lang }: { lang: Lang }) {
   return (
     <header className="relative z-40 bg-paper shadow-[0_1px_0_var(--color-line)] md:sticky md:top-0">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2.5 px-4 py-3">
-        <Link href={lp(lang, "/")} aria-label="Paramin" className="shrink-0">
+        <Link href={lp(lang, "/")} aria-label="Paramini" className="shrink-0">
           <Logo />
         </Link>
-        <div className="order-3 w-full md:order-none md:max-w-2xl md:flex-1">
-          <SearchBox lang={lang} labels={searchLabels(t)} />
-        </div>
+        <HideOnHome>
+          <div className="order-3 w-full md:order-none md:max-w-2xl md:flex-1">
+            <SearchBox lang={lang} labels={searchLabels(t)} />
+          </div>
+        </HideOnHome>
         <nav className="ms-auto flex items-center gap-4 text-sm">
           <Link href={lp(lang, "/baisses-de-prix")} className="hidden font-medium text-deal hover:underline md:inline">
             {t.dropsNav}

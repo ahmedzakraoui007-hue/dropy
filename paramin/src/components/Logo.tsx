@@ -13,7 +13,7 @@ export default function Logo({ className = "" }: { className?: string }) {
     <span className={`inline-flex items-center gap-1 ${className}`} dir="ltr">
       <LogoMark />
       <span className="text-[23px] font-semibold leading-none tracking-[-0.03em] text-ink">
-        para<span className="text-brand">min</span>
+        para<span className="text-brand">mini</span>
       </span>
     </span>
   );

@@ -315,7 +315,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
 
       <ViewBeacon id={p.id} />
       <JsonLd data={ld} />
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "WebPage", url, name: p.title, inLanguage: lang === "ar" ? "ar-TN" : "fr-TN", dateModified: c.generatedAt, isPartOf: { "@type": "WebSite", name: "Paramin" } }} />
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "WebPage", url, name: p.title, inLanguage: lang === "ar" ? "ar-TN" : "fr-TN", dateModified: c.generatedAt, isPartOf: { "@type": "WebSite", name: "Paramini" } }} />
     </div>
   );
 }

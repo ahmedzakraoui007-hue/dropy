@@ -13,14 +13,14 @@ export default async function Image() {
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#ffffff", color: "#1d2328", fontFamily: "sans-serif", padding: 64 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <svg width="64" height="64" viewBox="0 0 24 24"><path d={MARK_PATH} fill="#0a8f3c" stroke="#0a8f3c" strokeWidth="1.2" strokeLinejoin="round" /></svg>
+          <svg width="64" height="64" viewBox="0 0 24 24"><path d={MARK_PATH} fill="#067a34" stroke="#067a34" strokeWidth="1.2" strokeLinejoin="round" /></svg>
           <div style={{ fontSize: 48, fontWeight: 600, letterSpacing: -1.5, display: "flex" }}>
-            para<span style={{ color: "#0a8f3c" }}>min</span>
+            para<span style={{ color: "#067a34" }}>mini</span>
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 84, fontWeight: 800, lineHeight: 1.02 }}>Comparateur de prix</div>
-          <div style={{ fontSize: 84, fontWeight: 800, lineHeight: 1.02, color: "#0a8f3c" }}>parapharmacie en Tunisie</div>
+          <div style={{ fontSize: 84, fontWeight: 800, lineHeight: 1.02, color: "#067a34" }}>parapharmacie en Tunisie</div>
           
         </div>
         <div style={{ display: "flex", gap: 48, fontSize: 26 }}>

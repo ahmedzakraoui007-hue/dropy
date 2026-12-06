@@ -36,23 +36,23 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         </div>
         <div style={{ display: "flex", flexDirection: "column", flex: 1, paddingLeft: 48, justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <svg width="52" height="52" viewBox="0 0 24 24"><path d={MARK_PATH} fill="#0a8f3c" stroke="#0a8f3c" strokeWidth="1.2" strokeLinejoin="round" /></svg>
+            <svg width="52" height="52" viewBox="0 0 24 24"><path d={MARK_PATH} fill="#067a34" stroke="#067a34" strokeWidth="1.2" strokeLinejoin="round" /></svg>
             <div style={{ fontSize: 40, fontWeight: 800, color: "#1d2328", display: "flex" }}>
-              para<span style={{ color: "#00875a" }}>min</span>
+              para<span style={{ color: "#067a34" }}>mini</span>
             </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            {p?.brand ? <div style={{ fontSize: 24, fontWeight: 700, color: "#00875a", textTransform: "uppercase", letterSpacing: 2 }}>{p.brand}</div> : null}
-            <div style={{ fontSize: 44, fontWeight: 800, color: "#1d2328", lineHeight: 1.1, marginTop: 8, maxHeight: 150, overflow: "hidden" }}>{p?.title ?? "Paramin"}</div>
+            {p?.brand ? <div style={{ fontSize: 24, fontWeight: 700, color: "#067a34", textTransform: "uppercase", letterSpacing: 2 }}>{p.brand}</div> : null}
+            <div style={{ fontSize: 44, fontWeight: 800, color: "#1d2328", lineHeight: 1.1, marginTop: 8, maxHeight: 150, overflow: "hidden" }}>{p?.title ?? "Paramini"}</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {offers.map((o, i) => (
               <div key={o.shop} style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 24 }}>
                 <div style={{ width: 200, color: i === 0 ? "#1d2328" : "#3a4456", fontWeight: i === 0 ? 800 : 500, display: "flex" }}>{getShop(o.shop)?.name}</div>
                 <div style={{ display: "flex", flex: 1, height: 14, background: "#e3e7ee", borderRadius: 7 }}>
-                  <div style={{ width: `${Math.max(15, (o.price / max) * 100)}%`, height: 14, background: i === 0 ? "#00875a" : "#9aa3b2", borderRadius: 7 }} />
+                  <div style={{ width: `${Math.max(15, (o.price / max) * 100)}%`, height: 14, background: i === 0 ? "#067a34" : "#9aa3b2", borderRadius: 7 }} />
                 </div>
-                <div style={{ width: 150, textAlign: "right", fontWeight: 800, color: i === 0 ? "#00875a" : "#1d2328", display: "flex", justifyContent: "flex-end" }}>{fmt(o.price)}</div>
+                <div style={{ width: 150, textAlign: "right", fontWeight: 800, color: i === 0 ? "#067a34" : "#1d2328", display: "flex", justifyContent: "flex-end" }}>{fmt(o.price)}</div>
               </div>
             ))}
           </div>
