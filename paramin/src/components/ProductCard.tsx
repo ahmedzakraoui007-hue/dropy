@@ -25,9 +25,7 @@ export default function ProductCard({ p, t, lang, priority = false }: { p: Produ
           <span className="text-xl font-bold leading-tight num">{fmt(price)} DT</span>
           {best ? <span className="block text-[13px] text-ink-soft">{t.atShop(getShop(best.shop)?.name ?? best.shop)}</span> : null}
           {gap >= 1 ? <span className="mt-1 block text-[13px] font-semibold text-deal">{t.saveUpTo(fmt(gap))}</span> : null}
-          {p.inStockCount >= 2 ? (
-            <span className="mt-2.5 block rounded-lg border border-brand/30 bg-brand-tint py-1.5 text-center text-sm font-medium text-brand group-hover:bg-brand group-hover:text-white">{t.compareN(p.inStockCount)}</span>
-          ) : null}
+          <span className="mt-2.5 block rounded-lg border border-brand/30 bg-brand-tint py-1.5 text-center text-sm font-medium text-brand group-hover:bg-brand group-hover:text-white">{t.seeOffer}</span>
         </div>
       </div>
     </Link>
