@@ -12,6 +12,7 @@ import ShareButtons from "@/components/ShareButtons";
 import JsonLd from "@/components/JsonLd";
 import ViewBeacon from "@/components/ViewBeacon";
 import PriceHistory from "@/components/PriceHistory";
+import { guidesForProduct } from "@/content/guides";
 import PriceAlertForm from "@/components/PriceAlertForm";
 import { productHistory } from "@/lib/history";
 import { getShopSettings } from "@/lib/shop-settings";
@@ -273,6 +274,17 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
             : t.noStockText(p.title, today)}
         </p>
       </section>
+
+      {guidesForProduct(p).length ? (
+        <nav className="mt-8 flex max-w-4xl flex-wrap items-center gap-2 text-sm">
+          <span className="text-ink-soft">{t.seeGuides} :</span>
+          {guidesForProduct(p).map((g) => (
+            <Link key={g.slug} href={lp(lang, `/guide/${g.slug}`)} className="rounded-full border border-brand/40 bg-brand-tint px-3 py-1 text-brand hover:border-brand">
+                {t.guideH1(g[lang].name)}
+              </Link>
+          ))}
+        </nav>
+      ) : null}
 
       {similar.length ? (
         <section className="mt-10">

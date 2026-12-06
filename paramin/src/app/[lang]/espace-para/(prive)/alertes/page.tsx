@@ -71,7 +71,6 @@ export default async function Alerts({ params, searchParams }: { params: Promise
   };
   return (
     <div className="space-y-10">
-      <p className="max-w-3xl text-sm text-ink-soft">{pt.alertsSub}</p>
       {followed.size ? (
         <div className="flex flex-wrap gap-2 text-sm">
           {([[false, pt.allCompetitorsFilter], [true, pt.onlyFollowed]] as [boolean, string][]).map(([on, label]) => (

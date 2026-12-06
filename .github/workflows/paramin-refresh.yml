@@ -83,9 +83,15 @@ jobs:
         continue-on-error: true
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          SMTP_HOST: ${{ vars.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT }}
+          SMTP_USER: ${{ vars.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
           PARAMIN_ALERT_FROM: ${{ vars.PARAMIN_ALERT_FROM }}
           NEXT_PUBLIC_SITE_URL: ${{ vars.PARAMIN_SITE_URL }}
-        run: node scripts/price-alerts.mjs
+        run: |
+          if [ -n "$SMTP_HOST" ]; then npm ci --ignore-scripts --no-audit --no-fund; fi
+          node scripts/price-alerts.mjs
       - name: Redéployer le site
         if: steps.config.outputs.ready == 'true' && env.DEPLOY_HOOK != ''
         run: curl -fsS -X POST "$DEPLOY_HOOK" > /dev/null && echo "Redéploiement demandé."

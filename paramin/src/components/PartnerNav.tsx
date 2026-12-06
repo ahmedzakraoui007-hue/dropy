@@ -6,14 +6,12 @@ import { BarChart3, Bell, CreditCard, Eye, LayoutDashboard, Lightbulb, Settings,
 
 const ICONS: Record<string, typeof Bell> = { overview: LayoutDashboard, alertes: Bell, performance: Eye, tendances: TrendingUp, prix: Tags, concurrents: Users, analyse: BarChart3, opportunites: Lightbulb, commandes: ShoppingBag, abonnement: CreditCard, reglages: Settings };
 
-export default function PartnerNav({ base, tabs, shops, badges, vertical }: { base: string; tabs: { key: string; label: string }[]; shops: { id: string; name: string }[]; badges: Record<string, number>; vertical?: boolean }) {
+export default function PartnerNav({ base, tabs, shops, badges, vertical, groups }: { base: string; tabs: { key: string; label: string }[]; shops: { id: string; name: string }[]; badges: Record<string, number>; vertical?: boolean; groups?: [string, string[]][] }) {
   const path = usePathname() || base;
   const sp = useSearchParams();
   const shop = sp?.get("shop") || shops[0]?.id || "";
   const q = shops.length > 1 ? `?shop=${encodeURIComponent(shop)}` : "";
-  return (
-    <nav className={vertical ? "flex flex-col gap-0.5 text-sm" : "scrollbar-none -mb-px flex gap-1 overflow-x-auto text-sm"}>
-      {tabs.map((t) => {
+  const item = (t: { key: string; label: string }) => {
         const href = t.key === "overview" ? base : `${base}/${t.key}`;
         const on = t.key === "overview" ? path === base : path.startsWith(href);
         const Icon = ICONS[t.key] || LayoutDashboard;
@@ -33,8 +31,32 @@ export default function PartnerNav({ base, tabs, shops, badges, vertical }: { ba
             {n ? <span className="rounded-full bg-deal px-1.5 text-[11px] font-semibold leading-5 text-white num">{n}</span> : null}
           </Link>
         );
-      })}
-    </nav>
+  };
+  if (vertical && groups) {
+    const byKey = new Map(tabs.map((t) => [t.key, t]));
+    return (
+      <nav className="flex flex-col gap-4 text-sm">
+        {groups.map(([label, keys]) => (
+          <div key={label} className="flex flex-col gap-0.5">
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-soft/80">{label}</p>
+            {keys.map((k) => byKey.get(k)).filter((t): t is { key: string; label: string } => Boolean(t)).map(item)}
+          </div>
+        ))}
+      </nav>
+    );
+  }
+  return <nav className={vertical ? "flex flex-col gap-0.5 text-sm" : "scrollbar-none -mb-px flex gap-1 overflow-x-auto text-sm"}>{tabs.map(item)}</nav>;
+}
+
+export function PartnerTitle({ base, labels, descs }: { base: string; labels: Record<string, string>; descs: Record<string, string> }) {
+  const path = usePathname() || base;
+  const key = path === base ? "overview" : path.slice(base.length + 1).split("/")[0];
+  if (key === "overview" || !labels[key]) return null;
+  return (
+    <div className="mb-6">
+      <h1 className="text-2xl font-semibold tracking-tight">{labels[key]}</h1>
+      {descs[key] ? <p className="mt-1 max-w-3xl text-sm text-ink-soft">{descs[key]}</p> : null}
+    </div>
   );
 }
 

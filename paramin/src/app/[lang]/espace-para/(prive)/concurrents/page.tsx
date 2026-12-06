@@ -66,8 +66,6 @@ export default async function Competitors({ params, searchParams }: { params: Pr
   const rows = competitorsOf(shop.id).sort((a, b) => Number(followed.has(b.shop)) - Number(followed.has(a.shop)));
   return (
     <div>
-      <h2 className="text-lg font-semibold">{pt.compTitle}</h2>
-      <p className="text-sm text-ink-soft">{pt.compSub}</p>
       <p className="mb-3 text-xs text-ink-soft">{pt.followHint}</p>
       <div className="grid gap-3 md:grid-cols-2">
         {rows.map((r) => {

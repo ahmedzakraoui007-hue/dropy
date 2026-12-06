@@ -372,3 +372,8 @@ export const GUIDES: Guide[] = [
 ];
 
 export const getGuide = (slug: string) => GUIDES.find((g) => g.slug === slug);
+
+const normTitle = (s: string) => ` ${s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+
+export const guidesForProduct = (p: { title: string; category: string }) => GUIDES.filter((g) => g.cat === p.category && g.match.test(normTitle(p.title)) && !(g.exclude && g.exclude.test(normTitle(p.title))));
+export const guidesForCategory = (cat: string) => GUIDES.filter((g) => g.cat === cat);

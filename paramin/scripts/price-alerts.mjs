@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 const base = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const resend = process.env.RESEND_API_KEY || "";
-const from = process.env.PARAMIN_ALERT_FROM || "";
+const from = process.env.PARAMIN_ALERT_FROM || process.env.SMTP_USER || "";
+const smtp = process.env.SMTP_HOST ? { host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 465), secure: Number(process.env.SMTP_PORT || 465) === 465, auth: { user: process.env.SMTP_USER || "", pass: process.env.SMTP_PASS || "" } } : null;
 const site = (process.env.NEXT_PUBLIC_SITE_URL || "https://paramin.dropy.store").replace(/\/$/, "");
 const dry = process.argv.includes("--dry");
 
@@ -52,19 +53,30 @@ async function main() {
   console.log(`${alerts.length} alertes actives, ${due.length} à envoyer, ${expired.length} expirées.`);
   if (expired.length && !dry) await rest(`paramin_price_alerts?id=in.(${expired.join(",")})`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
   if (!due.length || dry) return;
-  if (!resend || !from) return console.log("RESEND_API_KEY ou PARAMIN_ALERT_FROM absent : aucun e-mail envoyé.");
+  if ((!smtp && !resend) || !from) return console.log("Ni SMTP_HOST ni RESEND_API_KEY configuré : aucun e-mail envoyé.");
+  const transport = smtp ? (await import("nodemailer")).default.createTransport(smtp) : null;
+  const send = async (to, m) => {
+    if (transport) {
+      await transport.sendMail({ from, to, subject: m.subject, html: m.html, headers: { "List-Unsubscribe": `<${m.unsub}>` } });
+      return true;
+    }
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${resend}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to: [to], subject: m.subject, html: m.html, headers: { "List-Unsubscribe": `<${m.unsub}>` } }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!res.ok) throw new Error(`Resend ${res.status} ${await res.text()}`);
+    return true;
+  };
   let sent = 0;
   for (const { a, p } of due) {
     const shop = shops.get(p.offers.find((o) => o.inStock)?.shop) || "";
     const m = mail(a, p, shop);
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${resend}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: [a.email], subject: m.subject, html: m.html, headers: { "List-Unsubscribe": `<${m.unsub}>` } }),
-      signal: AbortSignal.timeout(20000),
-    });
-    if (!res.ok) {
-      console.error("Envoi impossible", res.status, await res.text());
+    try {
+      await send(a.email, m);
+    } catch (e) {
+      console.error("Envoi impossible", e.message);
       continue;
     }
     await rest(`paramin_price_alerts?id=eq.${a.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ active: false, notified_at: new Date().toISOString() }) });
