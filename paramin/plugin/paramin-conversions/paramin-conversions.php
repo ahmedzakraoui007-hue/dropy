@@ -1,10 +1,10 @@
 <?php
 /**
- * Plugin Name: Paramin – suivi des commandes
+ * Plugin Name: Paramini – suivi des commandes
  * Plugin URI: https://paramin.dropy.store/espace-para/abonnement
- * Description: Indique à Paramin quelles commandes viennent de ses visiteurs. Aucune donnée personnelle du client n'est envoyée : seulement le numéro de commande, le montant et l'identifiant du clic.
+ * Description: Indique à Paramini quelles commandes viennent de ses visiteurs. Aucune donnée personnelle du client n'est envoyée : seulement le numéro de commande, le montant et l'identifiant du clic.
  * Version: 1.0.0
- * Author: Paramin
+ * Author: Paramini
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * WC requires at least: 6.0
@@ -134,7 +134,7 @@ add_action('woocommerce_order_status_changed', function ($order_id, $from, $to, 
 }, 20, 4);
 
 add_action('admin_menu', function () {
-    add_submenu_page('woocommerce', 'Paramin', 'Paramin', 'manage_woocommerce', 'paramin-conversions', 'paramin_conversions_settings_page');
+    add_submenu_page('woocommerce', 'Paramini', 'Paramini', 'manage_woocommerce', 'paramin-conversions', 'paramin_conversions_settings_page');
 });
 
 add_action('admin_init', function () {
@@ -151,13 +151,13 @@ function paramin_conversions_settings_page()
     $last = get_option('paramin_conversions_last');
     ?>
     <div class="wrap">
-        <h1>Paramin – suivi des commandes</h1>
-        <p>Collez la clé affichée dans votre espace Paramin, onglet « Abonnement ». Les commandes passées par un visiteur venu de Paramin dans les 30 jours seront comptées automatiquement.</p>
+        <h1>Paramini – suivi des commandes</h1>
+        <p>Collez la clé affichée dans votre espace Paramini, onglet « Abonnement ». Les commandes passées par un visiteur venu de Paramini dans les 30 jours seront comptées automatiquement.</p>
         <form method="post" action="options.php">
             <?php settings_fields('paramin_conversions'); ?>
             <table class="form-table" role="presentation">
                 <tr>
-                    <th scope="row"><label for="paramin_conversions_key">Clé Paramin</label></th>
+                    <th scope="row"><label for="paramin_conversions_key">Clé Paramini</label></th>
                     <td><input name="paramin_conversions_key" id="paramin_conversions_key" type="text" class="regular-text code" value="<?php echo esc_attr(get_option('paramin_conversions_key', '')); ?>" autocomplete="off"></td>
                 </tr>
             </table>

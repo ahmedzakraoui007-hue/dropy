@@ -96,7 +96,7 @@ export default function Footer({ lang }: { lang: Lang }) {
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-4 text-xs text-ink-soft">
           <p>
-            © {new Date(s.generatedAt).getFullYear()} Paramin · {t.footerBy}
+            © {new Date(s.generatedAt).getFullYear()} Paramini · {t.footerBy}
           </p>
           <nav className="flex flex-wrap gap-x-4 gap-y-1">
             {(Object.keys(LEGAL_PATHS) as (keyof typeof LEGAL_PATHS)[]).map((k) => (

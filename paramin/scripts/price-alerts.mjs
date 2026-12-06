@@ -24,7 +24,7 @@ function mail(a, p, shop) {
   const subject = ar ? `نقص السوم: ${p.title}` : `Baisse de prix : ${p.title}`;
   const lead = ar ? `أرخص سوم ولّى ${fmt(p.minPrice)} د.ت عند ${shop} (كان ${fmt(a.start_price)} د.ت كيف عملت التنبيه).` : `Le prix le plus bas est maintenant de ${fmt(p.minPrice)} DT chez ${shop} (il était de ${fmt(a.start_price)} DT quand vous avez créé l'alerte).`;
   const cta = ar ? "شوف الأسعار" : "Voir les prix";
-  const foot = ar ? "وصلك الإيميل هذا على خاطر طلبت تنبيه سعر على Paramin. التنبيه وفى." : "Vous recevez cet e-mail car vous avez demandé une alerte de prix sur Paramin. Cette alerte est maintenant terminée.";
+  const foot = ar ? "وصلك الإيميل هذا على خاطر طلبت تنبيه سعر على Paramini. التنبيه وفى." : "Vous recevez cet e-mail car vous avez demandé une alerte de prix sur Paramini. Cette alerte est maintenant terminée.";
   const stop = ar ? "احذف المعطيات متاعي" : "Supprimer mes données";
   const html = `<div dir="${ar ? "rtl" : "ltr"}" style="font-family:Arial,sans-serif;color:#1d2328;max-width:520px"><p style="font-size:20px;font-weight:bold;margin:0 0 12px">para<span style="color:#0a8f3c">min</span></p><p style="font-size:16px;font-weight:bold">${esc(p.title)}</p><p>${esc(lead)}</p><p><a href="${url}" style="display:inline-block;background:#0a8f3c;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">${cta}</a></p><p style="font-size:12px;color:#5f6b76">${foot} <a href="${unsub}" style="color:#5f6b76">${stop}</a></p></div>`;
   return { subject, html, unsub };

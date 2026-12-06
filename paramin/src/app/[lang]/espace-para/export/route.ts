@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   const lines: (string | number | null)[][] = [];
   if (type === "prix") {
     const pos = positioning(shop.id);
-    lines.push(["Statut", "EAN", "Marque", "Produit", "Votre prix (DT)", "Moins cher ailleurs (DT)", "Para la moins chère", "Écart (DT)", "Prix suggéré (DT)", "Paras", "Votre fiche", "Fiche Paramin"]);
+    lines.push(["Statut", "EAN", "Marque", "Produit", "Votre prix (DT)", "Moins cher ailleurs (DT)", "Para la moins chère", "Écart (DT)", "Prix suggéré (DT)", "Paras", "Votre fiche", "Fiche Paramini"]);
     const mineUrl = (id: string) => getProductOffer(id, shop.id);
     for (const l of pos.losses) {
       lines.push(["À ajuster", l.p.ean, l.p.brand, l.p.title, fmt(l.mine), fmt(l.other), getShop(l.otherShop)?.name ?? l.otherShop, fmt(l.diff), fmt(Math.max(0, Math.floor((l.other - 0.1) * 10) / 10)), l.competitors + 1, mineUrl(l.p.id), `${SITE_URL}/produit/${l.p.slug}`]);
@@ -28,7 +28,7 @@ export async function GET(req: Request) {
     }
   } else {
     const opp = opportunities(shop.id);
-    lines.push(["Type", "EAN", "Marque", "Produit", "Prix le plus bas (DT)", "Paras qui l'ont en stock", "Fiche Paramin"]);
+    lines.push(["Type", "EAN", "Marque", "Produit", "Prix le plus bas (DT)", "Paras qui l'ont en stock", "Fiche Paramini"]);
     for (const p of opp.outOfStock) lines.push(["En rupture chez vous", p.ean, p.brand, p.title, p.minPrice != null ? fmt(p.minPrice) : "", p.inStockCount, `${SITE_URL}/produit/${p.slug}`]);
     for (const p of opp.missing) lines.push(["Pas dans votre catalogue", p.ean, p.brand, p.title, p.minPrice != null ? fmt(p.minPrice) : "", p.inStockCount, `${SITE_URL}/produit/${p.slug}`]);
   }

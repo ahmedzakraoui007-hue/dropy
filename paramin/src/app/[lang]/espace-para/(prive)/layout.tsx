@@ -53,7 +53,7 @@ export default async function PartnerLayout({ children, params }: { children: Re
     <div className="min-h-screen bg-paper lg:ps-64">
       <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 flex-col border-e border-line bg-paper lg:flex">
         <div className="border-b border-line px-5 py-4">
-          <Link href={lp(lang, "/")} aria-label="Paramin">
+          <Link href={lp(lang, "/")} aria-label="Paramini">
             <Logo />
           </Link>
           <p className="mt-1 text-xs text-ink-soft">{pt.area}</p>
@@ -87,7 +87,7 @@ export default async function PartnerLayout({ children, params }: { children: Re
 
       <header className="sticky top-0 z-30 border-b border-line bg-paper lg:hidden">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <Link href={lp(lang, "/")} aria-label="Paramin">
+          <Link href={lp(lang, "/")} aria-label="Paramini">
             <Logo />
           </Link>
           {out}

@@ -1,7 +1,7 @@
 export type Lang = "fr" | "ar";
 export const LANGS: Lang[] = ["fr", "ar"];
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://paramin.tn").replace(/\/$/, "");
-export const SITE_NAME = "Paramin";
+export const SITE_NAME = "Paramini";
 export const NOINDEX = process.env.NEXT_PUBLIC_NOINDEX === "1";
 export const CONTACT_EMAIL = "contact@dropy.store";
 
