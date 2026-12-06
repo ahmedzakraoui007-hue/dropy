@@ -405,3 +405,28 @@ export function guideProducts(cat: string, match: RegExp, exclude?: RegExp) {
     topShopPct: top && compared.length ? Math.round((top[1] * 100) / compared.length) : 0,
   };
 }
+
+export function demandProducts(list: { ean?: string; q: string }[], limit = 12) {
+  const c = load();
+  const byEan = new Map<string, Product>();
+  for (const p of c.products) if (p.ean) byEan.set(p.ean.replace(/^0+/, ""), p);
+  const out: Product[] = [];
+  const seen = new Set<string>();
+  for (const d of list) {
+    let p = d.ean ? byEan.get(d.ean.replace(/^0+/, "")) : undefined;
+    if (!p || p.inStockCount < 2) p = search({ q: d.q, perPage: 3, onlyCompared: true }).items.find((x) => x.inStockCount >= 2 && x.images.length);
+    if (p && !seen.has(p.id) && p.images.length && p.inStockCount >= 2) {
+      seen.add(p.id);
+      out.push(p);
+    }
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+export function everydayDeals(limit = 12) {
+  return load()
+    .products.filter((p) => p.inStockCount >= 4 && p.images.length && p.category !== "materiel" && p.category !== "autres" && p.minPrice != null && p.minPrice >= 12 && p.minPrice <= 220 && p.medianPrice != null && p.minPrice >= p.medianPrice * 0.7 && savings(p) >= 0.12 && savings(p) <= 0.5 && !/coffret|pack|offert|\+/i.test(p.title))
+    .sort((a, b) => savings(b) * Math.min(b.inStockCount, 12) - savings(a) * Math.min(a.inStockCount, 12))
+    .slice(0, limit);
+}
