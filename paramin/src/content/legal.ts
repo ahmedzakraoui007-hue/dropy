@@ -34,9 +34,11 @@ export const legal: Record<"fr" | "ar", Record<LegalKey, LegalDoc>> = {
     confidentialite: {
       title: "Politique de confidentialité",
       description: "Quelles données Paramin collecte, pourquoi, et vos droits.",
-      updated: "Dernière mise à jour : 2 décembre 2026",
+      updated: "Dernière mise à jour : 6 décembre 2026",
       sections: [
-        { h: "En bref", p: ["Paramin fonctionne sans compte et sans formulaire. Nous ne collectons ni votre nom, ni votre téléphone, ni votre e-mail, et nous n'utilisons pas de cookies publicitaires."] },
+        { h: "En bref", p: ["Paramin fonctionne sans compte. Nous ne collectons ni votre nom ni votre téléphone, nous ne collectons votre e-mail que si vous créez vous-même une alerte de prix, et nous n'utilisons pas de cookies publicitaires."] },
+        { h: "Statistiques anonymes", p: ["Nous comptons, par jour, le nombre d'affichages de chaque fiche produit (avec la place de chaque parapharmacie dans le tableau des prix) et le texte des recherches tapées sur le site, avec le nombre de résultats. Ces compteurs ne contiennent ni adresse IP, ni identifiant de navigateur, ni aucune donnée qui permette de vous reconnaître.", "Ils servent à améliorer Paramin et à fournir aux parapharmacies partenaires des statistiques globales (visibilité de leurs offres, produits recherchés)."] },
+        { h: "Alertes de prix", p: ["Si vous demandez à être prévenu d'une baisse de prix, nous enregistrons votre adresse e-mail, le produit, le prix souhaité éventuel et la langue du site. Ces données servent uniquement à vous envoyer cette alerte ; elles ne sont ni vendues ni transmises aux parapharmacies.", "Chaque e-mail contient un lien pour supprimer l'alerte en un clic. Une alerte est supprimée au plus tard un an après sa création."] },
         { h: "Clics vers les parapharmacies", p: ["Quand vous cliquez sur « Voir l'offre », nous enregistrons : un identifiant de clic aléatoire, le produit, la parapharmacie, le prix affiché, la catégorie, la langue du site et la date. Nous n'enregistrons pas votre adresse IP ni votre navigateur.", "Ces données servent à établir des statistiques de visites envoyées à chaque parapharmacie. L'identifiant de clic et des paramètres de suivi (utm) sont ajoutés au lien et donc transmis à la parapharmacie, dont le site a sa propre politique de confidentialité."] },
         { h: "Données gardées dans votre navigateur", p: ["Vos dernières recherches sont gardées dans votre navigateur (stockage local) pour vous les proposer à nouveau. Elles ne nous sont jamais envoyées et vous pouvez les effacer en vidant les données du site dans votre navigateur."] },
         { h: "Hébergeur et partage", p: ["Notre hébergeur peut conserver des journaux techniques (adresse IP, navigateur, page demandée) pour la sécurité et le bon fonctionnement du service, selon sa propre politique.", "Les boutons WhatsApp et Facebook ne contactent ces services que si vous cliquez dessus."] },
@@ -73,9 +75,11 @@ export const legal: Record<"fr" | "ar", Record<LegalKey, LegalDoc>> = {
     confidentialite: {
       title: "سياسة الخصوصية",
       description: "ما هي المعطيات التي يجمعها Paramin ولماذا، وما هي حقوقك.",
-      updated: "آخر تحديث: 2 ديسمبر 2026",
+      updated: "آخر تحديث: 6 ديسمبر 2026",
       sections: [
-        { h: "باختصار", p: ["Paramin يعمل دون حساب ودون استمارة. لا نجمع اسمك ولا هاتفك ولا بريدك الإلكتروني، ولا نستعمل ملفات تعريف الارتباط الإشهارية."] },
+        { h: "باختصار", p: ["Paramin يعمل دون حساب. لا نجمع اسمك ولا هاتفك، ولا نجمع بريدك الإلكتروني إلا إذا أنشأت بنفسك تنبيه سعر، ولا نستعمل ملفات تعريف الارتباط الإشهارية."] },
+        { h: "إحصائيات مجهولة", p: ["نحسب يومياً عدد مرات ظهور كل صفحة منتج (مع ترتيب كل بارافارماسي في جدول الأسعار) ونص عمليات البحث المكتوبة في الموقع مع عدد النتائج. هذه العدادات لا تحتوي على عنوان IP ولا على معرّف المتصفح ولا على أي معطى يسمح بالتعرف عليك.", "تُستعمل لتحسين Paramin ولتقديم إحصائيات عامة للبارافارماسيات الشريكة (ظهور عروضها، المنتجات المطلوبة)."] },
+        { h: "تنبيهات الأسعار", p: ["إذا طلبت أن نعلمك بانخفاض سعر، نسجّل بريدك الإلكتروني والمنتج والسعر المطلوب إن وُجد ولغة الموقع. تُستعمل هذه المعطيات فقط لإرسال هذا التنبيه، ولا تُباع ولا تُرسل إلى البارافارماسيات.", "كل رسالة تحتوي على رابط لحذف التنبيه بضغطة واحدة. يُحذف التنبيه في أجل أقصاه سنة بعد إنشائه."] },
         { h: "النقرات نحو البارافارماسيات", p: ["عند الضغط على « شوف العرض » نسجّل: معرّف نقرة عشوائياً، المنتج، البارافارماسي، السعر المعروض، الصنف، لغة الموقع والتاريخ. لا نسجّل عنوان IP ولا متصفحك.", "تُستعمل هذه المعطيات لإعداد إحصائيات الزيارات المرسلة إلى كل بارافارماسي. يُضاف معرّف النقرة ومعايير التتبع (utm) إلى الرابط فتصل إلى البارافارماسي، ولموقعه سياسة خصوصية خاصة به."] },
         { h: "معطيات محفوظة في متصفحك", p: ["آخر عمليات البحث محفوظة في متصفحك (التخزين المحلي) لنقترحها عليك من جديد. لا تُرسل إلينا أبداً، ويمكنك حذفها بمسح بيانات الموقع من متصفحك."] },
         { h: "المستضيف والمشاركة", p: ["قد يحتفظ المستضيف بسجلات تقنية (عنوان IP، المتصفح، الصفحة المطلوبة) لأغراض الأمان وحسن سير الخدمة، وفق سياسته الخاصة.", "زرّا واتساب وفيسبوك لا يتصلان بهذه الخدمات إلا إذا ضغطت عليهما."] },

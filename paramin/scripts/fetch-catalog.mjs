@@ -37,6 +37,14 @@ async function main() {
     console.log(`Catalogue téléchargé : ${parsed.products.length} produits, généré le ${parsed.generatedAt}.`);
     return;
   }
+  if (mode === "history") {
+    if (!storage) return console.log("PARAMIN_STORAGE_URL absent : pas d'historique des prix.");
+    const buf = await download("history.json.gz");
+    if (!buf) return console.log("Pas encore d'historique des prix.");
+    await writeFile(new URL("history.json", dataDir), buf);
+    console.log("Historique des prix téléchargé.");
+    return;
+  }
   if (mode === "previous") {
     if (!storage) throw new Error("PARAMIN_STORAGE_URL est requis.");
     const buf = await download("catalog.json.gz");

@@ -361,3 +361,47 @@ export function megaMenu() {
   menuCache = { at: c.generatedAt, data };
   return data;
 }
+
+export type Promo = { p: Product; offer: Offer; pct: number };
+
+export function promos(limit = 48, category?: string): Promo[] {
+  const out: Promo[] = [];
+  for (const p of load().products) {
+    if (!p.images.length || (category && p.category !== category)) continue;
+    let best: Promo | null = null;
+    for (const o of p.offers) {
+      if (!o.inStock || !o.regular || o.regular <= o.price * 1.05 || o.regular - o.price < 1) continue;
+      const pct = ((o.regular - o.price) * 100) / o.regular;
+      if (pct >= 70) continue;
+      if (p.minPrice != null && o.price > p.minPrice * 1.02) continue;
+      if (!best || pct > best.pct) best = { p, offer: o, pct };
+    }
+    if (best) out.push(best);
+  }
+  return out.sort((a, b) => b.p.inStockCount - a.p.inStockCount || b.pct - a.pct).slice(0, limit);
+}
+
+const normTitle = (s: string) => ` ${s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+
+export function guideProducts(cat: string, match: RegExp, exclude?: RegExp) {
+  const all = load().products.filter((p) => p.category === cat && match.test(normTitle(p.title)) && !(exclude && exclude.test(normTitle(p.title))));
+  const compared = all.filter((p) => p.inStockCount >= 2 && p.minPrice != null);
+  const wins: Record<string, number> = {};
+  for (const p of compared) {
+    const best = p.offers.find((o) => o.inStock);
+    if (best) wins[best.shop] = (wins[best.shop] || 0) + 1;
+  }
+  const top = Object.entries(wins).sort((a, b) => b[1] - a[1])[0];
+  const mins = compared.map((p) => p.minPrice!).sort((a, b) => a - b);
+  const items = [...compared].sort((a, b) => b.inStockCount - a.inStockCount || savings(b) - savings(a)).slice(0, 20);
+  return {
+    count: all.length,
+    compared: compared.length,
+    items,
+    min: mins[0] ?? null,
+    max: mins[mins.length - 1] ?? null,
+    median: mins.length ? mins[Math.floor(mins.length / 2)] : null,
+    topShop: top ? getShop(top[0])?.name ?? top[0] : null,
+    topShopPct: top && compared.length ? Math.round((top[1] * 100) / compared.length) : 0,
+  };
+}

@@ -10,7 +10,7 @@ import { lp, type Lang } from "@/lib/site";
 import { fmtDate } from "@/lib/i18n";
 import { getCatalog } from "@/lib/catalog";
 import Logo from "@/components/Logo";
-import PartnerNav, { ShopSwitch } from "@/components/PartnerNav";
+import PartnerNav, { PartnerTitle, ShopSwitch } from "@/components/PartnerNav";
 import { logout } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -65,7 +65,7 @@ export default async function PartnerLayout({ children, params }: { children: Re
         </div>
         <div className="flex-1 overflow-y-auto px-2">
           <Suspense fallback={null}>
-            <PartnerNav base={base} tabs={tabs} shops={partner.shops} badges={badges} vertical />
+            <PartnerNav base={base} tabs={tabs} shops={partner.shops} badges={badges} vertical groups={pt.navGroups} />
           </Suspense>
         </div>
         <div className="space-y-3 border-t border-line p-4">
@@ -113,6 +113,9 @@ export default async function PartnerLayout({ children, params }: { children: Re
             {status}
           </Link>
         </div>
+        <Suspense fallback={null}>
+          <PartnerTitle base={base} labels={pt.tabs} descs={pt.tabDesc} />
+        </Suspense>
         {children}
       </div>
     </div>

@@ -36,10 +36,7 @@ export default async function Performance({ params, searchParams }: { params: Pr
     <div className="space-y-10">
       <section>
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold">{pt.perfTitle}</h2>
-            <p className="max-w-3xl text-sm text-ink-soft">{pt.perfSub}</p>
-          </div>
+          <span />
           <div className="flex gap-1 rounded-md border border-line p-0.5 text-sm">
             {[7, 30].map((d) => (
               <Link key={d} href={lp(lang, "/espace-para/performance") + qs(d)} className={`rounded px-3 py-1 ${d === days ? "bg-brand text-white" : "text-ink-soft hover:text-ink"}`}>

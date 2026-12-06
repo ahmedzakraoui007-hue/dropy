@@ -22,6 +22,12 @@ export default function Header({ lang }: { lang: Lang }) {
           <SearchBox lang={lang} labels={searchLabels(t)} />
         </div>
         <nav className="ms-auto flex items-center gap-4 text-sm">
+          <Link href={lp(lang, "/baisses-de-prix")} className="hidden font-medium text-deal hover:underline md:inline">
+            {t.dropsNav}
+          </Link>
+          <Link href={lp(lang, "/guides")} className="hidden text-ink-soft hover:text-ink lg:inline">
+            {t.guidesNav}
+          </Link>
           <Link href={lp(lang, "/paras")} className="hidden text-ink-soft hover:text-ink lg:inline">
             {t.paras}
           </Link>

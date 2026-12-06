@@ -1,3 +1,4 @@
+import { guidesForCategory } from "@/content/guides";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -61,6 +62,16 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             ))}
           </div>
         </div>
+        {guidesForCategory(id).length ? (
+          <div className="mb-6 flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-ink-soft">{t.seeGuides} :</span>
+            {guidesForCategory(id).map((g) => (
+              <Link key={g.slug} href={lp(lang, `/guide/${g.slug}`)} className="rounded-full border border-brand/40 bg-brand-tint px-3 py-1 text-brand hover:border-brand">
+                {t.guideH1(g[lang].name)}
+              </Link>
+            ))}
+          </div>
+        ) : null}
         {deals.length ? (
           <div className="mb-2">
             <p className="mb-3 border-b border-line pb-2 font-semibold">{t.deals}</p>

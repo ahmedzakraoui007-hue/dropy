@@ -19,9 +19,7 @@ export default async function Trends({ params, searchParams }: { params: Promise
   return (
     <div className="space-y-10">
       <section>
-        <h2 className="text-lg font-semibold">{pt.trendsTitle}</h2>
-        <p className="max-w-3xl text-sm text-ink-soft">{pt.trendsSub}</p>
-        <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {(
             [
               [tr.total.toLocaleString("fr-FR"), pt.kSearches],

@@ -11,6 +11,10 @@ import Breadcrumbs from "@/components/Breadcrumbs";
 import ShareButtons from "@/components/ShareButtons";
 import JsonLd from "@/components/JsonLd";
 import ViewBeacon from "@/components/ViewBeacon";
+import PriceHistory from "@/components/PriceHistory";
+import { guidesForProduct } from "@/content/guides";
+import PriceAlertForm from "@/components/PriceAlertForm";
+import { productHistory } from "@/lib/history";
 import { getShopSettings } from "@/lib/shop-settings";
 import { getPT } from "@/lib/i18n-partner";
 
@@ -257,6 +261,11 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
         <p className="mt-3 text-xs leading-relaxed text-ink-soft">{t.priceNote}</p>
       </section>
 
+      <PriceHistory {...productHistory(p.id)} now={cheapest?.price ?? null} t={t} lang={lang} />
+      {process.env.PARAMIN_ALERTS === "1" && cheapest ? (
+        <PriceAlertForm product={p.id} lang={lang} labels={{ title: t.alertTitle, sub: t.alertSub, email: t.alertEmail, target: t.alertTarget, btn: t.alertBtn, ok: t.alertOk, err: t.alertErr, tooMany: t.alertTooMany, fail: t.alertFail, consent: t.alertConsent }} />
+      ) : null}
+
       <section className="mt-10 max-w-4xl">
         <h2 className="text-lg font-semibold">{t.whereTitle(p.title)}</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">
@@ -265,6 +274,17 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
             : t.noStockText(p.title, today)}
         </p>
       </section>
+
+      {guidesForProduct(p).length ? (
+        <nav className="mt-8 flex max-w-4xl flex-wrap items-center gap-2 text-sm">
+          <span className="text-ink-soft">{t.seeGuides} :</span>
+          {guidesForProduct(p).map((g) => (
+            <Link key={g.slug} href={lp(lang, `/guide/${g.slug}`)} className="rounded-full border border-brand/40 bg-brand-tint px-3 py-1 text-brand hover:border-brand">
+                {t.guideH1(g[lang].name)}
+              </Link>
+          ))}
+        </nav>
+      ) : null}
 
       {similar.length ? (
         <section className="mt-10">

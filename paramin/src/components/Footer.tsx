@@ -5,6 +5,7 @@ import { lp, type Lang } from "@/lib/site";
 import Logo from "./Logo";
 import { legal } from "@/content/legal";
 import { LEGAL_PATHS } from "./LegalPage";
+import { GUIDES } from "@/content/guides";
 
 export default function Footer({ lang }: { lang: Lang }) {
   const { t } = getT(lang);
@@ -15,7 +16,7 @@ export default function Footer({ lang }: { lang: Lang }) {
   const head = "mb-3 text-sm font-semibold text-ink";
   return (
     <footer className="mt-16 border-t border-line bg-mist">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
         <div className="space-y-3">
           <Logo />
           <p className="max-w-xs text-sm leading-relaxed text-ink-soft">{t.footerAbout}</p>
@@ -48,6 +49,28 @@ export default function Footer({ lang }: { lang: Lang }) {
             <li>
               <Link href={lp(lang, "/marques")} className="font-medium text-brand hover:underline">
                 {t.allBrands}
+              </Link>
+            </li>
+          </ul>
+        </div>
+        <div>
+          <p className={head}>{t.guidesNav}</p>
+          <ul className={col}>
+            <li>
+              <Link href={lp(lang, "/baisses-de-prix")} className="font-medium text-deal hover:underline">
+                {t.dropsNav}
+              </Link>
+            </li>
+            {GUIDES.slice(0, 9).map((g) => (
+              <li key={g.slug}>
+                <Link href={lp(lang, `/guide/${g.slug}`)} className="hover:text-brand">
+                  {g[lang].name}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link href={lp(lang, "/guides")} className="font-medium text-brand hover:underline">
+                {t.guidesNav}
               </Link>
             </li>
           </ul>

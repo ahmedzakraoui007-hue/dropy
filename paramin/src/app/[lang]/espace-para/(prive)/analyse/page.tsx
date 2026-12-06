@@ -55,7 +55,6 @@ export default async function Analysis({ params, searchParams }: { params: Promi
   const cats = breakdown(shop.id, "category");
   return (
     <div className="space-y-10">
-      <p className="max-w-3xl text-sm text-ink-soft">{pt.analyseSub}</p>
       <section>
         <h2 className="mb-3 text-lg font-semibold">{pt.analyseCat}</h2>
         <Table rows={cats} pt={pt} label={(r) => t.catNames[r.key] || r.key} link={(r) => lp(lang, `/categorie/${r.key}`)} />
