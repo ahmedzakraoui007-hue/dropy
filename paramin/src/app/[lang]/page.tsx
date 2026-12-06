@@ -3,7 +3,12 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { fmtDate, getT, type Dict } from "@/lib/i18n";
 import { alternates, lp, type Lang } from "@/lib/site";
-import { activeShops, brands, categoryCounts, CATEGORY_IDS, fmt, getShop, popularIn, stats, topDeals, type Product } from "@/lib/catalog";
+import { activeShops, brands, categoryCounts, CATEGORY_IDS, demandProducts, everydayDeals, fmt, getShop, heroExample, popularIn, promos, stats, type Product } from "@/lib/catalog";
+import { DEMAND, POPULAR_QUERIES } from "@/content/demand";
+import { GUIDES } from "@/content/guides";
+import SearchBox from "@/components/SearchBox";
+import { searchLabels } from "@/components/labels";
+import { Check } from "lucide-react";
 import { homeSeo } from "@/content/seo";
 import ProductCard from "@/components/ProductCard";
 import ProductImage from "@/components/ProductImage";
@@ -11,7 +16,6 @@ import Faq from "@/components/Faq";
 
 export const revalidate = 3600;
 
-const FREQUENT = ["Effaclar Duo", "Cicaplast Baume B5", "Anthelios", "Sensibio H2O", "Cleanance", "Minéral 89", "CeraVe", "Mustela"];
 const ROWS = ["solaire", "visage", "bebe-maman", "cheveux", "complements"];
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
@@ -95,10 +99,15 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
   const { lang } = await params;
   const { t } = getT(lang);
   const s = stats();
-  const deals = topDeals(16);
+  const demand = demandProducts(DEMAND, 12);
+  const used = new Set(demand.map((p) => p.id));
+  const deals = everydayDeals(20).filter((p) => !used.has(p.id));
   const grid = deals.slice(0, 6);
   const table = deals.slice(6, 14);
-  const used = new Set(deals.map((p) => p.id));
+  deals.forEach((p) => used.add(p.id));
+  const promoList = promos(60).filter((x) => !used.has(x.p.id)).slice(0, 6);
+  const ex = heroExample();
+  const exStock = ex ? ex.offers.filter((o) => o.inStock) : [];
   const rows = ROWS.map((c) => {
     const items = popularIn(c, 6, used);
     items.forEach((p) => used.add(p.id));
@@ -113,29 +122,101 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
   return (
     <>
     <div className="mx-auto max-w-7xl px-4">
-      <section className="pb-6 pt-6 md:pt-8">
-        <h1 className="text-2xl font-semibold md:text-[28px]">{t.heroTitle}</h1>
-        <p className="mt-1 text-ink-soft">{t.homeIntro(s.products.toLocaleString("fr-FR"), s.shops, fmtDate(s.generatedAt, lang))}</p>
-        <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <span className="text-ink-soft">{t.frequent}</span>
-          {FREQUENT.map((q) => (
-            <Link key={q} href={`${lp(lang, "/recherche")}?q=${encodeURIComponent(q)}`} dir="ltr" className="text-brand hover:underline">
-              {q}
-            </Link>
-          ))}
-        </p>
+      <section className="mt-4 grid gap-6 rounded-2xl border border-brand/20 bg-gradient-to-br from-brand-tint via-paper to-paper p-5 md:mt-6 md:p-8 lg:grid-cols-[1.3fr_1fr] lg:items-center [&>*]:min-w-0">
+        <div>
+          <h1 className="text-[26px] font-semibold leading-tight tracking-tight md:text-4xl">{t.heroTitle}</h1>
+          <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-soft md:text-base">{t.heroLead(s.gap || 20, s.shops)}</p>
+          <div className="mt-5 max-w-xl">
+            <SearchBox lang={lang} labels={searchLabels(t, true)} size="lg" />
+          </div>
+          <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-ink-soft">{t.frequent}</span>
+            {POPULAR_QUERIES.slice(0, 8).map((q) => (
+              <Link key={q} href={`${lp(lang, "/recherche")}?q=${encodeURIComponent(q)}`} dir="ltr" className="rounded-full border border-line bg-paper px-2.5 py-0.5 hover:border-brand hover:text-brand">
+                {q}
+              </Link>
+            ))}
+          </p>
+          <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+            {[t.trustProducts(s.products.toLocaleString("fr-FR")), t.trustShops(s.shops), t.trustDaily, t.trustFree].map((x) => (
+              <li key={x} className="flex items-center gap-1.5">
+                <Check className="h-4 w-4 text-brand" />
+                {x}
+              </li>
+            ))}
+          </ul>
+        </div>
+        {ex && exStock.length >= 2 ? (
+          <Link href={lp(lang, `/produit/${ex.slug}`)} className="group block rounded-xl border border-line bg-paper p-4 shadow-sm transition hover:shadow-md">
+            <p className="text-xs font-semibold uppercase tracking-wide text-brand">{t.exampleTitle}</p>
+            <div className="mt-3 flex items-center gap-4">
+              <span className="h-20 w-20 shrink-0">
+                <ProductImage images={ex.images} alt={ex.title} lazy={false} className="h-full w-full object-contain" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs uppercase text-ink-soft">{ex.brand}</span>
+                <span className="line-clamp-2 font-medium group-hover:text-brand" dir="auto">{ex.title}</span>
+              </span>
+            </div>
+            <ul className="mt-3 divide-y divide-line text-sm">
+              {[exStock[0], exStock[Math.floor(exStock.length / 2)], exStock[exStock.length - 1]].filter((o, i, a) => a.indexOf(o) === i).map((o, i) => (
+                <li key={o.shop} className="flex items-center justify-between py-1.5">
+                  <span className={i === 0 ? "font-medium" : "text-ink-soft"}>{getShop(o.shop)?.name}</span>
+                  <span className={`num ${i === 0 ? "font-semibold text-brand" : "text-ink-soft"}`}>{fmt(o.price)} DT</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 rounded-md bg-deal-tint px-3 py-1.5 text-sm font-semibold text-deal num">{t.exampleSave(fmt(exStock[exStock.length - 1].price - exStock[0].price))}</p>
+          </Link>
+        ) : null}
       </section>
 
-      {grid.length ? (
-        <section className="pt-2">
-          <SectionHead title={t.deals} sub={t.dealsSub} href={`${lp(lang, "/recherche")}?sort=economie&compare=1`} more={t.seeAll} />
+      {demand.length ? (
+        <section className="pt-10">
+          <SectionHead title={t.demandTitle} sub={t.demandSub} />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {grid.map((p, i) => (
+            {demand.map((p, i) => (
               <ProductCard key={p.id} p={p} t={t} lang={lang} priority={i < 6} />
             ))}
           </div>
         </section>
       ) : null}
+
+      {grid.length ? (
+        <section className="pt-10">
+          <SectionHead title={t.everydayTitle} sub={t.everydaySub} href={`${lp(lang, "/recherche")}?sort=economie&compare=1`} more={t.seeAll} />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {grid.map((p, i) => (
+              <ProductCard key={p.id} p={p} t={t} lang={lang} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {promoList.length ? (
+        <section className="pt-10">
+          <SectionHead title={t.promosHome} sub={t.promosHomeSub} href={lp(lang, "/baisses-de-prix")} more={t.seeAll} />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {promoList.map((x) => (
+              <ProductCard key={x.p.id} p={x.p} t={t} lang={lang} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <section className="pt-10">
+        <SectionHead title={t.guidesHome} sub={t.guidesHomeSub} href={lp(lang, "/guides")} more={t.seeAll} />
+        <ul className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          {GUIDES.slice(0, 12).map((g) => (
+            <li key={g.slug}>
+              <Link href={lp(lang, `/guide/${g.slug}`)} className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-2.5 hover:border-brand hover:text-brand">
+                {t.guideH1(g[lang].name)}
+                <ChevronRight className="h-4 w-4 shrink-0 text-ink-soft rtl:rotate-180" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       {table.length ? (
         <section className="pt-10">
@@ -202,6 +283,21 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="mt-12 rounded-2xl bg-mist p-6">
+        <h2 className="text-lg font-semibold md:text-xl">{t.howTitle}</h2>
+        <ol className="mt-4 grid gap-4 md:grid-cols-3">
+          {([[t.how1, t.how1d], [t.how2, t.how2d], [t.how3, t.how3d]] as [string, string][]).map(([h, d], i) => (
+            <li key={h} className="flex gap-3">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand text-sm font-semibold text-white">{i + 1}</span>
+              <span>
+                <span className="block font-medium">{h}</span>
+                <span className="text-sm text-ink-soft">{d}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section className="grid gap-6 border-t border-line pt-10 mt-12 md:grid-cols-3">

@@ -224,6 +224,9 @@ const fr = {
   sortGapDt: "Écart en DT",
   sortGapPct: "Écart en %",
   noResult: "Aucun produit ne correspond.",
+  badgeTitle: "Badge Paramin pour votre site",
+  badgeSub: "Montrez à vos clients que vos prix sont comparés et transparents. Collez ce code dans le pied de page de votre site (WordPress : Apparence > Widgets, ou un bloc HTML).",
+  badgeCopy: "Code à copier",
 };
 
 export type PartnerDict = typeof fr;
@@ -452,6 +455,9 @@ const ar: PartnerDict = {
   sortGapDt: "الفرق بالدينار",
   sortGapPct: "الفرق بالمية",
   noResult: "حتى منتج ما يطابق.",
+  badgeTitle: "شارة Paramin لموقعك",
+  badgeSub: "ورّي لحرفائك اللي أسعارك مقارنة وواضحة. حط الكود هذا في أسفل الموقع متاعك (WordPress: Apparence > Widgets، ولا بلوك HTML).",
+  badgeCopy: "الكود اللي تنسخو",
 };
 
 export const getPT = (lang: Lang) => (lang === "ar" ? ar : fr);

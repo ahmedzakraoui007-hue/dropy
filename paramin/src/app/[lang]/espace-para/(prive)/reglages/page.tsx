@@ -50,6 +50,15 @@ export default async function SettingsPage({ params, searchParams }: { params: P
         <p className="mt-1 text-xs text-ink-soft">{pt.excludedHelp}</p>
       </div>
       <button className="rounded-md bg-brand px-5 py-2.5 font-medium text-paper hover:bg-brand-deep">{pt.save}</button>
+      <section className="rounded-lg border border-line p-4">
+        <h2 className="font-semibold">{pt.badgeTitle}</h2>
+        <p className="mt-1 text-sm text-ink-soft">{pt.badgeSub}</p>
+        <img src="/badge-paramin.svg" alt="Prix comparés sur Paramin" width={200} height={52} className="mt-3" />
+        <p className="mt-3 text-xs font-medium">{pt.badgeCopy}</p>
+        <code className="mt-1 block select-all break-all rounded-md border border-line bg-mist px-3 py-2 text-xs" dir="ltr">
+          {`<a href="${SITE_URL}/" title="Paramin, comparateur de prix parapharmacie en Tunisie"><img src="${SITE_URL}/badge-paramin.svg" alt="Prix comparés sur Paramin, comparateur de prix parapharmacie" width="200" height="52" loading="lazy"></a>`}
+        </code>
+      </section>
     </form>
   );
 }
