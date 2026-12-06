@@ -9,7 +9,7 @@
     "crawl": "node scripts/crawl.mjs",
     "catalog": "node scripts/build-catalog.mjs",
     "refresh": "node scripts/crawl.mjs && node scripts/build-catalog.mjs",
-    "prebuild": "node scripts/fetch-catalog.mjs catalog",
+    "prebuild": "node scripts/fetch-catalog.mjs catalog && node scripts/fetch-catalog.mjs history",
     "crawl:html": "node scripts/crawl-html.mjs",
     "upload": "node scripts/upload-catalog.mjs"
   },

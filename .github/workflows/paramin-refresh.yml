@@ -66,6 +66,10 @@ jobs:
       - name: Envoyer le catalogue
         if: steps.config.outputs.ready == 'true'
         run: node scripts/upload-catalog.mjs
+      - name: Mettre à jour l'historique des prix
+        if: steps.config.outputs.ready == 'true'
+        continue-on-error: true
+        run: node scripts/price-history.mjs
       - name: Enregistrer les changements de prix
         if: steps.config.outputs.ready == 'true'
         continue-on-error: true
@@ -74,6 +78,14 @@ jobs:
         if: steps.config.outputs.ready == 'true'
         continue-on-error: true
         run: node scripts/shop-daily.mjs
+      - name: Envoyer les alertes de prix
+        if: steps.config.outputs.ready == 'true'
+        continue-on-error: true
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          PARAMIN_ALERT_FROM: ${{ vars.PARAMIN_ALERT_FROM }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.PARAMIN_SITE_URL }}
+        run: node scripts/price-alerts.mjs
       - name: Redéployer le site
         if: steps.config.outputs.ready == 'true' && env.DEPLOY_HOOK != ''
         run: curl -fsS -X POST "$DEPLOY_HOOK" > /dev/null && echo "Redéploiement demandé."

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { brandCategoryCombos, brands, CATEGORY_IDS, getCatalog } from "@/lib/catalog";
 import { abs, fullImage } from "@/lib/site";
+import { GUIDES } from "@/content/guides";
 
 const PER = 5000;
 
@@ -26,6 +27,9 @@ export default async function sitemap({ id }: { id: Promise<string> | string }):
   if (n === 0) {
     return [
       entry("/", updated, 1, "daily"),
+      entry("/baisses-de-prix", updated, 0.8, "daily"),
+      entry("/guides", updated, 0.7, "weekly"),
+      ...GUIDES.map((g) => entry(`/guide/${g.slug}`, updated, 0.8, "daily")),
       entry("/paras", updated, 0.5, "weekly"),
       entry("/marques", updated, 0.6, "weekly"),
       entry("/ajouter-ma-para", updated, 0.3, "monthly"),

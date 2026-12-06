@@ -1,0 +1,129 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { activeShops, fmt, getCatalog, getShop, guideProducts, savings } from "@/lib/catalog";
+import { fmtDate, getT } from "@/lib/i18n";
+import { abs, alternates, LANGS, lp, type Lang } from "@/lib/site";
+import { GUIDES, getGuide } from "@/content/guides";
+import Breadcrumbs from "@/components/Breadcrumbs";
+import ProductImage from "@/components/ProductImage";
+import Faq from "@/components/Faq";
+import JsonLd from "@/components/JsonLd";
+
+export const revalidate = 3600;
+export const dynamicParams = false;
+export const generateStaticParams = () => LANGS.flatMap((lang) => GUIDES.map((g) => ({ lang, slug: g.slug })));
+
+const monthLabel = (lang: Lang) => new Date().toLocaleDateString(lang === "ar" ? "ar-TN" : "fr-FR", { month: "long", year: "numeric", timeZone: "Africa/Tunis" });
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: Lang; slug: string }> }): Promise<Metadata> {
+  const { lang, slug } = await params;
+  const g = getGuide(slug);
+  if (!g) return {};
+  const { t } = getT(lang);
+  const d = guideProducts(g.cat, g.match, g.exclude);
+  const title = t.guideMetaTitle(g[lang].name, monthLabel(lang));
+  return { title: { absolute: `${title} · Paramin` }, description: t.guideMeta(g[lang].name, d.count, activeShops().length, fmt(d.min)), alternates: alternates(lang, `/guide/${slug}`), openGraph: { title, url: lp(lang, `/guide/${slug}`) } };
+}
+
+export default async function GuidePage({ params }: { params: Promise<{ lang: Lang; slug: string }> }) {
+  const { lang, slug } = await params;
+  const g = getGuide(slug);
+  if (!g) notFound();
+  const { t } = getT(lang);
+  const txt = g[lang];
+  const d = guideProducts(g.cat, g.match, g.exclude);
+  const shops = activeShops().length;
+  const date = fmtDate(getCatalog().generatedAt, lang);
+  const faq = [
+    ...(d.topShop ? [{ q: t.guideFaqWhere(txt.name), a: t.guideFaqWhereA(d.topShop, d.topShopPct, d.compared) }] : []),
+    ...(d.min != null ? [{ q: t.guideFaqPrice(txt.name), a: t.guideFaqPriceA(fmt(d.min), fmt(d.max), fmt(d.median)) }] : []),
+    { q: t.guideFaqUpdate, a: t.guideFaqUpdateA(date, shops) },
+  ];
+  const others = GUIDES.filter((x) => x.slug !== g.slug && x.cat === g.cat).concat(GUIDES.filter((x) => x.cat !== g.cat)).slice(0, 8);
+  return (
+    <>
+      <div className="mx-auto max-w-7xl px-4 py-5">
+        <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: t.guidesNav, path: "/guides" }, { name: txt.name }]} />
+        <h1 className="text-2xl font-semibold md:text-[28px]">{t.guideH1(txt.name)}</h1>
+        <p className="mt-2 max-w-3xl leading-relaxed text-ink-soft">{txt.intro}</p>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed">{t.guideData({ n: d.count, c: d.compared, s: shops, min: fmt(d.min), max: fmt(d.max), shop: d.topShop || "", pct: d.topShopPct, date })}</p>
+
+        <section className="pt-8">
+          <h2 className="mb-3 border-b border-line pb-2 text-lg font-semibold md:text-xl">{t.guideTable(txt.name)}</h2>
+          <div className="overflow-hidden rounded-lg border border-line">
+            <table className="w-full text-sm">
+              <thead className="hidden bg-mist text-xs text-ink-soft md:table-header-group">
+                <tr>
+                  <th className="px-4 py-2.5 text-start font-medium">{t.colProduct}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t.colLowest}</th>
+                  <th className="px-4 py-2.5 text-end font-medium">{t.colHighest}</th>
+                  <th className="px-4 py-2.5 text-end font-medium">{t.colGap}</th>
+                  <th className="px-4 py-2.5 text-end font-medium">{t.colParas}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {d.items.map((p) => {
+                  const best = p.offers.find((o) => o.inStock);
+                  const gap = (p.maxPrice ?? 0) - (p.minPrice ?? 0);
+                  return (
+                    <tr key={p.id} className="hover:bg-mist/60">
+                      <td className="px-4 py-3">
+                        <Link href={lp(lang, `/produit/${p.slug}`)} className="flex items-center gap-3">
+                          <span className="h-12 w-12 shrink-0">
+                            <ProductImage images={p.images} alt="" className="h-full w-full object-contain" />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block text-xs uppercase text-ink-soft">{p.brand}</span>
+                            <span className="line-clamp-2 hover:text-brand" dir="auto">
+                              {p.title}
+                            </span>
+                            <span className="mt-1 block text-xs text-ink-soft md:hidden">
+                              <b className="font-semibold text-brand num">{fmt(p.minPrice)} DT</b> {t.at} {best ? getShop(best.shop)?.name : ""}
+                              {gap > 0 ? <span className="text-deal num"> · −{fmt(gap)} DT</span> : null}
+                            </span>
+                          </span>
+                        </Link>
+                      </td>
+                      <td className="hidden px-4 py-3 md:table-cell">
+                        <span className="block font-semibold text-brand num">{fmt(p.minPrice)} DT</span>
+                        <span className="text-xs text-ink-soft">{best ? getShop(best.shop)?.name : ""}</span>
+                      </td>
+                      <td className="hidden px-4 py-3 text-end text-ink-soft md:table-cell num">{fmt(p.maxPrice)} DT</td>
+                      <td className="hidden px-4 py-3 text-end font-semibold text-deal md:table-cell num">{gap > 0 ? `−${Math.round(savings(p) * 100)} %` : "—"}</td>
+                      <td className="hidden px-4 py-3 text-end text-ink-soft md:table-cell num">{p.inStockCount}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="pt-8">
+          <h2 className="mb-2 text-lg font-semibold">{t.guideTips}</h2>
+          <ul className="max-w-3xl list-disc space-y-1.5 ps-5 text-sm leading-relaxed">
+            {txt.tips.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="pt-8">
+          <h2 className="mb-3 text-lg font-semibold">{t.guideOthers}</h2>
+          <ul className="flex flex-wrap gap-2 text-sm">
+            {others.map((x) => (
+              <li key={x.slug}>
+                <Link href={lp(lang, `/guide/${x.slug}`)} className="inline-block rounded-full border border-line px-3 py-1 hover:border-brand hover:text-brand">
+                  {x[lang].name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+      <Faq title={t.faqTitle} items={faq} />
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "ItemList", name: t.guideH1(txt.name), url: abs(lang, `/guide/${g.slug}`), itemListElement: d.items.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: abs(lang, `/produit/${p.slug}`), name: p.title })) }} />
+    </>
+  );
+}
