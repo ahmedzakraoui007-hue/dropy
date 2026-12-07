@@ -1,3 +1,5 @@
+import SponsoredBlock from "@/components/SponsoredBlock";
+import { getSponsorships, pickSponsor, sponsorProducts } from "@/lib/sponsors";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
@@ -100,6 +102,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
   const { lang } = await params;
   const { t } = getT(lang);
   const s = stats();
+  const sponsor = pickSponsor(await getSponsorships(), "home");
   const demand = demandProducts(DEMAND, 12);
   const used = new Set(demand.map((p) => p.id));
   const deals = everydayDeals(20).filter((p) => !used.has(p.id));
@@ -197,6 +200,12 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
             ))}
           </div>
         </section>
+      ) : null}
+
+      {sponsor ? (
+        <div className="pt-10">
+          <SponsoredBlock s={sponsor} products={sponsorProducts(sponsor)} placement="home" lang={lang} />
+        </div>
       ) : null}
 
       {grid.length ? (

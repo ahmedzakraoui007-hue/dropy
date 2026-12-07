@@ -1,3 +1,5 @@
+import SponsoredBlock from "@/components/SponsoredBlock";
+import { getSponsorships, pickSponsor, sponsorProducts } from "@/lib/sponsors";
 import { guidesForCategory } from "@/content/guides";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -40,6 +42,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const deals = Object.keys(sp).length ? [] : everydayDeals(4, id);
   const catBrands = search({ category: id, facets: true, perPage: 1 }).facets.brands.filter((b) => b.count >= BRAND_CAT_MIN).slice(0, 24);
 
+  const sponsor = pickSponsor(await getSponsorships(), "category", id);
   return (
     <>
       <Results
@@ -62,6 +65,11 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             ))}
           </div>
         </div>
+        {sponsor ? (
+          <div className="mb-6">
+            <SponsoredBlock s={sponsor} products={sponsorProducts(sponsor, id)} placement="category" lang={lang} compact />
+          </div>
+        ) : null}
         {guidesForCategory(id).length ? (
           <div className="scrollbar-none mb-6 flex items-center gap-2 overflow-x-auto whitespace-nowrap text-sm md:flex-wrap md:overflow-visible md:whitespace-normal">
             <span className="text-ink-soft">{t.seeGuides} :</span>
