@@ -4,11 +4,11 @@ import type { Dict } from "@/lib/i18n";
 import { lp, type Lang } from "@/lib/site";
 import ProductImage from "./ProductImage";
 
-export default function ProductCard({ p, t, lang, priority = false }: { p: Product; t: Dict; lang: Lang; priority?: boolean }) {
+export default function ProductCard({ p, t, lang, priority = false, offer }: { p: Product; t: Dict; lang: Lang; priority?: boolean; offer?: { shop: string; price: number } }) {
   const s = savings(p);
-  const price = displayPrice(p);
+  const price = offer ? offer.price : displayPrice(p);
   const gap = p.maxPrice != null && p.minPrice != null ? p.maxPrice - p.minPrice : 0;
-  const best = p.offers.find((o) => o.inStock);
+  const best = offer ? { shop: offer.shop } : p.offers.find((o) => o.inStock);
   return (
     <Link href={lp(lang, `/produit/${p.slug}`)} className="group flex flex-col rounded-xl border border-line bg-paper p-3 transition hover:border-brand/50 hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand">
       <div className="relative aspect-square rounded-lg bg-white p-1">
@@ -24,7 +24,7 @@ export default function ProductCard({ p, t, lang, priority = false }: { p: Produ
           {p.minPrice == null ? <span className="block text-[13px] font-medium text-alert">{t.outOfStock}</span> : <span className="block text-[13px] text-ink-soft">{t.fromPrice}</span>}
           <span className="text-xl font-bold leading-tight num">{fmt(price)} DT</span>
           {best ? <span className="block text-[13px] text-ink-soft">{t.atShop(getShop(best.shop)?.name ?? best.shop)}</span> : null}
-          {gap >= 1 ? <span className="mt-1 block text-[13px] font-semibold text-deal">{t.saveUpTo(fmt(gap))}</span> : null}
+          {gap >= 1 && !offer ? <span className="mt-1 block text-[13px] font-semibold text-deal">{t.saveUpTo(fmt(gap))}</span> : null}
           <span className="mt-2.5 block rounded-lg border border-brand/30 bg-brand-tint py-1.5 text-center text-sm font-medium text-brand group-hover:bg-brand group-hover:text-white">{t.seeOffer}</span>
         </div>
       </div>

@@ -1,3 +1,5 @@
+import SponsoredBlock from "@/components/SponsoredBlock";
+import { getSponsorships, pickSponsor, sponsorProducts } from "@/lib/sponsors";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -40,6 +42,7 @@ export default async function GuidePage({ params }: { params: Promise<{ lang: La
     ...(d.min != null ? [{ q: t.guideFaqPrice(txt.name), a: t.guideFaqPriceA(fmt(d.min), fmt(d.max), fmt(d.median)) }] : []),
     { q: t.guideFaqUpdate, a: t.guideFaqUpdateA(date, shops) },
   ];
+  const sponsor = pickSponsor(await getSponsorships(), "guide", g.cat);
   const others = GUIDES.filter((x) => x.slug !== g.slug && x.cat === g.cat).concat(GUIDES.filter((x) => x.cat !== g.cat)).slice(0, 8);
   return (
     <>
@@ -99,6 +102,12 @@ export default async function GuidePage({ params }: { params: Promise<{ lang: La
             </table>
           </div>
         </section>
+
+        {sponsor ? (
+          <div className="pt-8">
+            <SponsoredBlock s={sponsor} products={sponsorProducts(sponsor, g.cat)} placement="guide" lang={lang} compact />
+          </div>
+        ) : null}
 
         <section className="pt-8">
           <h2 className="mb-2 text-lg font-semibold">{t.guideTips}</h2>
