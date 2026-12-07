@@ -7,7 +7,7 @@ import Breadcrumbs from "@/components/Breadcrumbs";
 import Faq from "@/components/Faq";
 import ProductCard from "@/components/ProductCard";
 import StatsIntro from "@/components/StatsIntro";
-import { BRAND_CAT_MIN, CATEGORY_IDS, categoryCounts, search, stats, topDeals } from "@/lib/catalog";
+import { BRAND_CAT_MIN, CATEGORY_IDS, categoryCounts, search, stats, everydayDeals } from "@/lib/catalog";
 import { getT } from "@/lib/i18n";
 import { alternates, lp, type Lang } from "@/lib/site";
 import { categorySeo } from "@/content/seo";
@@ -37,7 +37,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { t } = getT(lang);
   const seo = categorySeo[lang][id];
   const v = vars(id);
-  const deals = Object.keys(sp).length ? [] : topDeals(4, id);
+  const deals = Object.keys(sp).length ? [] : everydayDeals(4, id);
   const catBrands = search({ category: id, facets: true, perPage: 1 }).facets.brands.filter((b) => b.count >= BRAND_CAT_MIN).slice(0, 24);
 
   return (
@@ -52,7 +52,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         intro={<StatsIntro lang={lang} t={t} filter={{ category: id }} lead={seo ? fill(seo.intro, v) : undefined} />}
         between={
           <>
-          <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <div className="scrollbar-none mb-4 flex items-center gap-x-3 overflow-x-auto whitespace-nowrap text-sm md:mb-6 md:flex-wrap md:gap-y-1 md:overflow-visible md:whitespace-normal">
           <span className="text-ink-soft">{t.brands} :</span>
           <div className="contents" dir="ltr">
             {catBrands.map((b) => (
@@ -63,7 +63,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           </div>
         </div>
         {guidesForCategory(id).length ? (
-          <div className="mb-6 flex flex-wrap items-center gap-2 text-sm">
+          <div className="scrollbar-none mb-6 flex items-center gap-2 overflow-x-auto whitespace-nowrap text-sm md:flex-wrap md:overflow-visible md:whitespace-normal">
             <span className="text-ink-soft">{t.seeGuides} :</span>
             {guidesForCategory(id).map((g) => (
               <Link key={g.slug} href={lp(lang, `/guide/${g.slug}`)} className="rounded-full border border-brand/40 bg-brand-tint px-3 py-1 text-brand hover:border-brand">

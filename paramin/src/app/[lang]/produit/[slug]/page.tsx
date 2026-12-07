@@ -117,7 +117,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
       />
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-10 [&>*]:min-w-0">
-        <div className="aspect-square rounded-lg border border-line bg-paper p-6">
+        <div className="mx-auto aspect-square w-full max-w-[240px] rounded-lg border border-line bg-paper p-4 md:max-w-none md:p-6">
           <ProductImage images={p.images} alt={p.title} lazy={false} large className="h-full w-full object-contain" />
         </div>
 
@@ -217,10 +217,12 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
               return (
                 <tr key={o.shop} className={`grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-b border-line py-3 md:table-row ${best ? "bg-brand-tint" : ""}`}>
                   <td className={`md:py-3.5 md:pe-4 ${best ? "md:ps-3" : ""}`}>
-                    <span className="font-medium">{shopName(o.shop)}</span>
-                    {best ? <span className="ms-2 rounded bg-brand px-1.5 py-0.5 text-[11px] font-medium text-paper">{t.cheapest}</span> : null}
-                    {settings[o.shop]?.partner ? <span className="ms-2 rounded border border-brand px-1.5 py-0.5 text-[11px] font-medium text-brand">{pt.partnerBadge}</span> : null}
-                    {o.inStock && bestDelivered && bestDelivered.shop === o.shop && !best ? <span className="ms-2 rounded border border-brand px-1.5 py-0.5 text-[11px] font-medium text-brand">{t.cheapestDelivered}</span> : null}
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-medium">{shopName(o.shop)}</span>
+                      {best ? <span className="whitespace-nowrap rounded bg-brand px-1.5 py-0.5 text-[11px] font-medium text-paper">{t.cheapest}</span> : null}
+                      {settings[o.shop]?.partner ? <span className="whitespace-nowrap rounded border border-brand px-1.5 py-0.5 text-[11px] font-medium text-brand">{pt.partnerBadge}</span> : null}
+                      {o.inStock && bestDelivered && bestDelivered.shop === o.shop && !best ? <span className="whitespace-nowrap rounded border border-brand px-1.5 py-0.5 text-[11px] font-medium text-brand">{t.cheapestDelivered}</span> : null}
+                    </span>
                     <span className="block text-xs text-ink-soft md:hidden">{fmtDate(crawled(o.shop), lang, true)}</span>
                   </td>
                   <td className="col-span-2 row-start-2 text-xs text-ink-soft md:max-w-[22rem] md:py-3.5 md:pe-4 md:text-sm">
