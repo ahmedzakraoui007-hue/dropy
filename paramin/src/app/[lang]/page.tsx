@@ -9,6 +9,7 @@ import { activeShops, brands, categoryCounts, CATEGORY_IDS, demandProducts, ever
 import { DEMAND, POPULAR_QUERIES } from "@/content/demand";
 import { GUIDES } from "@/content/guides";
 import SearchBox from "@/components/SearchBox";
+import CategoryIcon from "@/components/CategoryIcon";
 import { searchLabels } from "@/components/labels";
 import { Check } from "lucide-react";
 import { homeSeo } from "@/content/seo";
@@ -173,6 +174,22 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
           </Link>
         ) : null}
       </section>
+
+      <nav className="pt-8" aria-label={t.categories}>
+        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+          {CATEGORY_IDS.filter((c) => c !== "autres" && cats[c]).map((c) => (
+            <li key={c}>
+              <Link href={lp(lang, `/categorie/${c}`)} className="group flex h-full flex-col items-center gap-2 rounded-xl border border-line bg-paper px-2 py-3 text-center transition hover:border-brand hover:shadow-sm">
+                <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-tint text-brand transition group-hover:bg-brand group-hover:text-white">
+                  <CategoryIcon id={c} className="h-5 w-5" />
+                </span>
+                <span className="text-sm font-medium leading-tight">{t.catNames[c]}</span>
+                <span className="text-xs text-ink-soft num">{(cats[c] || 0).toLocaleString("fr-FR")}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
       {demand.length ? (
         <section className="pt-10">

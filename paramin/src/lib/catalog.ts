@@ -424,9 +424,10 @@ export function demandProducts(list: { ean?: string; q: string }[], limit = 12) 
   return out;
 }
 
-export function everydayDeals(limit = 12) {
+export function everydayDeals(limit = 12, category?: string) {
+  if (category === "materiel" || category === "autres") return topDeals(limit, category);
   return load()
-    .products.filter((p) => p.inStockCount >= 4 && p.images.length && p.category !== "materiel" && p.category !== "autres" && p.minPrice != null && p.minPrice >= 12 && p.minPrice <= 220 && p.medianPrice != null && p.minPrice >= p.medianPrice * 0.7 && savings(p) >= 0.12 && savings(p) <= 0.5 && !/coffret|pack|offert|\+/i.test(p.title))
+    .products.filter((p) => p.inStockCount >= 4 && p.images.length && (category ? p.category === category : p.category !== "materiel" && p.category !== "autres") && !/epilat|tondeuse|rasoir|seche[ -]cheveux|lisseur|brosse soufflante|pese|tensiometre|appareil/i.test(p.title.normalize("NFD").replace(/[̀-ͯ]/g, "")) && p.minPrice != null && p.minPrice >= 12 && p.minPrice <= 220 && p.medianPrice != null && p.minPrice >= p.medianPrice * 0.7 && savings(p) >= 0.12 && savings(p) <= 0.5 && !/coffret|pack|offert|\+/i.test(p.title))
     .sort((a, b) => savings(b) * Math.min(b.inStockCount, 12) - savings(a) * Math.min(a.inStockCount, 12))
     .slice(0, limit);
 }
