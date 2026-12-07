@@ -3,7 +3,7 @@ import { getSponsorships, pickSponsor, sponsorProducts } from "@/lib/sponsors";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Gift } from "lucide-react";
 import { brandCategories, displayPrice, fmt, getCatalog, getProduct, getShop, otherSizes, pricePerUnit, resolveProduct, search } from "@/lib/catalog";
 import { fmtDate, getT } from "@/lib/i18n";
 import { abs, alternates, fullImage, lp, type Lang } from "@/lib/site";
@@ -230,6 +230,12 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                     <span className="line-clamp-1" title={o.name} dir="auto">
                       {o.name}
                     </span>
+                    {o.gift ? (
+                      <span className="mt-1 inline-flex max-w-full items-center gap-1 rounded-md bg-deal-tint px-1.5 py-0.5 text-xs font-medium text-deal">
+                        <Gift className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                        <span className="truncate" dir="auto">{t.giftIncluded(o.gift)}</span>
+                      </span>
+                    ) : null}
                   </td>
                   <td className="row-start-3 md:py-3.5 md:pe-4">
                     <span className={`text-xs md:text-sm ${o.inStock ? "text-brand" : "text-alert"}`}>{o.inStock ? t.inStock : t.outOfStock}</span>
@@ -284,6 +290,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
         ) : null}
         <p className="mt-3 text-xs leading-relaxed text-ink-soft">{t.priceNote}</p>
         <p className="mt-1 text-xs leading-relaxed text-ink-soft">{t.shipNote}</p>
+        {shown.some((o) => o.gift) ? <p className="mt-1 text-xs leading-relaxed text-ink-soft">{t.giftNote}</p> : null}
       </section>
 
       <PriceHistory {...productHistory(p.id)} now={cheapest?.price ?? null} t={t} lang={lang} />
