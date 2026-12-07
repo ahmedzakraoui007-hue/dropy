@@ -6,6 +6,7 @@ import Logo from "./Logo";
 import { legal } from "@/content/legal";
 import { LEGAL_PATHS } from "./LegalPage";
 import { GUIDES } from "@/content/guides";
+import { about, observatory } from "@/content/geo";
 
 export default function Footer({ lang }: { lang: Lang }) {
   const { t } = getT(lang);
@@ -71,6 +72,16 @@ export default function Footer({ lang }: { lang: Lang }) {
             <li>
               <Link href={lp(lang, "/guides")} className="font-medium text-brand hover:underline">
                 {t.guidesNav}
+              </Link>
+            </li>
+            <li>
+              <Link href={lp(lang, "/observatoire")} className="hover:text-brand">
+                {observatory[lang].nav}
+              </Link>
+            </li>
+            <li>
+              <Link href={lp(lang, "/a-propos")} className="hover:text-brand">
+                {about[lang].nav}
               </Link>
             </li>
           </ul>
