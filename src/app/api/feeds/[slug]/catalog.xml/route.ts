@@ -29,7 +29,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
 
   const { data: products } = await supabase
     .from("store_products")
-    .select("id, slug, name, description, images, selling_price, stock_quantity, category")
+    .select("id, slug, name, description, images, selling_price, stock_quantity, category, gtin, brand")
     .eq("store_id", store.id)
     .eq("is_active", true)
     .order("created_at", { ascending: false })
@@ -51,7 +51,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
         `<g:availability>${inStock ? "in stock" : "out of stock"}</g:availability>`,
         "<g:condition>new</g:condition>",
         `<g:price>${Number(p.selling_price).toFixed(2)} TND</g:price>`,
-        `<g:brand>${xml(store.name)}</g:brand>`,
+        `<g:brand>${xml(p.brand || store.name)}</g:brand>`,
+        p.gtin ? `<g:gtin>${xml(p.gtin)}</g:gtin>` : "",
         p.category ? `<g:product_type>${xml(p.category)}</g:product_type>` : "",
         "</item>",
       ]

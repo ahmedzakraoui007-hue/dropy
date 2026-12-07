@@ -9,7 +9,7 @@ export async function GET() {
   const admin = createAdminClient();
   const { data: stores } = await admin
     .from("stores")
-    .select("id, name, slug, vendor_id, is_active, handed_over_at, created_at, logo_url")
+    .select("id, name, slug, vendor_id, is_active, handed_over_at, created_at, logo_url, paramini_listed")
     .not("agency_created_by", "is", null)
     .order("created_at", { ascending: false });
   const vendorIds = (stores || []).map((s) => s.vendor_id);
@@ -28,6 +28,7 @@ export async function GET() {
       slug: s.slug,
       url: storeUrl(s.slug),
       logo_url: s.logo_url,
+      paramini_listed: Boolean((s as { paramini_listed?: boolean }).paramini_listed),
       online: s.is_active,
       handed_over_at: s.handed_over_at,
       created_at: s.created_at,
