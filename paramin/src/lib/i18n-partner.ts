@@ -227,6 +227,8 @@ const fr = {
   badgeTitle: "Badge Paramini pour votre site",
   badgeSub: "Montrez à vos clients que vos prix sont comparés et transparents. Collez ce code dans le pied de page de votre site (WordPress : Apparence > Widgets, ou un bloc HTML).",
   badgeCopy: "Code à copier",
+  shippingFee: "Frais de livraison standard (DT)",
+  shippingFeeHelp: "Affichés à côté de vos offres pour calculer le prix livré. Laissez vide si vous ne voulez pas les afficher.",
 };
 
 export type PartnerDict = typeof fr;
@@ -458,6 +460,8 @@ const ar: PartnerDict = {
   badgeTitle: "شارة Paramini لموقعك",
   badgeSub: "ورّي لحرفائك اللي أسعارك مقارنة وواضحة. حط الكود هذا في أسفل الموقع متاعك (WordPress: Apparence > Widgets، ولا بلوك HTML).",
   badgeCopy: "الكود اللي تنسخو",
+  shippingFee: "مصاريف التوصيل العادي (د.ت)",
+  shippingFeeHelp: "تتعرض حذا عروضك باش يتحسب السوم بالتوصيل. خليها فارغة كان ما تحبش تعرضها.",
 };
 
 export const getPT = (lang: Lang) => (lang === "ar" ? ar : fr);

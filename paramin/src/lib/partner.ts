@@ -96,12 +96,12 @@ export async function clickStats(supabase: Awaited<ReturnType<typeof supabaseSer
   return { total30: rows.length, last7, prev7, value30, days, top: [...products.values()].sort((a, b) => b.n - a.n).slice(0, 10) };
 }
 
-export type Settings = { shop: string; partner: boolean; free_shipping_from: number | null; phone: string | null; excluded_products: string[]; followed: string[] };
+export type Settings = { shop: string; partner: boolean; free_shipping_from: number | null; phone: string | null; excluded_products: string[]; followed: string[]; shipping_fee: number | null };
 
 export async function getSettings(supabase: Awaited<ReturnType<typeof supabaseServer>>, shopId: string): Promise<Settings> {
   const { data } = await supabase.from("paramin_shop_settings").select("*").eq("shop", shopId).maybeSingle();
   const d = (data || {}) as Partial<Settings>;
-  return { shop: shopId, partner: Boolean(d.partner), free_shipping_from: d.free_shipping_from ?? null, phone: d.phone ?? null, excluded_products: d.excluded_products || [], followed: Array.isArray(d.followed) ? d.followed : [] };
+  return { shop: shopId, partner: Boolean(d.partner), free_shipping_from: d.free_shipping_from ?? null, phone: d.phone ?? null, excluded_products: d.excluded_products || [], followed: Array.isArray(d.followed) ? d.followed : [], shipping_fee: d.shipping_fee ?? null };
 }
 
 type Pair = { p: Product; mine: Offer; others: Offer[] };
