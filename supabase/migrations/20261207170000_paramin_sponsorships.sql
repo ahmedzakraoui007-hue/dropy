@@ -1,6 +1,7 @@
 CREATE TABLE IF NOT EXISTS public.paramin_sponsorships (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  brand_slug text NOT NULL CHECK (char_length(brand_slug) BETWEEN 1 AND 80),
+  brand_slug text CHECK (brand_slug IS NULL OR char_length(brand_slug) BETWEEN 1 AND 80),
+  shop text CHECK (shop IS NULL OR char_length(shop) BETWEEN 2 AND 40),
   label text NOT NULL CHECK (char_length(label) BETWEEN 1 AND 80),
   tagline_fr text CHECK (char_length(tagline_fr) <= 160),
   tagline_ar text CHECK (char_length(tagline_ar) <= 160),
@@ -11,7 +12,8 @@ CREATE TABLE IF NOT EXISTS public.paramin_sponsorships (
   ends_on date NOT NULL,
   active boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now(),
-  CHECK (ends_on >= starts_on)
+  CHECK (ends_on >= starts_on),
+  CHECK (brand_slug IS NOT NULL OR shop IS NOT NULL)
 );
 
 ALTER TABLE public.paramin_sponsorships ENABLE ROW LEVEL SECURITY;

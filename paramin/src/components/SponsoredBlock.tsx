@@ -1,7 +1,8 @@
 import { getT } from "@/lib/i18n";
 import type { Lang } from "@/lib/site";
 import type { Product } from "@/lib/catalog";
-import type { Placement, Sponsorship } from "@/lib/sponsors";
+import { shopPriceFor, type Placement, type Sponsorship } from "@/lib/sponsors";
+import { getShop } from "@/lib/catalog";
 import ProductCard from "./ProductCard";
 import SponsorTrack from "./SponsorTrack";
 
@@ -14,7 +15,7 @@ export default function SponsoredBlock({ s, products, placement, lang, compact =
       <section className="rounded-2xl border border-line bg-mist/60 p-4" aria-label={`${t.sponsored} : ${s.label}`}>
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <p className="text-lg font-semibold">{t.spotlight(s.label)}</p>
+            <p className="text-lg font-semibold">{s.shop ? t.spotlightShop(getShop(s.shop)?.name ?? s.label) : t.spotlight(s.label)}</p>
             {tagline ? <p className="text-sm text-ink-soft">{tagline}</p> : null}
           </div>
           <span className="rounded-md border border-ink-soft/40 px-2 py-0.5 text-xs font-medium text-ink-soft" title={t.sponsorNote}>
@@ -23,7 +24,7 @@ export default function SponsoredBlock({ s, products, placement, lang, compact =
         </div>
         <div className={`grid grid-cols-2 gap-3 ${compact ? "sm:grid-cols-4" : "sm:grid-cols-3 lg:grid-cols-6"}`}>
           {products.slice(0, compact ? 4 : 6).map((p) => (
-            <ProductCard key={p.id} p={p} t={t} lang={lang} />
+            <ProductCard key={p.id} p={p} t={t} lang={lang} offer={s.shop ? { shop: s.shop, price: shopPriceFor(p, s.shop) ?? p.minPrice ?? 0 } : undefined} />
           ))}
         </div>
         <p className="mt-2 text-xs text-ink-soft">{t.sponsorNote}</p>
