@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-export type Offer = { shop: string; price: number; regular: number | null; inStock: boolean; url: string; name: string };
+export type Offer = { shop: string; price: number; regular: number | null; inStock: boolean; url: string; name: string; gift?: string };
 export type Product = {
   id: string;
   slug: string;

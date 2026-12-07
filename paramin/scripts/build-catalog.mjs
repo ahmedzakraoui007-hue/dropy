@@ -46,6 +46,25 @@ const COUNT_RE = /\b(?:b|bt|bte|boite(?: de)?|box|x)\s?\/?\s?(\d{1,3})\b/;
 const LOOSE_STOP = new Set(["boite", "b", "bt", "bte", "box", "flacon", "tube", "pot", "ml", "g", "unite", "unites", "piece", "pieces", "format", "taille"]);
 const soft = (t) => t.replace(/ph/g, "f").replace(/y/g, "i").replace(/(.)\1+/g, "$1").replace(/(?<=\w{3})s$/, "");
 
+const GIFT_WORDS = /\b(offert|offerte|offerts|offertes|cadeau|gratuit|gratuite|mini|minis|doses?|trousse|sac|pochette|echantillons?|travel|format voyage)\b/;
+function giftOf(name) {
+  const clean = name.replace(/spf\s*\d+\s*\+/gi, "SPF ");
+  const sized = /\d\s?(ml|g|gr|gelules?|capsules?|comprimes?)\b/;
+  for (const m of clean.matchAll(/\+/g)) {
+    const before = norm(clean.slice(0, m.index));
+    if (!sized.test(before)) continue;
+    const rest = clean.slice(m.index + 1).trim();
+    const n = norm(rest);
+    if (!n || /-\s?\d+\s?%/.test(rest)) return null;
+    const small = n.match(/(\d+(?:[.,]\d+)?)\s?(ml|g|gr)\b/);
+    if (!GIFT_WORDS.test(n) && !(small && Number(small[1].replace(",", ".")) <= 15)) return null;
+    const label = rest.replace(/\s*\(?\s*(offert|offerte|offerts|offertes|gratuit|gratuite)\s*\)?\s*$/i, "").replace(/[()]/g, "").replace(/\s+/g, " ").trim().slice(0, 70);
+    return /[a-zà-ÿ]{3,}/i.test(label) ? label : null;
+  }
+  return null;
+}
+const MULTI_RE = /\b(lot de \d|lot \d|\d ?x ?\d+ ?(ml|g)|x ?[2-6]\b|[2-6] ?x\b|duo pack|pack duo|pack de \d)/;
+
 function sizeOf(name) {
   const base = norm(name.replace(/(\d),(\d)/g, "$1.$2")).replace(/(^|\s)(\d{1,2}) (\d{3})(?=\s?(?:ml|g|mg|l)\b)/g, "$1$2$3");
   const m = base.match(SIZE_RE);
@@ -192,6 +211,18 @@ async function main() {
     groups.set(key, keep);
   }
   let evicted = 0;
+  for (const [key, list] of groups) {
+    if (list.length < 3) continue;
+    const multi = list.filter((o) => MULTI_RE.test(norm(o.name)));
+    if (multi.length && multi.length * 2 < list.length) {
+      for (const o of multi) {
+        o.ean = null;
+        o.splitFromEan = true;
+        evicted++;
+      }
+      groups.set(key, list.filter((o) => !multi.includes(o)));
+    }
+  }
   for (const [key, list] of groups) {
     if (list.length < 3) continue;
     const prices = list.map((o) => o.price).filter((x) => x > 0).sort((a, b) => a - b);
@@ -359,7 +390,7 @@ async function main() {
     }
     const offersOut = [...byShop.values()]
       .sort((a, b) => Number(b.inStock) - Number(a.inStock) || a.price - b.price)
-      .map((o) => ({ shop: o.shop, price: Math.round(o.price * 1000) / 1000, regular: o.regular, inStock: o.inStock, url: o.url, name: o.name }));
+      .map((o) => ({ shop: o.shop, price: Math.round(o.price * 1000) / 1000, regular: o.regular, inStock: o.inStock, url: o.url, name: o.name, ...(giftOf(o.name) ? { gift: giftOf(o.name) } : {}) }));
     const plain = list.map((o) => o.name).filter((n) => !/offert|coffret|pack|\+|gratuit|date e|-\d+ ?%/i.test(n));
     const names = (plain.length ? plain : list.map((o) => o.name)).sort((a, b) => a.length - b.length);
     const mixed = names.filter((n) => n !== n.toUpperCase());
