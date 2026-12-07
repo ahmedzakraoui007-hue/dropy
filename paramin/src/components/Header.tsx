@@ -7,6 +7,7 @@ import ProductImage from "./ProductImage";
 import Logo from "./Logo";
 import SearchBox from "./SearchBox";
 import HideOnHome from "./HideOnHome";
+import CategoryIcon from "./CategoryIcon";
 import LangSwitch from "./LangSwitch";
 import { searchLabels } from "./labels";
 
@@ -48,7 +49,8 @@ export default function Header({ lang }: { lang: Lang }) {
             const m = menu[c];
             return (
               <li key={c} className="group shrink-0">
-                <Link href={lp(lang, `/categorie/${c}`)} className="block border-b-2 border-transparent py-2.5 text-ink hover:border-brand hover:text-brand group-hover:border-brand group-hover:text-brand">
+                <Link href={lp(lang, `/categorie/${c}`)} className="flex items-center gap-1.5 border-b-2 border-transparent py-2.5 text-ink hover:border-brand hover:text-brand group-hover:border-brand group-hover:text-brand">
+                  <CategoryIcon id={c} className="h-4 w-4 text-brand/80" />
                   {t.catNames[c]}
                 </Link>
                 {m && m.brands.length ? (

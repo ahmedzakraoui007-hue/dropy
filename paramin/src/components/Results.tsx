@@ -1,3 +1,4 @@
+import Collapsible from "./Collapsible";
 import Link from "next/link";
 import { SlidersHorizontal, X } from "lucide-react";
 import { getShop, search, type SortKey } from "@/lib/catalog";
@@ -159,7 +160,13 @@ export default function Results({
           ))}
         </div>
       </div>
-      {intro ? <div className="mt-3 max-w-4xl text-sm leading-relaxed text-ink-soft">{intro}</div> : null}
+      {intro ? (
+        <div className="mt-3 max-w-4xl text-sm leading-relaxed text-ink-soft">
+          <Collapsible more={t.readMore} less={t.readLess}>
+            {intro}
+          </Collapsible>
+        </div>
+      ) : null}
       {between ? <div className="mt-6">{between}</div> : null}
 
       {active.length ? (
