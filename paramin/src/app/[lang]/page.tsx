@@ -2,7 +2,10 @@ import SponsoredBlock from "@/components/SponsoredBlock";
 import { getSponsorships, pickSponsor, sponsorProducts } from "@/lib/sponsors";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { BadgePercent, BookOpen, ChevronRight, Flame, Store, TrendingDown, type LucideIcon } from "lucide-react";
+import Carousel from "@/components/Carousel";
+import Reveal from "@/components/Reveal";
+import ShopAvatar from "@/components/ShopAvatar";
 import { fmtDate, getT, type Dict } from "@/lib/i18n";
 import { alternates, lp, type Lang } from "@/lib/site";
 import { activeShops, brands, categoryCounts, CATEGORY_IDS, demandProducts, everydayDeals, fmt, getShop, heroExample, popularIn, promos, stats, type Product } from "@/lib/catalog";
@@ -36,19 +39,46 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: Lan
   };
 }
 
-function SectionHead({ title, sub, href, more }: { title: string; sub?: string; href?: string; more?: string }) {
+const TONES = {
+  brand: { panel: "bg-gradient-to-br from-brand-tint via-[#dff3e7] to-[#cdebd9]", icon: "bg-brand text-white", link: "text-brand-deep" },
+  deal: { panel: "bg-gradient-to-br from-deal-tint via-[#ffe8d9] to-[#ffd9c2]", icon: "bg-deal text-white", link: "text-[#9a3208]" },
+  sky: { panel: "bg-gradient-to-br from-[#eaf2fc] via-[#e0ecfa] to-[#d1e3f7]", icon: "bg-[#0b5cad] text-white", link: "text-[#0b4f94]" },
+  violet: { panel: "bg-gradient-to-br from-[#f3eefb] via-[#ebe2f8] to-[#e0d3f3]", icon: "bg-[#6d3aa8] text-white", link: "text-[#5b2f8f]" },
+  plain: { panel: "", icon: "bg-brand-tint text-brand", link: "text-brand" },
+};
+type Tone = keyof typeof TONES;
+
+const CAT_COLORS = ["#067a34", "#0b5cad", "#c4410b", "#6d3aa8", "#0f766e", "#b4235a", "#4338ca", "#a14c06", "#0e7490", "#9d174d", "#15803d", "#7c2d12"];
+
+function SectionHead({ title, sub, href, more, icon: Icon, tone = "plain" }: { title: string; sub?: string; href?: string; more?: string; icon?: LucideIcon; tone?: Tone }) {
+  const c = TONES[tone];
   return (
-    <div className="mb-4 flex items-end justify-between gap-4 border-b border-line pb-2">
-      <div>
-        <h2 className="text-lg font-semibold md:text-xl">{title}</h2>
-        {sub ? <p className="mt-0.5 text-sm text-ink-soft">{sub}</p> : null}
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+      <div className="flex min-w-0 items-center gap-3">
+        {Icon ? (
+          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl shadow-sm ${c.icon}`}>
+            <Icon className="h-5 w-5" aria-hidden />
+          </span>
+        ) : null}
+        <div className="min-w-0">
+          <h2 className="text-xl font-bold tracking-tight md:text-2xl">{title}</h2>
+          {sub ? <p className="mt-0.5 text-sm text-ink-soft">{sub}</p> : null}
+        </div>
       </div>
       {href ? (
-        <Link href={href} className="inline-flex shrink-0 items-center text-sm text-brand hover:underline">
+        <Link href={href} className={`inline-flex shrink-0 items-center rounded-full bg-paper/80 px-3 py-1.5 text-sm font-medium shadow-sm hover:bg-paper ${c.link}`}>
           {more} <ChevronRight className="h-4 w-4 rtl:rotate-180" />
         </Link>
       ) : null}
     </div>
+  );
+}
+
+function Band({ tone, children }: { tone: Tone; children: React.ReactNode }) {
+  return (
+    <Reveal className="pt-10">
+      <section className={tone === "plain" ? "" : `rounded-3xl p-4 md:p-6 ${TONES[tone].panel}`}>{children}</section>
+    </Reveal>
   );
 }
 
@@ -103,17 +133,17 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
   const { t } = getT(lang);
   const s = stats();
   const sponsor = pickSponsor(await getSponsorships(), "home");
-  const demand = demandProducts(DEMAND, 12);
+  const demand = demandProducts(DEMAND, 14);
   const used = new Set(demand.map((p) => p.id));
-  const deals = everydayDeals(20).filter((p) => !used.has(p.id));
-  const grid = deals.slice(0, 6);
-  const table = deals.slice(6, 14);
+  const deals = everydayDeals(30).filter((p) => !used.has(p.id));
+  const grid = deals.slice(0, 10);
+  const table = deals.slice(10, 18);
   deals.forEach((p) => used.add(p.id));
-  const promoList = promos(60).filter((x) => !used.has(x.p.id)).slice(0, 6);
+  const promoList = promos(80).filter((x) => !used.has(x.p.id)).slice(0, 10);
   const ex = heroExample();
   const exStock = ex ? ex.offers.filter((o) => o.inStock) : [];
   const rows = ROWS.map((c) => {
-    const items = popularIn(c, 6, used);
+    const items = popularIn(c, 10, used);
     items.forEach((p) => used.add(p.id));
     return { c, items };
   }).filter((r) => r.items.length >= 4);
@@ -126,8 +156,10 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
   return (
     <>
     <div className="mx-auto max-w-7xl px-4">
-      <section className="mt-4 grid gap-6 rounded-2xl border border-brand/20 bg-gradient-to-br from-brand-tint via-paper to-paper p-5 md:mt-6 md:p-8 lg:grid-cols-[1.3fr_1fr] lg:items-center [&>*]:min-w-0">
-        <div>
+      <section className="relative mt-4 grid gap-6 overflow-hidden rounded-3xl border border-brand/20 bg-gradient-to-br from-brand-tint via-paper to-[#e6f0fb] p-5 md:mt-6 md:p-8 lg:grid-cols-[1.3fr_1fr] lg:items-center [&>*]:min-w-0">
+        <span aria-hidden className="pointer-events-none absolute -end-16 -top-20 h-64 w-64 rounded-full bg-[#10a34a]/20 blur-3xl" />
+        <span aria-hidden className="pointer-events-none absolute -bottom-24 start-1/3 h-56 w-56 rounded-full bg-deal/15 blur-3xl" />
+        <div className="relative">
           <h1 className="text-[26px] font-semibold leading-tight tracking-tight md:text-4xl">{t.heroTitle}</h1>
           <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-soft md:text-base">{t.heroLead(s.gap || 20, s.shops)}</p>
           <div className="mt-5 max-w-xl">
@@ -151,7 +183,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
           </ul>
         </div>
         {ex && exStock.length >= 2 ? (
-          <Link href={lp(lang, `/produit/${ex.slug}`)} className="group block rounded-xl border border-line bg-paper p-4 shadow-sm transition hover:shadow-md">
+          <Link href={lp(lang, `/produit/${ex.slug}`)} className="float-y group relative block rounded-2xl border border-line bg-paper p-4 shadow-[0_18px_40px_-20px_rgba(6,122,52,0.45)] transition hover:shadow-xl">
             <p className="text-xs font-semibold uppercase tracking-wide text-brand">{t.exampleTitle}</p>
             <div className="mt-3 flex items-center gap-4">
               <span className="h-20 w-20 shrink-0">
@@ -176,12 +208,12 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
       </section>
 
       <nav className="pt-8" aria-label={t.categories}>
-        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-          {CATEGORY_IDS.filter((c) => c !== "autres" && cats[c]).map((c) => (
-            <li key={c}>
-              <Link href={lp(lang, `/categorie/${c}`)} className="group flex h-full flex-col items-center gap-2 rounded-xl border border-line bg-paper px-2 py-3 text-center transition hover:border-brand hover:shadow-sm">
-                <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-tint text-brand transition group-hover:bg-brand group-hover:text-white">
-                  <CategoryIcon id={c} className="h-5 w-5" />
+        <ul className="scrollbar-none -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-6">
+          {CATEGORY_IDS.filter((c) => c !== "autres" && cats[c]).map((c, i) => (
+            <li key={c} className="w-[29%] shrink-0 snap-start sm:w-auto">
+              <Link href={lp(lang, `/categorie/${c}`)} style={{ "--cat": CAT_COLORS[i % CAT_COLORS.length] } as React.CSSProperties} className="group flex h-full flex-col items-center gap-2 rounded-2xl border border-line bg-paper px-2 py-3 text-center transition duration-300 hover:-translate-y-1 hover:border-[var(--cat)] hover:shadow-lg">
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[color-mix(in_srgb,var(--cat)_12%,white)] text-[var(--cat)] transition duration-300 group-hover:scale-110 group-hover:bg-[var(--cat)] group-hover:text-white">
+                  <CategoryIcon id={c} className="h-6 w-6" />
                 </span>
                 <span className="text-sm font-medium leading-tight">{t.catNames[c]}</span>
                 <span className="text-xs text-ink-soft num">{(cats[c] || 0).toLocaleString("fr-FR")}</span>
@@ -191,15 +223,38 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
         </ul>
       </nav>
 
-      {demand.length ? (
-        <section className="pt-10">
-          <SectionHead title={t.demandTitle} sub={t.demandSub} />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {demand.map((p, i) => (
-              <ProductCard key={p.id} p={p} t={t} lang={lang} priority={i < 6} />
-            ))}
+      <Reveal className="pt-8">
+        <section aria-label={t.shopsBlock} className="relative overflow-hidden rounded-2xl bg-ink py-3 text-white">
+          <div className="flex items-center gap-3">
+            <span className="relative z-10 flex shrink-0 items-center gap-2 bg-ink ps-4 pe-3 text-sm font-semibold">
+              <Store className="h-4 w-4 text-[#5ee08f]" aria-hidden />
+              {t.trustShops(s.shops)}
+            </span>
+            <div className="min-w-0 flex-1 overflow-hidden">
+              <ul className="marquee flex w-max gap-2">
+                {[...shops, ...shops].map((sh, i) => (
+                  <li key={`${sh.id}-${i}`} aria-hidden={i >= shops.length || undefined}>
+                    <Link href={`${lp(lang, "/recherche")}?shop=${sh.id}`} tabIndex={i >= shops.length ? -1 : undefined} className="flex items-center gap-2 whitespace-nowrap rounded-full bg-white/10 py-1 ps-1 pe-3 text-sm hover:bg-white/20">
+                      <ShopAvatar id={sh.id} name={sh.name} size={24} />
+                      {sh.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </section>
+      </Reveal>
+
+      {demand.length ? (
+        <Band tone="brand">
+          <SectionHead title={t.demandTitle} sub={t.demandSub} icon={Flame} tone="brand" />
+          <Carousel label={t.demandTitle} prev={t.prev} next={t.next}>
+            {demand.map((p, i) => (
+              <ProductCard key={p.id} p={p} t={t} lang={lang} priority={i < 4} />
+            ))}
+          </Carousel>
+        </Band>
       ) : null}
 
       {sponsor ? (
@@ -209,57 +264,72 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
       ) : null}
 
       {grid.length ? (
-        <section className="pt-10">
-          <SectionHead title={t.everydayTitle} sub={t.everydaySub} href={`${lp(lang, "/recherche")}?sort=economie&compare=1`} more={t.seeAll} />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {grid.map((p, i) => (
+        <Band tone="deal">
+          <SectionHead title={t.everydayTitle} sub={t.everydaySub} href={`${lp(lang, "/recherche")}?sort=economie&compare=1`} more={t.seeAll} icon={BadgePercent} tone="deal" />
+          <Carousel label={t.everydayTitle} prev={t.prev} next={t.next} tone="deal">
+            {grid.map((p) => (
               <ProductCard key={p.id} p={p} t={t} lang={lang} />
             ))}
-          </div>
-        </section>
+          </Carousel>
+        </Band>
       ) : null}
 
       {promoList.length ? (
-        <section className="pt-10">
-          <SectionHead title={t.promosHome} sub={t.promosHomeSub} href={lp(lang, "/baisses-de-prix")} more={t.seeAll} />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <Band tone="sky">
+          <SectionHead title={t.promosHome} sub={t.promosHomeSub} href={lp(lang, "/baisses-de-prix")} more={t.seeAll} icon={TrendingDown} tone="sky" />
+          <Carousel label={t.promosHome} prev={t.prev} next={t.next} tone="ink">
             {promoList.map((x) => (
               <ProductCard key={x.p.id} p={x.p} t={t} lang={lang} />
             ))}
-          </div>
-        </section>
+          </Carousel>
+        </Band>
       ) : null}
 
-      <section className="pt-10">
-        <SectionHead title={t.guidesHome} sub={t.guidesHomeSub} href={lp(lang, "/guides")} more={t.seeAll} />
-        <ul className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          {GUIDES.slice(0, 12).map((g) => (
+      {table.length ? (
+        <Band tone="plain">
+          <SectionHead title={t.todayTable} sub={t.todayTableSub} />
+          <CompareTable items={table} t={t} lang={lang} />
+        </Band>
+      ) : null}
+
+      <Band tone="violet">
+        <SectionHead title={t.guidesHome} sub={t.guidesHomeSub} href={lp(lang, "/guides")} more={t.seeAll} icon={BookOpen} tone="violet" />
+        <ul className="grid grid-cols-1 gap-2.5 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          {GUIDES.slice(0, 12).map((g, i) => (
             <li key={g.slug}>
-              <Link href={lp(lang, `/guide/${g.slug}`)} className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-2.5 hover:border-brand hover:text-brand">
-                {t.guideH1(g[lang].name)}
-                <ChevronRight className="h-4 w-4 shrink-0 text-ink-soft rtl:rotate-180" />
+              <Link href={lp(lang, `/guide/${g.slug}`)} className="group flex items-center gap-3 rounded-xl bg-paper px-3 py-3 font-medium shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-bold text-white num" style={{ background: CAT_COLORS[i % CAT_COLORS.length] }}>
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="min-w-0 flex-1 group-hover:text-[#5b2f8f]">{t.guideH1(g[lang].name)}</span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-ink-soft transition group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
               </Link>
             </li>
           ))}
         </ul>
-      </section>
+      </Band>
 
-      {table.length ? (
-        <section className="pt-10">
-          <SectionHead title={t.todayTable} sub={t.todayTableSub} />
-          <CompareTable items={table} t={t} lang={lang} />
-        </section>
-      ) : null}
-
-      {rows.map(({ c, items }) => (
-        <section key={c} className="pt-10">
-          <SectionHead title={t.inCategory(t.catNames[c])} href={lp(lang, `/categorie/${c}`)} more={`${t.seeAll} (${(cats[c] || 0).toLocaleString("fr-FR")})`} />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {items.map((p) => (
-              <ProductCard key={p.id} p={p} t={t} lang={lang} />
-            ))}
-          </div>
-        </section>
+      {rows.map(({ c, items }, i) => (
+        <Reveal key={c} className="pt-10">
+          <section>
+            <div className="mb-4 flex items-end justify-between gap-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white shadow-sm" style={{ background: CAT_COLORS[(i * 3 + 1) % CAT_COLORS.length] }}>
+                  <CategoryIcon id={c} className="h-5 w-5" />
+                </span>
+                <h2 className="text-xl font-bold tracking-tight md:text-2xl">{t.inCategory(t.catNames[c])}</h2>
+              </div>
+              <Link href={lp(lang, `/categorie/${c}`)} className="inline-flex shrink-0 items-center text-sm font-medium text-brand hover:underline">
+                {t.seeAll} <span className="ms-1 hidden text-ink-soft sm:inline num">({(cats[c] || 0).toLocaleString("fr-FR")})</span> <ChevronRight className="h-4 w-4 rtl:rotate-180" />
+              </Link>
+            </div>
+            <Carousel label={t.inCategory(t.catNames[c])} prev={t.prev} next={t.next}>
+              {items.map((p) => (
+                <ProductCard key={p.id} p={p} t={t} lang={lang} />
+              ))}
+            </Carousel>
+          </section>
+        </Reveal>
       ))}
 
       <section className="grid gap-10 pt-12 lg:grid-cols-[2fr_1fr]">
@@ -311,20 +381,23 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
         </ul>
       </section>
 
-      <section className="mt-12 rounded-2xl bg-mist p-6">
-        <h2 className="text-lg font-semibold md:text-xl">{t.howTitle}</h2>
-        <ol className="mt-4 grid gap-4 md:grid-cols-3">
-          {([[t.how1, t.how1d], [t.how2, t.how2d], [t.how3, t.how3d]] as [string, string][]).map(([h, d], i) => (
-            <li key={h} className="flex gap-3">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand text-sm font-semibold text-white">{i + 1}</span>
-              <span>
-                <span className="block font-medium">{h}</span>
-                <span className="text-sm text-ink-soft">{d}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <Reveal className="mt-12">
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-deep via-brand to-[#0f766e] p-6 text-white md:p-8">
+          <span aria-hidden className="pointer-events-none absolute -end-10 -top-10 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
+          <h2 className="relative text-xl font-bold md:text-2xl">{t.howTitle}</h2>
+          <ol className="relative mt-5 grid gap-4 md:grid-cols-3">
+            {([[t.how1, t.how1d], [t.how2, t.how2d], [t.how3, t.how3d]] as [string, string][]).map(([h, d], i) => (
+              <li key={h} className="flex gap-3 rounded-2xl bg-white/10 p-4 backdrop-blur-sm">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-sm font-bold text-brand-deep">{i + 1}</span>
+                <span>
+                  <span className="block font-semibold">{h}</span>
+                  <span className="text-sm text-white/90">{d}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </Reveal>
 
       <section className="grid gap-6 border-t border-line pt-10 mt-12 md:grid-cols-3">
         {seo.blocks.map((b) => (
