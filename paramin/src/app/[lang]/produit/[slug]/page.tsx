@@ -1,3 +1,5 @@
+import SponsoredBlock from "@/components/SponsoredBlock";
+import { getSponsorships, pickSponsor, sponsorProducts } from "@/lib/sponsors";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -76,6 +78,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   const today = fmtDate(c.generatedAt, lang);
   const shopName = (id: string) => getShop(id)?.name ?? id;
   const url = abs(lang, `/produit/${p.slug}`);
+  const sponsor = pickSponsor(await getSponsorships(), "product", p.category, p.brandSlug);
 
   const ld = {
     "@context": "https://schema.org",
@@ -296,6 +299,12 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
             : t.noStockText(p.title, today)}
         </p>
       </section>
+
+      {sponsor ? (
+        <div className="mt-10">
+          <SponsoredBlock s={sponsor} products={sponsorProducts(sponsor, p.category, 4, p.id)} placement="product" lang={lang} compact />
+        </div>
+      ) : null}
 
       {guidesForProduct(p).length ? (
         <nav className="mt-8 flex max-w-4xl flex-wrap items-center gap-2 text-sm">
