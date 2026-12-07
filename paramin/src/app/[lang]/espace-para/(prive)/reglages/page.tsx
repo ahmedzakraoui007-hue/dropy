@@ -37,6 +37,13 @@ export default async function SettingsPage({ params, searchParams }: { params: P
         <p className="mt-1 text-xs text-ink-soft">{pt.freeShippingHelp}</p>
       </div>
       <div>
+        <label htmlFor="fee" className="block text-sm font-medium">
+          {pt.shippingFee}
+        </label>
+        <input id="fee" name="shipping_fee" inputMode="decimal" defaultValue={s.shipping_fee ?? ""} dir="ltr" className={`${field} mt-1 max-w-48`} />
+        <p className="mt-1 text-xs text-ink-soft">{pt.shippingFeeHelp}</p>
+      </div>
+      <div>
         <label htmlFor="phone" className="block text-sm font-medium">
           {pt.phone}
         </label>

@@ -16,6 +16,7 @@ import { guidesForProduct } from "@/content/guides";
 import PriceAlertForm from "@/components/PriceAlertForm";
 import { productHistory } from "@/lib/history";
 import { getShopSettings } from "@/lib/shop-settings";
+import { delivered, shippingOf } from "@/lib/shipping";
 import { getPT } from "@/lib/i18n-partner";
 
 export const revalidate = 3600;
@@ -55,6 +56,12 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   const inStock = p.offers.filter((o) => o.inStock);
   const shown = inStock.length ? inStock : p.offers;
   const gone = inStock.length ? p.offers.filter((o) => !o.inStock) : [];
+  const ship = new Map(shown.map((o) => [o.shop, delivered(o.price, shippingOf(o.shop, settings[o.shop]))]));
+  const bestKnown = inStock.reduce<{ shop: string; total: number } | null>((m, o) => {
+    const total = ship.get(o.shop)?.total;
+    return total != null && (!m || total < m.total) ? { shop: o.shop, total } : m;
+  }, null);
+  const bestDelivered = bestKnown && inStock.every((o) => o.price >= bestKnown.total || ship.get(o.shop)?.total != null) ? bestKnown : null;
   const cheapest = inStock[0];
   const priciest = inStock[inStock.length - 1];
   const diff = cheapest && priciest && priciest.price > cheapest.price ? priciest.price - cheapest.price : 0;
@@ -213,7 +220,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                     <span className="font-medium">{shopName(o.shop)}</span>
                     {best ? <span className="ms-2 rounded bg-brand px-1.5 py-0.5 text-[11px] font-medium text-paper">{t.cheapest}</span> : null}
                     {settings[o.shop]?.partner ? <span className="ms-2 rounded border border-brand px-1.5 py-0.5 text-[11px] font-medium text-brand">{pt.partnerBadge}</span> : null}
-                    {settings[o.shop]?.free_shipping_from != null ? <span className="block text-xs text-brand">{pt.freeFrom(fmt(Number(settings[o.shop]!.free_shipping_from)))}</span> : null}
+                    {o.inStock && bestDelivered && bestDelivered.shop === o.shop && !best ? <span className="ms-2 rounded border border-brand px-1.5 py-0.5 text-[11px] font-medium text-brand">{t.cheapestDelivered}</span> : null}
                     <span className="block text-xs text-ink-soft md:hidden">{fmtDate(crawled(o.shop), lang, true)}</span>
                   </td>
                   <td className="col-span-2 row-start-2 text-xs text-ink-soft md:max-w-[22rem] md:py-3.5 md:pe-4 md:text-sm">
@@ -228,6 +235,20 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                   <td className="col-start-2 row-start-1 text-end md:py-3.5 md:pe-4">
                     <span className={`text-base font-semibold num ${best ? "text-brand" : ""}`}>{fmt(o.price)} DT</span>
                     {o.regular ? <span className="block text-xs text-ink-soft line-through num">{fmt(o.regular)} DT</span> : null}
+                    {(() => {
+                      const d = ship.get(o.shop);
+                      const sh = shippingOf(o.shop, settings[o.shop]);
+                      if (!o.inStock || !d) return null;
+                      if (d.ship === 0) return <span className="block text-xs font-medium text-brand">{t.shipFree}</span>;
+                      if (d.ship == null) return <span className="block text-xs text-ink-soft">{t.shipUnknown}</span>;
+                      return (
+                        <span className="block text-xs text-ink-soft">
+                          {t.shipFee(fmt(d.ship))}
+                          {sh.freeFrom != null ? ` · ${t.shipFreeFrom(Number.isInteger(sh.freeFrom) ? String(sh.freeFrom) : fmt(sh.freeFrom))}` : ""}
+                          <span className={`block font-medium num ${bestDelivered?.shop === o.shop ? "text-brand" : "text-ink"}`}>{t.shipTotal(fmt(d.total))}</span>
+                        </span>
+                      );
+                    })()}
                   </td>
                   <td className="hidden text-end text-xs text-ink-soft md:table-cell md:py-3.5 md:pe-4 num">{delta != null && delta > 0 ? `+${fmt(delta)} DT` : ""}</td>
                   <td className={`col-start-2 row-start-3 text-end md:py-3.5 ${best ? "md:pe-3" : ""}`}>
@@ -259,6 +280,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
           </details>
         ) : null}
         <p className="mt-3 text-xs leading-relaxed text-ink-soft">{t.priceNote}</p>
+        <p className="mt-1 text-xs leading-relaxed text-ink-soft">{t.shipNote}</p>
       </section>
 
       <PriceHistory {...productHistory(p.id)} now={cheapest?.price ?? null} t={t} lang={lang} />

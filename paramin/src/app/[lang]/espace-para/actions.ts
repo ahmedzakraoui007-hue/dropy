@@ -56,6 +56,9 @@ export async function saveSettings(form: FormData) {
   const free = rawFree === "" ? null : Number(rawFree);
   if (free != null && (!Number.isFinite(free) || free < 0 || free >= 10000)) redirect(`${back}&err=1`);
   const phone = String(form.get("phone") || "").trim().slice(0, 30) || null;
+  const rawFee = String(form.get("shipping_fee") || "").replace(",", ".").trim();
+  const fee = rawFee === "" ? null : Number(rawFee);
+  if (fee != null && (!Number.isFinite(fee) || fee < 0 || fee >= 100)) redirect(`${back}&err=1`);
   const excluded = [
     ...new Set(
       String(form.get("excluded") || "")
@@ -66,7 +69,7 @@ export async function saveSettings(form: FormData) {
   ].slice(0, 1000);
   const { error } = await partner.supabase
     .from("paramin_shop_settings")
-    .upsert({ shop, free_shipping_from: free, phone, excluded_products: excluded, updated_at: new Date().toISOString() }, { onConflict: "shop" });
+    .upsert({ shop, free_shipping_from: free, shipping_fee: fee, phone, excluded_products: excluded, updated_at: new Date().toISOString() }, { onConflict: "shop" });
   if (error) {
     console.error("paramin settings", error.message);
     redirect(`${back}&err=1`);
