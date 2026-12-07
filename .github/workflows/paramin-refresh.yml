@@ -60,6 +60,12 @@ jobs:
           else
             node scripts/crawl-html.mjs --minutes 45
           fi
+      - name: Lire les boutiques Dropy listées sur Paramini
+        if: steps.config.outputs.ready == 'true'
+        continue-on-error: true
+        env:
+          DROPY_URL: ${{ vars.DROPY_URL }}
+        run: node scripts/crawl-dropy.mjs
       - name: Construire le catalogue
         if: steps.config.outputs.ready == 'true'
         run: node scripts/build-catalog.mjs
