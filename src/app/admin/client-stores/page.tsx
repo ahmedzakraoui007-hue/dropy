@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/utils";
+import ParaminiImport from "./ParaminiImport";
 
 type ClientStore = {
   id: string;
@@ -16,6 +17,7 @@ type ClientStore = {
   url: string;
   logo_url: string | null;
   online: boolean;
+  paramini_listed: boolean;
   handed_over_at: string | null;
   created_at: string;
   products: number;
@@ -191,6 +193,7 @@ export default function ClientStoresPage() {
                     </Button>
                   </div>
                 </div>
+                <ParaminiImport storeId={s.id} listed={s.paramini_listed} onDone={load} />
                 {handover[s.id] && (
                   <div className="space-y-2 rounded-lg bg-muted/50 p-3 text-sm">
                     <p>

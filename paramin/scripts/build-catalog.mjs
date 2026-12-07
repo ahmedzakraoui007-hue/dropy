@@ -392,7 +392,9 @@ async function main() {
   try {
     extra = (await import("./shops-html.mjs")).htmlShops.map((s) => ({ id: s.id, name: s.name, url: s.url }));
   } catch {}
-  const shopStats = [...shops, ...extra].map((s) => {
+  const known = new Set([...shops, ...extra].map((s) => s.id));
+  const dropyShops = crawls.filter((c) => c.source === "dropy" && !known.has(c.shop)).map((c) => ({ id: c.shop, name: c.name || c.shop, url: c.url || "" }));
+  const shopStats = [...shops, ...extra, ...dropyShops].map((s) => {
     const c = crawls.find((x) => x.shop === s.id);
     return { id: s.id, name: s.name, url: s.url, offers: c?.offers.length || 0, crawledAt: c?.crawledAt || null };
   });
