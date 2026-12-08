@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { brandInsight, fmt, getShop } from "@/lib/catalog";
+import { brandInsight, fmt, getShop, usualSaving } from "@/lib/catalog";
 import type { Dict } from "@/lib/i18n";
 import { lp, type Lang } from "@/lib/site";
 import { BRAND_INFO } from "@/content/brands";
@@ -34,7 +34,7 @@ export default function BrandInsights({ slug, name, lang, t }: { slug: string; n
             <ol className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border border-line">
               {d.top.map((p, i) => {
                 const st = p.offers.filter((o) => o.inStock);
-                const gap = st.length >= 2 ? st[st.length - 1].price - st[0].price : 0;
+                const u = usualSaving(p);
                 return (
                   <li key={p.id}>
                     <Link href={lp(lang, `/produit/${p.slug}`)} className="flex items-center gap-3 px-3 py-3 hover:bg-mist md:px-4">
@@ -46,7 +46,7 @@ export default function BrandInsights({ slug, name, lang, t }: { slug: string; n
                         <span className="line-clamp-2 text-sm font-medium md:text-[15px]" dir="auto">{p.title}</span>
                         <span className="mt-0.5 block text-xs text-ink-soft">
                           {t.colParas} : <span className="num">{st.length}</span>
-                          {gap >= 1 ? <span className="text-deal"> · {t.saveUpTo(fmt(gap))}</span> : null}
+                          {u.dt >= 1 && u.pct <= 0.6 ? <span className="text-deal"> · {t.saveUpTo(fmt(u.dt))}</span> : null}
                         </span>
                       </span>
                       <span className="shrink-0 text-end">
