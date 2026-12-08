@@ -14,6 +14,7 @@ export const norm = (s) =>
     .trim();
 
 const BRAND_ALIASES = { doppelhertz: "doppelherz", gummyber: "gummybear", pediakid: "pediakids", aevene: "avene", momcosy: "momcozy", bioil: "biooil" };
+const BRAND_NAMES = { isdin: "ISDIN", larocheposay: "La Roche-Posay", aderma: "A-Derma", cerave: "CeraVe" };
 const NOT_BRANDS = new Set(["coffret", "coffet", "pack", "promo", "promotion", "nouveaute", "offre"]);
 
 const STOP = new Set(["de", "du", "des", "la", "le", "les", "et", "a", "au", "aux", "pour", "en", "avec", "un", "une", "the", "of", "offert", "offerte", "gratuit", "promo", "prix", "special", "nouveau", "new"]);
@@ -153,7 +154,9 @@ async function main() {
     const target = compact(k);
     const score = (n) => (norm(n).replace(/ /g, "") === target ? 2 : compact(norm(n)) === target ? 1 : 0);
     const names = [...brandMap.get(k).names.entries()].sort((a, b) => score(b[0]) - score(a[0]) || b[1] - a[1]).map(([n]) => n);
-    const mixed = names.find((n) => n !== n.toUpperCase());
+    if (BRAND_NAMES[target]) return BRAND_NAMES[target];
+    if (target.length <= 4 && names.some((n) => n === n.toUpperCase())) return names.find((n) => n === n.toUpperCase());
+    const mixed = names.find((n) => n !== n.toUpperCase() && n !== n.toLowerCase());
     return (mixed || titleCase(names[0])).replace(/\s+(tunisie|tn|officiel|official)$/i, "");
   };
 
