@@ -3,7 +3,8 @@ import { getSponsorships, pickSponsor, sponsorProducts } from "@/lib/sponsors";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { ExternalLink, Gift } from "lucide-react";
+import { ExternalLink, Gift, Truck } from "lucide-react";
+import ShopAvatar from "@/components/ShopAvatar";
 import { brandCategories, displayPrice, fmt, getCatalog, getProduct, getShop, otherSizes, pricePerUnit, resolveProduct, search } from "@/lib/catalog";
 import { fmtDate, getT } from "@/lib/i18n";
 import { abs, alternates, fullImage, lp, type Lang } from "@/lib/site";
@@ -202,8 +203,73 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
         <h2 id="offres" className="border-b border-line pb-2 text-lg font-semibold md:text-xl">
           {t.offersTitle} <span className="text-base font-normal text-ink-soft">· {t.offersSub(shown.length)}</span>
         </h2>
-        <table className="mt-0 w-full text-sm">
-          <thead className="hidden text-xs text-ink-soft md:table-header-group">
+        <ul className="mt-3 space-y-3 md:hidden">
+          {shown.map((o, i) => {
+            const best = o.inStock && i === 0;
+            const d = ship.get(o.shop);
+            const sh = shippingOf(o.shop, settings[o.shop]);
+            const delta = cheapest && o.inStock ? o.price - cheapest.price : null;
+            const fastest = o.inStock && bestDelivered && bestDelivered.shop === o.shop && !best;
+            return (
+              <li key={o.shop} className={`relative overflow-hidden rounded-2xl border bg-paper p-4 ${best ? "border-brand shadow-[0_6px_24px_-12px_rgba(6,122,52,0.55)] ring-1 ring-brand" : "border-line"}`}>
+                {best ? <span className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand via-[#10a34a] to-[#0f766e]" aria-hidden /> : null}
+                <div className="flex items-start gap-3">
+                  <ShopAvatar id={o.shop} name={shopName(o.shop)} />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[17px] font-semibold leading-tight">{shopName(o.shop)}</span>
+                      {settings[o.shop]?.partner ? <span className="whitespace-nowrap rounded border border-brand px-1.5 py-0.5 text-[11px] font-medium text-brand">{pt.partnerBadge}</span> : null}
+                    </p>
+                    <p className="mt-0.5 text-xs text-ink-soft">
+                      <span className={o.inStock ? "font-medium text-brand" : "font-medium text-alert"}>{o.inStock ? t.inStock : t.outOfStock}</span> · {fmtDate(crawled(o.shop), lang, true)}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-end">
+                    <p className={`text-[22px] font-bold leading-none num ${best ? "text-brand" : ""}`}>{fmt(o.price)} DT</p>
+                    {o.regular ? <p className="mt-1 text-xs text-ink-soft line-through num">{fmt(o.regular)} DT</p> : null}
+                    {delta != null && delta > 0 ? <p className="mt-1 text-xs text-ink-soft num">+{fmt(delta)} DT</p> : null}
+                  </div>
+                </div>
+                {best || fastest ? (
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {best ? <span className="rounded-full bg-brand px-2.5 py-1 text-xs font-semibold text-paper">{t.cheapest}</span> : null}
+                    {fastest ? <span className="rounded-full bg-brand-tint px-2.5 py-1 text-xs font-semibold text-brand-deep">{t.cheapestDelivered}</span> : null}
+                  </div>
+                ) : null}
+                <p className="mt-3 line-clamp-2 text-sm text-ink-soft" dir="auto">{o.name}</p>
+                {o.gift ? (
+                  <p className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-lg bg-deal-tint px-2.5 py-1.5 text-sm font-medium text-deal">
+                    <Gift className="h-4 w-4 shrink-0" aria-hidden />
+                    <span className="truncate" dir="auto">{t.giftIncluded(o.gift)}</span>
+                  </p>
+                ) : null}
+                {o.inStock && d ? (
+                  <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-mist px-3 py-2.5 text-sm">
+                    <span className="flex min-w-0 items-center gap-2 text-ink-soft">
+                      <Truck className="h-4 w-4 shrink-0 text-brand" aria-hidden />
+                      {d.ship === 0 ? (
+                        <span className="font-medium text-brand">{t.shipFree}</span>
+                      ) : d.ship == null ? (
+                        <span>{t.shipUnknown}</span>
+                      ) : (
+                        <span className="min-w-0">
+                          {t.shipFee(fmt(d.ship))}
+                          {sh.freeFrom != null ? <span className="block text-xs">{t.shipFreeFrom(Number.isInteger(sh.freeFrom) ? String(sh.freeFrom) : fmt(sh.freeFrom))}</span> : null}
+                        </span>
+                      )}
+                    </span>
+                    {d.total != null && d.ship ? <span className={`shrink-0 font-semibold num ${bestDelivered?.shop === o.shop ? "text-brand" : "text-ink"}`}>{t.shipTotal(fmt(d.total))}</span> : null}
+                  </div>
+                ) : null}
+                <a href={`/go/${p.id}/${o.shop}`} rel="nofollow sponsored noopener" target="_blank" className={`mt-3 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-base font-semibold active:scale-[0.99] ${best ? "bg-brand text-paper hover:bg-brand-deep" : "border-2 border-brand text-brand hover:bg-brand-tint"}`}>
+                  {t.buyAt(shopName(o.shop))} <ExternalLink className="h-4 w-4" aria-hidden />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+        <table className="mt-0 hidden w-full text-sm md:table">
+          <thead className="text-xs text-ink-soft">
             <tr className="border-b border-line">
               <th className="py-2.5 pe-4 text-start font-medium">{t.colShop}</th>
               <th className="py-2.5 pe-4 text-start font-medium">{t.colName}</th>
@@ -218,17 +284,17 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
               const best = o.inStock && i === 0;
               const delta = cheapest && o.inStock ? o.price - cheapest.price : null;
               return (
-                <tr key={o.shop} className={`grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-b border-line py-3 md:table-row ${best ? "bg-brand-tint" : ""}`}>
-                  <td className={`md:py-3.5 md:pe-4 ${best ? "md:ps-3" : ""}`}>
+                <tr key={o.shop} className={`border-b border-line ${best ? "bg-brand-tint" : ""}`}>
+                  <td className={`py-3.5 pe-4 ${best ? "ps-3" : ""}`}>
                     <span className="flex flex-wrap items-center gap-1.5">
+                      <ShopAvatar id={o.shop} name={shopName(o.shop)} size={30} />
                       <span className="font-medium">{shopName(o.shop)}</span>
                       {best ? <span className="whitespace-nowrap rounded bg-brand px-1.5 py-0.5 text-[11px] font-medium text-paper">{t.cheapest}</span> : null}
                       {settings[o.shop]?.partner ? <span className="whitespace-nowrap rounded border border-brand px-1.5 py-0.5 text-[11px] font-medium text-brand">{pt.partnerBadge}</span> : null}
                       {o.inStock && bestDelivered && bestDelivered.shop === o.shop && !best ? <span className="whitespace-nowrap rounded border border-brand px-1.5 py-0.5 text-[11px] font-medium text-brand">{t.cheapestDelivered}</span> : null}
                     </span>
-                    <span className="block text-xs text-ink-soft md:hidden">{fmtDate(crawled(o.shop), lang, true)}</span>
                   </td>
-                  <td className="col-span-2 row-start-2 text-xs text-ink-soft md:max-w-[22rem] md:py-3.5 md:pe-4 md:text-sm">
+                  <td className="max-w-[22rem] py-3.5 pe-4 text-sm text-ink-soft">
                     <span className="line-clamp-1" title={o.name} dir="auto">
                       {o.name}
                     </span>
@@ -239,11 +305,11 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                       </span>
                     ) : null}
                   </td>
-                  <td className="row-start-3 md:py-3.5 md:pe-4">
-                    <span className={`text-xs md:text-sm ${o.inStock ? "text-brand" : "text-alert"}`}>{o.inStock ? t.inStock : t.outOfStock}</span>
-                    <span className="hidden text-xs text-ink-soft md:block">{fmtDate(crawled(o.shop), lang, true)}</span>
+                  <td className="py-3.5 pe-4">
+                    <span className={`text-sm ${o.inStock ? "text-brand" : "text-alert"}`}>{o.inStock ? t.inStock : t.outOfStock}</span>
+                    <span className="block text-xs text-ink-soft">{fmtDate(crawled(o.shop), lang, true)}</span>
                   </td>
-                  <td className="col-start-2 row-start-1 text-end md:py-3.5 md:pe-4">
+                  <td className="py-3.5 pe-4 text-end">
                     <span className={`text-base font-semibold num ${best ? "text-brand" : ""}`}>{fmt(o.price)} DT</span>
                     {o.regular ? <span className="block text-xs text-ink-soft line-through num">{fmt(o.regular)} DT</span> : null}
                     {(() => {
@@ -261,8 +327,8 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                       );
                     })()}
                   </td>
-                  <td className="hidden text-end text-xs text-ink-soft md:table-cell md:py-3.5 md:pe-4 num">{delta != null && delta > 0 ? `+${fmt(delta)} DT` : ""}</td>
-                  <td className={`col-start-2 row-start-3 text-end md:py-3.5 ${best ? "md:pe-3" : ""}`}>
+                  <td className="py-3.5 pe-4 text-end text-xs text-ink-soft num">{delta != null && delta > 0 ? `+${fmt(delta)} DT` : ""}</td>
+                  <td className={`py-3.5 text-end ${best ? "pe-3" : ""}`}>
                     <a href={`/go/${p.id}/${o.shop}`} rel="nofollow sponsored noopener" target="_blank" className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3.5 py-2 text-sm font-medium ${best ? "bg-brand text-paper hover:bg-brand-deep" : "border border-brand text-brand hover:bg-brand-tint"}`}>
                       {t.seeOffer} <ExternalLink className="h-3.5 w-3.5" />
                     </a>

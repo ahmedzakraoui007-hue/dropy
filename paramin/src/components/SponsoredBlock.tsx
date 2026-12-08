@@ -5,6 +5,7 @@ import { shopPriceFor, type Placement, type Sponsorship } from "@/lib/sponsors";
 import { getShop } from "@/lib/catalog";
 import ProductCard from "./ProductCard";
 import SponsorTrack from "./SponsorTrack";
+import Carousel from "./Carousel";
 
 export default function SponsoredBlock({ s, products, placement, lang, compact = false }: { s: Sponsorship; products: Product[]; placement: Placement; lang: Lang; compact?: boolean }) {
   if (products.length < 2) return null;
@@ -22,11 +23,19 @@ export default function SponsoredBlock({ s, products, placement, lang, compact =
             {t.sponsored}
           </span>
         </div>
-        <div className={`grid grid-cols-2 gap-3 ${compact ? "sm:grid-cols-4" : "sm:grid-cols-3 lg:grid-cols-6"}`}>
-          {products.slice(0, compact ? 4 : 6).map((p) => (
-            <ProductCard key={p.id} p={p} t={t} lang={lang} offer={s.shop ? { shop: s.shop, price: shopPriceFor(p, s.shop) ?? p.minPrice ?? 0 } : undefined} />
-          ))}
-        </div>
+        {compact ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {products.slice(0, 4).map((p) => (
+              <ProductCard key={p.id} p={p} t={t} lang={lang} offer={s.shop ? { shop: s.shop, price: shopPriceFor(p, s.shop) ?? p.minPrice ?? 0 } : undefined} />
+            ))}
+          </div>
+        ) : (
+          <Carousel label={t.sponsored} prev={t.prev} next={t.next}>
+            {products.slice(0, 6).map((p) => (
+              <ProductCard key={p.id} p={p} t={t} lang={lang} offer={s.shop ? { shop: s.shop, price: shopPriceFor(p, s.shop) ?? p.minPrice ?? 0 } : undefined} />
+            ))}
+          </Carousel>
+        )}
         <p className="mt-2 text-xs text-ink-soft">{t.sponsorNote}</p>
       </section>
     </SponsorTrack>
