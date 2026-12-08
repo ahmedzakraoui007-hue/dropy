@@ -6,6 +6,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { ExternalLink, Gift, Truck } from "lucide-react";
 import ShopAvatar from "@/components/ShopAvatar";
 import StickyBuy from "@/components/StickyBuy";
+import FavButton from "@/components/FavButton";
 import { brandCategories, displayPrice, fmt, usualSaving, getCatalog, getProduct, getShop, otherSizes, pricePerUnit, resolveProduct, search } from "@/lib/catalog";
 import { fmtDate, getT } from "@/lib/i18n";
 import { abs, alternates, fullImage, lp, type Lang } from "@/lib/site";
@@ -71,6 +72,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   const diff = cheapest && priciest && priciest.price > cheapest.price ? priciest.price - cheapest.price : 0;
   const pct = diff && priciest ? Math.round((diff / priciest.price) * 100) : 0;
   const usual = usualSaving(p);
+  const giftDeal = cheapest && !cheapest.gift ? inStock.find((o) => o.gift && o.price <= Math.min(cheapest.price * 1.05, cheapest.price + 3)) ?? null : null;
   const avg = inStock.length ? inStock.reduce((a, o) => a + o.price, 0) / inStock.length : null;
   const ppu = pricePerUnit(p);
   const sizes = otherSizes(r.product);
@@ -179,6 +181,10 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
             ) : null}
           </p>
 
+          <div className="mt-3">
+            <FavButton id={p.id} price={cheapest?.price ?? null} add={t.favAdd} remove={t.favRemove} full />
+          </div>
+
           {cheapest ? (
             <div id="best-price" className="mt-5 rounded-lg border border-line bg-mist p-4 md:p-5">
               <p className="text-sm text-ink-soft">
@@ -197,6 +203,12 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                   {t.buyAt(shopName(cheapest.shop))} <ExternalLink className="h-4 w-4" />
                 </a>
               </div>
+              {giftDeal ? (
+                <p className="mt-3 flex items-start gap-2 rounded-lg bg-deal-tint px-3 py-2 text-sm font-medium text-deal">
+                  <Gift className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                  <span dir="auto">{giftDeal.price - cheapest.price < 0.001 ? t.giftDealLineSame(shopName(giftDeal.shop), giftDeal.gift!) : t.giftDealLine(fmt(giftDeal.price - cheapest.price), shopName(giftDeal.shop), giftDeal.gift!)}</span>
+                </p>
+              ) : null}
               {usual.dt >= 0.5 && usual.pct <= 0.6 ? <p className="mt-3 border-t border-line pt-3 text-sm text-deal">{t.youSave(fmt(usual.dt), String(Math.round(usual.pct * 100)))}</p> : null}
             </div>
           ) : (
@@ -237,10 +249,11 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                     {delta != null && delta > 0 ? <p className="mt-1 text-xs text-ink-soft num">+{fmt(delta)} DT</p> : null}
                   </div>
                 </div>
-                {best || fastest ? (
+                {best || fastest || giftDeal?.shop === o.shop ? (
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {best ? <span className="rounded-full bg-brand px-2.5 py-1 text-xs font-semibold text-paper">{t.cheapest}</span> : null}
                     {fastest ? <span className="rounded-full bg-brand-tint px-2.5 py-1 text-xs font-semibold text-brand-deep">{t.cheapestDelivered}</span> : null}
+                    {giftDeal?.shop === o.shop && cheapest ? <span className="rounded-full bg-deal px-2.5 py-1 text-xs font-semibold text-white">🎁 {o.price - cheapest.price < 0.001 ? t.giftDealSame : t.giftDealBadge(fmt(o.price - cheapest.price))}</span> : null}
                   </div>
                 ) : null}
                 <p className="mt-3 line-clamp-2 text-sm text-ink-soft" dir="auto">{o.name}</p>
@@ -299,6 +312,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                       {best ? <span className="whitespace-nowrap rounded bg-brand px-1.5 py-0.5 text-[11px] font-medium text-paper">{t.cheapest}</span> : null}
                       {settings[o.shop]?.partner ? <span className="whitespace-nowrap rounded border border-brand px-1.5 py-0.5 text-[11px] font-medium text-brand">{pt.partnerBadge}</span> : null}
                       {o.inStock && bestDelivered && bestDelivered.shop === o.shop && !best ? <span className="whitespace-nowrap rounded border border-brand px-1.5 py-0.5 text-[11px] font-medium text-brand">{t.cheapestDelivered}</span> : null}
+                      {giftDeal?.shop === o.shop && cheapest ? <span className="whitespace-nowrap rounded bg-deal px-1.5 py-0.5 text-[11px] font-medium text-white">🎁 {o.price - cheapest.price < 0.001 ? t.giftDealSame : t.giftDealBadge(fmt(o.price - cheapest.price))}</span> : null}
                     </span>
                   </td>
                   <td className="max-w-[22rem] py-3.5 pe-4 text-sm text-ink-soft">

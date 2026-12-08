@@ -456,7 +456,7 @@ async function main() {
       if (!prev || (o.inStock && !prev.inStock) || (o.inStock === prev.inStock && o.price < prev.price)) byShop.set(o.shop, o);
     }
     const offersOut = [...byShop.values()]
-      .sort((a, b) => Number(b.inStock) - Number(a.inStock) || a.price - b.price)
+      .sort((a, b) => Number(b.inStock) - Number(a.inStock) || a.price - b.price || Number(Boolean(giftOf(b.name))) - Number(Boolean(giftOf(a.name))))
       .map((o) => ({ shop: o.shop, price: Math.round(o.price * 1000) / 1000, regular: o.regular, inStock: o.inStock, url: o.url, name: o.name, ...(giftOf(o.name) ? { gift: giftOf(o.name) } : {}) }));
     const plain = list.map((o) => o.name).filter((n) => !/offert|coffret|pack|\+|gratuit|date e|-\d+ ?%/i.test(n));
     const names = (plain.length ? plain : list.map((o) => o.name)).sort((a, b) => a.length - b.length);

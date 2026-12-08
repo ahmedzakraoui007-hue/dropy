@@ -3,6 +3,7 @@ import { displayPrice, fmt, fmtSize, getShop, usualSaving, type Product } from "
 import type { Dict } from "@/lib/i18n";
 import { lp, type Lang } from "@/lib/site";
 import ProductImage from "./ProductImage";
+import FavButton from "./FavButton";
 
 export default function ProductCard({ p, t, lang, priority = false, offer }: { p: Product; t: Dict; lang: Lang; priority?: boolean; offer?: { shop: string; price: number } }) {
   const u = usualSaving(p);
@@ -10,7 +11,8 @@ export default function ProductCard({ p, t, lang, priority = false, offer }: { p
   const size = fmtSize(p.size);
   const best = offer ? { shop: offer.shop } : p.offers.find((o) => o.inStock);
   return (
-    <Link href={lp(lang, `/produit/${p.slug}`)} className="group flex flex-col rounded-xl border border-line bg-paper p-3 transition hover:border-brand/50 hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand">
+    <div className="relative h-full">
+    <Link href={lp(lang, `/produit/${p.slug}`)} className="group flex h-full flex-col rounded-xl border border-line bg-paper p-3 transition hover:border-brand/50 hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand">
       <div className="relative aspect-square rounded-lg bg-white p-1">
         <ProductImage images={p.images} alt={p.title} lazy={!priority} className="h-full w-full object-contain" />
         {!offer && u.pct >= 0.05 && u.pct <= 0.6 ? <span className="absolute start-1 top-1 rounded-md bg-deal px-1.5 py-0.5 text-[13px] font-semibold text-white num">−{Math.round(u.pct * 100)}%</span> : null}
@@ -30,5 +32,7 @@ export default function ProductCard({ p, t, lang, priority = false, offer }: { p
         </div>
       </div>
     </Link>
+    <FavButton id={p.id} price={displayPrice(p)} add={t.favAdd} remove={t.favRemove} className="absolute end-2 top-2" />
+    </div>
   );
 }
