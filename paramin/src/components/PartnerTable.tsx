@@ -13,7 +13,7 @@ export default function PartnerTable({ lines, pt, lang, mode, total }: { lines: 
     <ul className="divide-y divide-line rounded-lg border border-line text-sm md:hidden">
       {lines.map((l) => (
         <li key={l.p.id} className="p-3">
-          <Link href={lp(lang, `/produit/${l.p.slug}`)} target="_blank" className="flex items-center gap-3 hover:text-brand">
+          <Link href={lp(lang, `/espace-para/produit/${l.p.slug}`)} className="flex items-center gap-3 hover:text-brand">
             <span className="h-11 w-11 shrink-0">
               <ProductImage images={l.p.images} alt="" className="h-full w-full object-contain" />
             </span>
@@ -72,7 +72,7 @@ export default function PartnerTable({ lines, pt, lang, mode, total }: { lines: 
           {lines.map((l) => (
             <tr key={l.p.id} className="hover:bg-mist/60">
               <td className="px-3 py-2.5">
-                <Link href={lp(lang, `/produit/${l.p.slug}`)} target="_blank" className="flex items-center gap-3 hover:text-brand">
+                <Link href={lp(lang, `/espace-para/produit/${l.p.slug}`)} className="flex items-center gap-3 hover:text-brand">
                   <span className="h-10 w-10 shrink-0">
                     <ProductImage images={l.p.images} alt="" className="h-full w-full object-contain" />
                   </span>

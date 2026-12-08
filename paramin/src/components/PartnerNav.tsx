@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { BarChart3, Bell, CreditCard, Eye, LayoutDashboard, Lightbulb, Settings, ShoppingBag, Tags, TrendingUp, Users } from "lucide-react";
+import { BarChart3, Bell, CreditCard, Eye, LayoutDashboard, Lightbulb, Percent, PiggyBank, ScanBarcode, Settings, ShoppingBag, Tags, TrendingUp, Users } from "lucide-react";
 
-const ICONS: Record<string, typeof Bell> = { overview: LayoutDashboard, alertes: Bell, performance: Eye, tendances: TrendingUp, prix: Tags, concurrents: Users, analyse: BarChart3, opportunites: Lightbulb, commandes: ShoppingBag, abonnement: CreditCard, reglages: Settings };
+const ICONS: Record<string, typeof Bell> = { overview: LayoutDashboard, alertes: Bell, performance: Eye, tendances: TrendingUp, prix: Tags, concurrents: Users, analyse: BarChart3, opportunites: Lightbulb, commandes: ShoppingBag, marge: PiggyBank, promos: Percent, scanner: ScanBarcode, abonnement: CreditCard, reglages: Settings };
 
 export default function PartnerNav({ base, tabs, shops, badges, vertical, groups }: { base: string; tabs: { key: string; label: string }[]; shops: { id: string; name: string }[]; badges: Record<string, number>; vertical?: boolean; groups?: [string, string[]][] }) {
   const path = usePathname() || base;
