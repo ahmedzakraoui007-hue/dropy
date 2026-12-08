@@ -15,8 +15,18 @@ const plain = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(
 const stripBrand = (title: string, brand: string | null) => {
   if (!brand) return title;
   const words = title.split(/\s+/);
-  const n = brand.split(/[\s-]+/).length;
-  return plain(words.slice(0, n).join(" ")) === plain(brand) ? words.slice(n).join(" ") : title;
+  const want = plain(brand).split(/\s+/);
+  for (let i = 0; i < Math.min(3, words.length); i++) {
+    if (want.every((w, k) => plain(words[i + k] ?? "") === w)) return words.slice(i + want.length).join(" ") || title;
+  }
+  return title;
+};
+const tidy = (s: string) => {
+  const letters = s.replace(/[^\p{L}]/gu, "");
+  const up = letters.replace(/[^\p{Lu}]/gu, "").length / Math.max(1, letters.length);
+  if (up < 0.6) return s;
+  const low = s.toLowerCase().replace(/(\d)\s?ml/g, "$1 ml");
+  return low.charAt(0).toUpperCase() + low.slice(1);
 };
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trim()}…` : s);
 const COLORS = ["#067a34", "#0b5cad", "#6d3aa8", "#c4410b", "#0f766e", "#b4235a", "#4338ca"];
@@ -45,13 +55,13 @@ export async function GET(req: Request) {
           <div style={{ display: "flex", fontSize: story ? 84 : 74, fontWeight: 800, lineHeight: 1.05, letterSpacing: -1 }}>{t.visualTitle}</div>
           <div style={{ display: "flex", fontSize: 30, marginTop: 12, color: "#d3f5df" }}>{t.visualSub(s.shops)}</div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 18, marginTop: 40, flexGrow: 1 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: story ? 18 : 14, marginTop: story ? 40 : 30, flexGrow: 1 }}>
           {drops.map((d, i) => (
-            <div key={d.p.id} style={{ display: "flex", alignItems: "center", gap: 24, background: "#ffffff", borderRadius: 28, padding: "22px 28px", boxShadow: "0 10px 30px rgba(0,0,0,0.18)" }}>
+            <div key={d.p.id} style={{ display: "flex", alignItems: "center", gap: 24, background: "#ffffff", borderRadius: 28, padding: story ? "22px 28px" : "18px 26px", boxShadow: "0 10px 30px rgba(0,0,0,0.18)" }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 66, height: 66, borderRadius: 20, background: COLORS[i % COLORS.length], color: "#ffffff", fontSize: 32, fontWeight: 800 }}>{i + 1}</div>
               <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, flexShrink: 1, width: 0 }}>
                 <div style={{ display: "flex", fontSize: 22, fontWeight: 700, color: "#4a5561", textTransform: "uppercase", letterSpacing: 1 }}>{d.p.brand ?? ""}</div>
-                <div style={{ display: "flex", fontSize: 31, fontWeight: 700, lineHeight: 1.2, marginTop: 4 }}>{cut(stripBrand(d.p.title, d.p.brand), 46)}</div>
+                <div style={{ display: "flex", fontSize: 31, fontWeight: 700, lineHeight: 1.2, marginTop: 4 }}>{cut(tidy(stripBrand(d.p.title, d.p.brand)), 40)}</div>
                 <div style={{ display: "flex", fontSize: 23, color: "#4a5561", marginTop: 6 }}>{t.atShop(getShop(d.shop)?.name ?? d.shop)}</div>
               </div>
               <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
@@ -62,7 +72,7 @@ export async function GET(req: Request) {
             </div>
           ))}
         </div>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 32, color: "#ffffff" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 24, color: "#ffffff" }}>
           <div style={{ display: "flex", fontSize: 28 }}>{t.visualFoot}</div>
           <div style={{ display: "flex", background: "#ffffff", color: "#04602a", borderRadius: 999, padding: "14px 28px", fontSize: 30, fontWeight: 800 }}>{host}</div>
         </div>
