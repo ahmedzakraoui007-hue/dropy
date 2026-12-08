@@ -44,6 +44,15 @@ export async function logout(form: FormData) {
   redirect(lp(lang, "/espace-para/connexion"));
 }
 
+async function writeSettings(supabase: NonNullable<Awaited<ReturnType<typeof getPartner>>>["supabase"], shop: string, values: Record<string, unknown>) {
+  const row = { ...values, updated_at: new Date().toISOString() };
+  const { data, error } = await supabase.from("paramin_shop_settings").update(row).eq("shop", shop).select("shop");
+  if (error) return error;
+  if (data?.length) return null;
+  const { error: insertError } = await supabase.from("paramin_shop_settings").insert({ shop, ...row });
+  return insertError;
+}
+
 const ID_RE = /([0-9a-f]{8})(?:[/?#].*)?$/i;
 
 export async function saveSettings(form: FormData) {
@@ -52,11 +61,11 @@ export async function saveSettings(form: FormData) {
   const back = `${lp(lang, "/espace-para/reglages")}?shop=${encodeURIComponent(shop)}`;
   const partner = await getPartner();
   if (!partner || !partner.shops.some((s) => s.id === shop)) redirect(lp(lang, "/espace-para/connexion"));
-  const rawFree = String(form.get("free_shipping_from") || "").replace(",", ".").trim();
+  const rawFree = String(form.get("free_shipping_from") || "").replace(/[^0-9.,]/g, "").replace(",", ".");
   const free = rawFree === "" ? null : Number(rawFree);
   if (free != null && (!Number.isFinite(free) || free < 0 || free >= 10000)) redirect(`${back}&err=1`);
   const phone = String(form.get("phone") || "").trim().slice(0, 30) || null;
-  const rawFee = String(form.get("shipping_fee") || "").replace(",", ".").trim();
+  const rawFee = String(form.get("shipping_fee") || "").replace(/[^0-9.,]/g, "").replace(",", ".");
   const fee = rawFee === "" ? null : Number(rawFee);
   if (fee != null && (!Number.isFinite(fee) || fee < 0 || fee >= 100)) redirect(`${back}&err=1`);
   const excluded = [
@@ -67,9 +76,7 @@ export async function saveSettings(form: FormData) {
         .filter((x): x is string => Boolean(x)),
     ),
   ].slice(0, 1000);
-  const { error } = await partner.supabase
-    .from("paramin_shop_settings")
-    .upsert({ shop, free_shipping_from: free, shipping_fee: fee, phone, excluded_products: excluded, updated_at: new Date().toISOString() }, { onConflict: "shop" });
+  const error = await writeSettings(partner.supabase, shop, { free_shipping_from: free, shipping_fee: fee, phone, excluded_products: excluded });
   if (error) {
     console.error("paramin settings", error.message);
     redirect(`${back}&err=1`);
@@ -89,7 +96,7 @@ export async function toggleFollow(form: FormData) {
   const set = new Set(current.followed);
   if (set.has(target)) set.delete(target);
   else if (target && target !== shop && set.size < 8) set.add(target);
-  const { error } = await partner.supabase.from("paramin_shop_settings").upsert({ shop, followed: [...set], updated_at: new Date().toISOString() }, { onConflict: "shop" });
+  const error = await writeSettings(partner.supabase, shop, { followed: [...set] });
   if (error) console.error("paramin follow", error.message);
   redirect(back.startsWith("/") ? back : lp(lang, "/espace-para/concurrents"));
 }
