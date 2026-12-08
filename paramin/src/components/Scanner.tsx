@@ -12,7 +12,7 @@ type Status = "idle" | "scanning" | "looking" | "missing" | "error";
 const FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e"];
 const valid = (code: string) => /^\d{8,14}$/.test(code);
 
-export default function Scanner({ productBase, searchBase, labels }: { productBase: string; searchBase: string; labels: Labels }) {
+export default function Scanner({ productBase, searchBase, labels, query = "" }: { productBase: string; searchBase: string; labels: Labels; query?: string }) {
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
   const stopRef = useRef<() => void>(() => {});
@@ -41,7 +41,7 @@ export default function Scanner({ productBase, searchBase, labels }: { productBa
         const r = await fetch(`/api/ean?code=${c}`);
         const j = (await r.json()) as { slug: string | null };
         if (j.slug) {
-          router.push(`${productBase}${j.slug}?source=scan`);
+          router.push(`${productBase}${j.slug}?${query}source=scan`);
           return;
         }
         setStatus("missing");
@@ -51,7 +51,7 @@ export default function Scanner({ productBase, searchBase, labels }: { productBa
         busy.current = false;
       }
     },
-    [productBase, router, stop],
+    [productBase, query, router, stop],
   );
 
   const start = useCallback(async () => {

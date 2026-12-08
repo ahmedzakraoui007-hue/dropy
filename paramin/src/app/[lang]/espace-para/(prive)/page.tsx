@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, Check, Circle } from "lucide-react";
 import { getPT } from "@/lib/i18n-partner";
-import { alerts, clickStats, competitiveness, conversionStats, getPartner, getSettings, history, opportunities, positioning, priceDistribution, visibility } from "@/lib/partner";
+import { alerts, clickStats, competitiveness, conversionStats, getPartner, getSettings, history, marginRoom, opportunities, positioning, priceDistribution, visibility } from "@/lib/partner";
 import { getT } from "@/lib/i18n";
 import { fmt, getProductById } from "@/lib/catalog";
 import { lp, type Lang } from "@/lib/site";
@@ -29,6 +29,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   if (!shop) return null;
   const pos = positioning(shop.id);
   const opp = opportunities(shop.id);
+  const margin = marginRoom(shop.id);
   const score = competitiveness(shop.id);
   const dist = priceDistribution(shop.id);
   const [clicks, al, conv, vis, hist, settings] = await Promise.all([
@@ -58,6 +59,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   const allPriorities: [number, string, string, string][] = [
     [al.undercut.length, pt.prUndercut, `/espace-para/alertes${q}`, "text-deal"],
     [quick, pt.prQuick, `/espace-para/prix${q}${q ? "&" : "?"}f=quick`, "text-brand"],
+    [margin.room.length, pt.prMargin(fmt(margin.room.length ? margin.total / margin.room.length : 0)), `/espace-para/marge${q}`, "text-brand"],
     [pos.losses.length, pt.prLosses, `/espace-para/prix${q}`, "text-ink"],
     [opp.outOfStock.length, pt.prStock, `/espace-para/opportunites${q}#rupture`, "text-ink"],
     [opp.missing.length, pt.prMissing, `/espace-para/opportunites${q}`, "text-ink"],

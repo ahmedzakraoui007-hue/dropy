@@ -24,7 +24,8 @@ export async function GET(req: Request) {
       lines.push(["À ajuster", l.p.ean, l.p.brand, l.p.title, fmt(l.mine), fmt(l.other), getShop(l.otherShop)?.name ?? l.otherShop, fmt(l.diff), fmt(Math.max(0, Math.floor((l.other - 0.1) * 10) / 10)), l.competitors + 1, mineUrl(l.p.id), `${SITE_URL}/produit/${l.p.slug}`]);
     }
     for (const l of pos.wins) {
-      lines.push(["Le moins cher", l.p.ean, l.p.brand, l.p.title, fmt(l.mine), fmt(l.other), getShop(l.otherShop)?.name ?? l.otherShop, fmt(-l.diff), "", l.competitors + 1, mineUrl(l.p.id), `${SITE_URL}/produit/${l.p.slug}`]);
+      const room = Math.floor((l.other - 0.1) * 10) / 10;
+      lines.push(["Le moins cher", l.p.ean, l.p.brand, l.p.title, fmt(l.mine), fmt(l.other), getShop(l.otherShop)?.name ?? l.otherShop, fmt(-l.diff), room - l.mine >= 0.5 ? fmt(room) : "", l.competitors + 1, mineUrl(l.p.id), `${SITE_URL}/produit/${l.p.slug}`]);
     }
   } else {
     const opp = opportunities(shop.id);

@@ -363,3 +363,92 @@ export function priceDistribution(shopId: string) {
   }
   return { n: pairs.length, cheapest, close, above, far, avgGap: pairs.length ? Math.round((gapSum / pairs.length) * 10) / 10 : 0 };
 }
+
+export type Headroom = { p: Product; mine: number; next: number; nextShop: string; possible: number; gain: number; competitors: number };
+
+const roundDown = (v: number) => Math.floor(v * 10) / 10;
+
+export function marginRoom(shopId: string) {
+  const room: Headroom[] = [];
+  const solo: { p: Product; mine: number; listedBy: number }[] = [];
+  for (const p of getCatalog().products) {
+    const mine = p.offers.find((o) => o.shop === shopId && o.inStock);
+    if (!mine) continue;
+    const listed = p.offers.filter((o) => o.shop !== shopId);
+    const others = listed.filter((o) => o.inStock).sort((a, b) => a.price - b.price);
+    if (!others.length) {
+      if (listed.length) solo.push({ p, mine: mine.price, listedBy: listed.length });
+      continue;
+    }
+    const next = others[0];
+    if (next.price <= mine.price || next.price / mine.price > 1.6) continue;
+    const possible = roundDown(next.price - 0.1);
+    const gain = possible - mine.price;
+    if (gain < Math.max(0.5, mine.price * 0.03)) continue;
+    room.push({ p, mine: mine.price, next: next.price, nextShop: next.shop, possible, gain, competitors: others.length });
+  }
+  room.sort((a, b) => b.gain - a.gain);
+  solo.sort((a, b) => b.listedBy - a.listedBy);
+  return { room, solo, total: room.reduce((a, r) => a + r.gain, 0) };
+}
+
+export type Promo = { p: Product; shop: string; price: number; regular: number; pct: number; mine: number | null; others: number };
+export type Campaign = { shop: string; brand: string; items: { p: Product; old: number; now: number; pct: number; mine: number | null }[]; avg: number };
+
+export async function competitorPromos(supabase: Sb, shopId: string, days = 14) {
+  const since = new Date(Date.now() - days * 86400000).toISOString();
+  const { data } = await supabase
+    .from("paramin_price_changes")
+    .select("product_id, shop, old_price, new_price, old_in_stock, new_in_stock, changed_at")
+    .contains("also_sold_by", [shopId])
+    .neq("shop", shopId)
+    .gte("changed_at", since)
+    .order("changed_at", { ascending: false })
+    .limit(5000);
+  const seen = new Set<string>();
+  const groups = new Map<string, Campaign>();
+  for (const r of (data || []) as { product_id: string; shop: string; old_price: number | null; new_price: number | null; old_in_stock: boolean; new_in_stock: boolean }[]) {
+    const k = `${r.product_id}|${r.shop}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    if (!r.old_in_stock || !r.new_in_stock || r.old_price == null || r.new_price == null) continue;
+    const old = Number(r.old_price), now = Number(r.new_price);
+    const pct = ((old - now) * 100) / old;
+    if (pct < 8 || pct > 60) continue;
+    const p = getProductById(r.product_id);
+    const offer = p?.offers.find((o) => o.shop === r.shop);
+    if (!p || !offer?.inStock || Math.abs(offer.price - now) > 0.01) continue;
+    const mine = p.offers.find((o) => o.shop === shopId);
+    if (!mine) continue;
+    const brand = p.brand || "—";
+    const g = groups.get(`${r.shop}|${brand}`) || { shop: r.shop, brand, items: [], avg: 0 };
+    g.items.push({ p, old, now, pct, mine: mine.inStock ? mine.price : null });
+    groups.set(`${r.shop}|${brand}`, g);
+  }
+  const campaigns = [...groups.values()].map((g) => ({ ...g, avg: g.items.reduce((a, x) => a + x.pct, 0) / g.items.length })).sort((a, b) => b.items.length - a.items.length || b.avg - a.avg);
+  const beatsYou: Promo[] = [];
+  for (const p of getCatalog().products) {
+    const mine = p.offers.find((o) => o.shop === shopId && o.inStock);
+    if (!mine) continue;
+    let pick: Promo | null = null;
+    let count = 0;
+    for (const o of p.offers) {
+      if (o.shop === shopId || !o.inStock || !o.regular || o.price >= mine.price) continue;
+      const pct = ((o.regular - o.price) * 100) / o.regular;
+      if (pct < 15 || pct > 60) continue;
+      count++;
+      if (!pick || o.price < pick.price) pick = { p, shop: o.shop, price: o.price, regular: o.regular, pct, mine: mine.price, others: 0 };
+    }
+    if (pick) beatsYou.push({ ...pick, others: count - 1 });
+  }
+  beatsYou.sort((a, b) => b.p.inStockCount - a.p.inStockCount || b.pct - a.pct);
+  return { campaigns, beatsYou };
+}
+
+export type ChangeRow = { shop: string; old_price: number | null; new_price: number | null; old_in_stock: boolean | null; new_in_stock: boolean | null; changed_at: string };
+
+export async function productChanges(supabase: Sb, productId: string, days = 30) {
+  const since = new Date(Date.now() - days * 86400000).toISOString();
+  const { data } = await supabase.from("paramin_price_changes").select("shop, old_price, new_price, old_in_stock, new_in_stock, changed_at").eq("product_id", productId).gte("changed_at", since).order("changed_at", { ascending: false }).limit(200);
+  return (data || []) as ChangeRow[];
+}
