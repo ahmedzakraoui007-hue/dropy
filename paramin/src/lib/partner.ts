@@ -381,7 +381,7 @@ export function marginRoom(shopId: string) {
       continue;
     }
     const next = others[0];
-    if (next.price <= mine.price || next.price / mine.price > 1.6) continue;
+    if (next.price <= mine.price || next.price / mine.price > 1.25 || /coffret|trousse|pack|kit|lot de|offert|\+/i.test(p.title)) continue;
     const possible = roundDown(next.price - 0.1);
     const gain = possible - mine.price;
     if (gain < Math.max(0.5, mine.price * 0.03)) continue;
@@ -451,4 +451,26 @@ export async function productChanges(supabase: Sb, productId: string, days = 30)
   const since = new Date(Date.now() - days * 86400000).toISOString();
   const { data } = await supabase.from("paramin_price_changes").select("shop, old_price, new_price, old_in_stock, new_in_stock, changed_at").eq("product_id", productId).gte("changed_at", since).order("changed_at", { ascending: false }).limit(200);
   return (data || []) as ChangeRow[];
+}
+
+export type MyRow = { p: Product; mine: number; status: "first" | "behind" | "solo" | "out"; rank: number; of: number; gapPct: number };
+
+export function myProducts(shopId: string): MyRow[] {
+  const out: MyRow[] = [];
+  for (const p of getCatalog().products) {
+    const mine = p.offers.find((o) => o.shop === shopId);
+    if (!mine) continue;
+    const others = p.offers.filter((o) => o.inStock && o.shop !== shopId).map((o) => o.price).sort((a, b) => a - b);
+    if (!mine.inStock) {
+      out.push({ p, mine: mine.price, status: "out", rank: 0, of: others.length, gapPct: 0 });
+      continue;
+    }
+    if (!others.length) {
+      out.push({ p, mine: mine.price, status: "solo", rank: 1, of: 1, gapPct: 0 });
+      continue;
+    }
+    const rank = others.filter((v) => v < mine.price - 0.0005).length + 1;
+    out.push({ p, mine: mine.price, status: rank === 1 ? "first" : "behind", rank, of: others.length + 1, gapPct: ((mine.price - others[0]) * 100) / others[0] });
+  }
+  return out.sort((a, b) => b.p.inStockCount - a.p.inStockCount);
 }

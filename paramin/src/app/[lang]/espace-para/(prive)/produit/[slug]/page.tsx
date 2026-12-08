@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowDown, ArrowUp, ExternalLink, PackageX, Trophy } from "lucide-react";
+import { ArrowDown, ArrowUp, EyeOff, ExternalLink, PackageX, Trophy } from "lucide-react";
 import { fmt, getProduct, getShop } from "@/lib/catalog";
 import { fmtDate } from "@/lib/i18n";
 import { getPT } from "@/lib/i18n-partner";
-import { getPartner, productChanges } from "@/lib/partner";
+import { getPartner, getSettings, productChanges } from "@/lib/partner";
+import { toggleExclude } from "../../../actions";
+import PriceSimulator from "@/components/PriceSimulator";
 import { lp, type Lang } from "@/lib/site";
 import ProductImage from "@/components/ProductImage";
 import ShopAvatar from "@/components/ShopAvatar";
@@ -26,7 +28,9 @@ export default async function PartnerProduct({ params, searchParams }: { params:
   const others = inStock.filter((o) => o.shop !== shop.id);
   const rank = mine?.inStock ? inStock.findIndex((o) => o.shop === shop.id) + 1 : 0;
   const best = others[0];
-  const changes = await productChanges(partner.supabase, p.id);
+  const [changes, settings] = await Promise.all([productChanges(partner.supabase, p.id), getSettings(partner.supabase, shop.id)]);
+  const hidden = settings.excluded_products.includes(p.id);
+  const self = lp(lang, `/espace-para/produit/${p.slug}`) + (partner.shops.length > 1 ? `?shop=${encodeURIComponent(shop.id)}` : "");
 
   let verdict: { tone: string; text: string; icon: typeof Trophy } | null = null;
   if (!mine) verdict = { tone: "bg-mist text-ink", text: pt.pvNotSold, icon: PackageX };
@@ -59,6 +63,14 @@ export default async function PartnerProduct({ params, searchParams }: { params:
         {verdict.text}
       </p>
 
+      {mine?.inStock && others.length ? (
+        <PriceSimulator
+          mine={mine.price}
+          others={others.map((o) => o.price)}
+          labels={{ title: pt.simTitle, help: pt.simHelp, first: pt.simFirst("{gap}"), tie: pt.simTie, rank: pt.simRank("{r}", "{n}", "{gap}"), diff: pt.simDiff("{d}") }}
+        />
+      ) : null}
+
       <section>
         <h2 className="mb-3 text-lg font-semibold">{pt.pvOffers}</h2>
         <ul className="divide-y divide-line rounded-lg border border-line text-sm">
@@ -69,13 +81,13 @@ export default async function PartnerProduct({ params, searchParams }: { params:
               <li key={o.shop} className={`flex items-center gap-3 px-3 py-2.5 ${me ? "bg-brand-tint/60" : ""} ${o.inStock ? "" : "opacity-60"}`}>
                 <span className="w-6 text-center text-xs font-semibold text-ink-soft num">{o.inStock ? i + 1 : "–"}</span>
                 <ShopAvatar id={o.shop} name={getShop(o.shop)?.name ?? o.shop} size={28} />
-                <span className="min-w-0 flex-1">
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
                   <span className={me ? "font-semibold" : ""}>{getShop(o.shop)?.name ?? o.shop}</span>
-                  {me ? <span className="ms-2 rounded bg-brand px-1.5 py-0.5 text-[11px] font-semibold text-white">{pt.pvYou}</span> : null}
-                  {promo ? <span className="ms-2 rounded bg-deal-tint px-1.5 py-0.5 text-[11px] font-semibold text-deal">{pt.pvPromo} −{promo} %</span> : null}
-                  {!o.inStock ? <span className="ms-2 text-xs text-ink-soft">{pt.pvOut}</span> : null}
+                  {me ? <span className="whitespace-nowrap rounded bg-brand px-1.5 py-0.5 text-[11px] font-semibold text-white">{pt.pvYou}</span> : null}
+                  {promo ? <span className="whitespace-nowrap rounded bg-deal-tint px-1.5 py-0.5 text-[11px] font-semibold text-deal">{pt.pvPromo} −{promo} %</span> : null}
+                  {!o.inStock ? <span className="text-xs text-ink-soft">{pt.pvOut}</span> : null}
                 </span>
-                <span className="text-end num">
+                <span className="shrink-0 text-end num">
                   <span className="font-semibold">{fmt(o.price)} DT</span>
                   {promo ? <span className="block text-xs text-ink-soft line-through">{fmt(o.regular!)}</span> : null}
                 </span>
@@ -121,6 +133,17 @@ export default async function PartnerProduct({ params, searchParams }: { params:
           <p className="rounded-md bg-mist p-4 text-sm text-ink-soft">{pt.pvNoChanges}</p>
         )}
       </section>
+      {mine ? (
+        <form action={toggleExclude} className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-line p-4 text-sm">
+          <input type="hidden" name="lang" value={lang} />
+          <input type="hidden" name="shop" value={shop.id} />
+          <input type="hidden" name="product" value={p.id} />
+          <input type="hidden" name="back" value={self} />
+          <EyeOff className="h-4 w-4 shrink-0 text-ink-soft" />
+          <span className="min-w-0 flex-1 text-ink-soft">{hidden ? pt.pvHiddenNote : pt.pvHideHelp}</span>
+          <button className={`rounded-md border px-3 py-1.5 font-medium ${hidden ? "border-brand text-brand hover:bg-brand-tint" : "border-line hover:border-deal hover:text-deal"}`}>{hidden ? pt.pvShow : pt.pvHide}</button>
+        </form>
+      ) : null}
     </div>
   );
 }

@@ -106,7 +106,7 @@ export default async function Performance({ params, searchParams }: { params: Pr
                 <span className="h-10 w-10 shrink-0">
                   <ProductImage images={r.p.images} alt="" className="h-full w-full object-contain" />
                 </span>
-                <Link href={lp(lang, `/produit/${r.p.slug}`)} target="_blank" className="min-w-0 flex-1 basis-[calc(100%-3.25rem)] hover:text-brand sm:basis-0">
+                <Link href={lp(lang, `/espace-para/produit/${r.p.slug}`)} className="min-w-0 flex-1 basis-[calc(100%-3.25rem)] hover:text-brand sm:basis-0">
                   <span className="block text-xs uppercase text-ink-soft">{r.p.brand}</span>
                   <span className="line-clamp-1" dir="auto">
                     {r.p.title}

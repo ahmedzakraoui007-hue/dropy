@@ -58,7 +58,7 @@ export default async function Orders({ params, searchParams }: { params: Promise
                       <td className="px-3 py-2 num">#{r.order_ref}</td>
                       <td className="px-3 py-2">
                         {p ? (
-                          <Link href={lp(lang, `/produit/${p.slug}`)} target="_blank" className="line-clamp-1 hover:text-brand" dir="auto">
+                          <Link href={lp(lang, `/espace-para/produit/${p.slug}`)} className="line-clamp-1 hover:text-brand" dir="auto">
                             {p.title}
                           </Link>
                         ) : (

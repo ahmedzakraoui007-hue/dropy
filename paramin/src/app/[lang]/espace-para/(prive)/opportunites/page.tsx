@@ -12,7 +12,7 @@ function List({ items, lang, pt }: { items: Product[]; lang: Lang; pt: ReturnTyp
     <ul className="divide-y divide-line rounded-lg border border-line text-sm">
       {items.map((p) => (
         <li key={p.id}>
-          <Link href={lp(lang, `/produit/${p.slug}`)} target="_blank" className="flex items-center gap-3 px-3 py-2.5 hover:bg-mist/60">
+          <Link href={lp(lang, `/espace-para/produit/${p.slug}`)} className="flex items-center gap-3 px-3 py-2.5 hover:bg-mist/60">
             <span className="h-10 w-10 shrink-0">
               <ProductImage images={p.images} alt="" className="h-full w-full object-contain" />
             </span>

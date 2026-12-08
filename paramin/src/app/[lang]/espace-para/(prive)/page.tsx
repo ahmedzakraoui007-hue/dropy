@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, Check, Circle } from "lucide-react";
+import { ArrowRight, Bell, Check, Circle, PackageX, TrendingDown, TrendingUp } from "lucide-react";
 import { getPT } from "@/lib/i18n-partner";
 import { alerts, clickStats, competitiveness, conversionStats, getPartner, getSettings, history, marginRoom, opportunities, positioning, priceDistribution, visibility } from "@/lib/partner";
 import { getT } from "@/lib/i18n";
-import { fmt, getProductById } from "@/lib/catalog";
+import { fmt, getProductById, getShop, type Product } from "@/lib/catalog";
+import ProductImage from "@/components/ProductImage";
 import { lp, type Lang } from "@/lib/site";
 
 const delta = (a: number, b: number) => (b ? Math.round(((a - b) * 100) / b) : null);
@@ -65,6 +66,20 @@ export default async function Overview({ params, searchParams }: { params: Promi
     [opp.missing.length, pt.prMissing, `/espace-para/opportunites${q}`, "text-ink"],
   ];
   const priorities = allPriorities.filter((x) => x[0] > 0);
+  const imp = (id: string) => vis.impressionsByProduct.get(id) || 0;
+  const target = (v: number) => fmt(Math.max(0, Math.floor((v - 0.1) * 10) / 10));
+  const used = new Set<string>();
+  const actions: { p: Product; text: string; tag: string; icon: typeof Bell; tone: string }[] = [];
+  const add = (p: Product, text: string, tag: string, icon: typeof Bell, tone: string) => {
+    if (used.has(p.id)) return;
+    used.add(p.id);
+    actions.push({ p, text, tag, icon, tone });
+  };
+  for (const a of al.undercut.slice(0, 2)) if (a.newPrice != null) add(a.p, pt.actUndercut(getShop(a.shop)?.name ?? a.shop, fmt(a.newPrice), target(a.newPrice)), pt.actTagAlert, Bell, "bg-deal-tint text-deal");
+  const quickList = pos.losses.filter((l) => ((l.mine - l.other) * 100) / l.other < 3).sort((a, b) => imp(b.p.id) - imp(a.p.id) || b.competitors - a.competitors);
+  for (const l of quickList.slice(0, 3)) add(l.p, pt.actQuick(fmt(l.mine), target(l.other)), pt.actTagPrice, TrendingDown, "bg-brand-tint text-brand");
+  for (const r of [...margin.room].sort((x, y) => imp(y.p.id) - imp(x.p.id) || y.competitors - x.competitors).slice(0, 2)) add(r.p, pt.actRaise(fmt(r.mine), fmt(r.possible), fmt(r.gain)), pt.actTagMargin, TrendingUp, "bg-[#eef2ff] text-[#4338ca]");
+  for (const p of opp.outOfStock.slice(0, 1)) add(p, pt.actRestock(p.inStockCount), pt.actTagStock, PackageX, "bg-mist text-ink");
   const bars: [string, number, string][] = [
     [pt.distCheap, dist.cheapest, "bg-brand"],
     [pt.distClose, dist.close, "bg-brand/50"],
@@ -79,6 +94,39 @@ export default async function Overview({ params, searchParams }: { params: Promi
         <h2 className="text-xl font-semibold">{pt.hello(shop.name)}</h2>
         <p className="mt-2 max-w-4xl text-[15px] leading-relaxed">{summary.join(" ")}</p>
       </section>
+
+      {actions.length ? (
+        <section>
+          <h3 className="font-semibold">{pt.todayTitle}</h3>
+          <p className="mb-3 text-sm text-ink-soft">{pt.todaySub}</p>
+          <ol className="divide-y divide-line rounded-xl border border-line">
+            {actions.slice(0, 6).map((a) => {
+              const Icon = a.icon;
+              return (
+                <li key={a.p.id}>
+                  <Link href={lp(lang, `/espace-para/produit/${a.p.slug}`) + q} className="group flex items-center gap-3 p-3 hover:bg-mist/60">
+                    <span className="h-11 w-11 shrink-0">
+                      <ProductImage images={a.p.images} alt="" className="h-full w-full object-contain" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold ${a.tone}`}>
+                          <Icon className="h-3 w-3" />
+                          {a.tag}
+                        </span>
+                        <span className="truncate text-xs text-ink-soft" dir="auto">{a.p.brand}</span>
+                      </span>
+                      <span className="mt-0.5 block truncate text-sm font-medium" dir="auto">{a.p.title}</span>
+                      <span className="block text-sm text-ink-soft num">{a.text}</span>
+                    </span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-ink-soft transition group-hover:translate-x-0.5 group-hover:text-brand rtl:rotate-180" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ) : null}
 
       {done < steps.length ? (
         <section className="rounded-lg border border-line p-4">
@@ -207,7 +255,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
               return (
                 <li key={row.id} className="flex items-center justify-between gap-3 py-2">
                   {p ? (
-                    <Link href={lp(lang, `/produit/${p.slug}`)} target="_blank" className="line-clamp-1 hover:text-brand" dir="auto">
+                    <Link href={lp(lang, `/espace-para/produit/${p.slug}`)} className="line-clamp-1 hover:text-brand" dir="auto">
                       {row.title}
                     </Link>
                   ) : (
