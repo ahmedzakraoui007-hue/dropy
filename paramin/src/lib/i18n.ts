@@ -42,6 +42,21 @@ const fr = {
   bcTitle: (b: string, c: string) => `${b} ${c} : prix en Tunisie, comparez les parapharmacies`,
   bcH1: (b: string, c: string) => `${b} · ${c}`,
   bcDesc: (b: string, c: string, n: number, s: number) => `Comparez les prix de ${n} produits ${b} (${c.toLowerCase()}) dans ${s} parapharmacies tunisiennes en ligne et achetez au meilleur prix.`,
+  brandTitle: (b: string, s: number, y: number) => `${b} Tunisie : prix comparés dans ${s} parapharmacies (${y})`,
+  brandAboutTitle: (b: string) => `La marque ${b} en bref`,
+  brandTopTitle: (b: string) => `Les produits ${b} les plus comparés en Tunisie`,
+  brandTopSub: "Classés selon le nombre de parapharmacies qui les ont en stock aujourd'hui.",
+  brandWhereTitle: (b: string) => `Où acheter ${b} moins cher en Tunisie ?`,
+  brandWhereSub: (n: number) => `Part des ${n} produits comparés où chaque para affiche le prix le plus bas. Calcul automatique sur les prix relevés, sans lien avec un quelconque partenariat.`,
+  brandWinLine: (count: number, pct: number) => `la moins chère sur ${count} produits (${pct} %)`,
+  brandFaqWhereQ: (b: string) => `Où acheter ${b} moins cher en Tunisie ?`,
+  brandFaqWhereA: (b: string, shop: string, pct: number, n: number) => `D'après les prix relevés sur Paramini, ${shop} affiche le prix le plus bas sur ${pct} % des ${n} produits ${b} vendus par au moins deux parapharmacies. Le classement change d'un produit à l'autre : vérifiez toujours la fiche du produit qui vous intéresse.`,
+  brandFaqPriceQ: (p: string) => `Combien coûte ${p} en Tunisie ?`,
+  brandFaqPriceA: (p: string, price: string, shop: string, n: number, max: string) => `${p} est affiché à partir de ${price} DT chez ${shop}, et jusqu'à ${max} DT selon la parapharmacie (${n} paras l'ont en stock au dernier relevé).`,
+  brandFaqCountQ: (b: string) => `Combien de parapharmacies vendent ${b} en Tunisie ?`,
+  brandFaqCountA: (b: string, shops: number, total: number) => `${shops} parapharmacies en ligne suivies par Paramini ont au moins un produit ${b} en stock, pour ${total.toLocaleString("fr-FR")} références ${b} au total.`,
+  brandFaqShipQ: "Le prix affiché comprend-il la livraison ?",
+  brandFaqShipA: "Non, le prix affiché est celui du produit. Sur chaque fiche, Paramini indique aussi les frais de livraison connus de chaque para et le prix livré, pour comparer le coût réel de votre commande.",
   statLine: (d: { count: number; compared: number; gap: number; topShop: string | null; topShopPct: number }) =>
     `${d.count.toLocaleString("fr-FR")} produits suivis, dont ${d.compared.toLocaleString("fr-FR")} vendus par au moins deux parapharmacies.` +
     (d.gap ? ` Sur un même produit, l'écart moyen entre la para la moins chère et la plus chère est de ${d.gap} %.` : "") +
@@ -309,6 +324,21 @@ const ar: Dict = {
   bcTitle: (b: string, c: string) => `أسعار ${b} - ${c} في تونس: قارن البارافارماسيات`,
   bcH1: (b: string, c: string) => `${b} · ${c}`,
   bcDesc: (b: string, c: string, n: number, s: number) => `قارن أسعار ${n} منتج ${b} (${c}) في ${s} بارافارماسي تونسية على الإنترنت واشري بأحسن سعر.`,
+  brandTitle: (b: string, s: number, y: number) => `${b} تونس: مقارنة الأسعار في ${s} بارافارماسي (${y})`,
+  brandAboutTitle: (b: string) => `حول ${b}`,
+  brandTopTitle: (b: string) => `منتجات ${b} الأكثر مقارنة في تونس`,
+  brandTopSub: "مرتبة حسب عدد البارافارماسيات التي يتوفر لديها المنتج اليوم.",
+  brandWhereTitle: (b: string) => `أين تشتري ${b} بسعر أقل في تونس؟`,
+  brandWhereSub: (n: number) => `نسبة المنتجات المقارنة (${n}) التي تعرض فيها كل بارا أرخص سعر. حساب آلي حسب الأسعار المسجلة، دون أي علاقة بالشراكات.`,
+  brandWinLine: (count: number, pct: number) => `الأرخص في ${count} منتج (${pct} %)`,
+  brandFaqWhereQ: (b: string) => `أين تشتري ${b} بسعر أقل في تونس؟`,
+  brandFaqWhereA: (b: string, shop: string, pct: number, n: number) => `حسب الأسعار المسجلة على Paramini، ${shop} تعرض أرخص سعر في ${pct} % من ${n} منتج ${b} تباع في بارافارماسيين على الأقل. الترتيب يتغير من منتج لآخر، لذلك تحقق دائماً من صفحة المنتج الذي يهمك.`,
+  brandFaqPriceQ: (p: string) => `ما هو سعر ${p} في تونس؟`,
+  brandFaqPriceA: (p: string, price: string, shop: string, n: number, max: string) => `${p} معروض بداية من ${price} د.ت عند ${shop}، ويصل إلى ${max} د.ت حسب البارافارماسي (${n} بارا لديها المنتج في آخر تحديث).`,
+  brandFaqCountQ: (b: string) => `كم من بارافارماسي تبيع ${b} في تونس؟`,
+  brandFaqCountA: (b: string, shops: number, total: number) => `${shops} بارافارماسي على الإنترنت يتابعها Paramini لديها منتج ${b} واحد على الأقل متوفر، بمجموع ${total.toLocaleString("fr-FR")} مرجع ${b}.`,
+  brandFaqShipQ: "هل السعر المعروض يشمل التوصيل؟",
+  brandFaqShipA: "لا، السعر المعروض هو سعر المنتج. في كل صفحة منتج، يبيّن Paramini أيضاً معاليم التوصيل المعروفة لكل بارا والسعر مع التوصيل، لمقارنة الكلفة الحقيقية لطلبك.",
   statLine: (d) =>
     `${d.count.toLocaleString("fr-FR")} منتج متابع، منها ${d.compared.toLocaleString("fr-FR")} تباع في بارافارماسيين على الأقل.` +
     (d.gap ? ` لنفس المنتج، الفرق المتوسط بين أرخص بارا وأغلى بارا هو ${d.gap} %.` : "") +

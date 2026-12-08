@@ -431,3 +431,24 @@ export function everydayDeals(limit = 12, category?: string) {
     .sort((a, b) => savings(b) * Math.min(b.inStockCount, 12) - savings(a) * Math.min(a.inStockCount, 12))
     .slice(0, limit);
 }
+
+export function brandInsight(slug: string) {
+  const list = load().products.filter((p) => p.brandSlug === slug);
+  const compared = list.filter((p) => p.inStockCount >= 2);
+  const top = [...compared].sort((a, b) => b.inStockCount - a.inStockCount || savings(b) - savings(a)).slice(0, 8);
+  const wins: Record<string, number> = {};
+  const carriers = new Set<string>();
+  let n = 0;
+  for (const p of list) for (const o of p.offers) if (o.inStock) carriers.add(o.shop);
+  for (const p of compared) {
+    const st = p.offers.filter((o) => o.inStock);
+    if (st[st.length - 1].price <= st[0].price) continue;
+    wins[st[0].shop] = (wins[st[0].shop] || 0) + 1;
+    n++;
+  }
+  const winners = Object.entries(wins)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([shop, count]) => ({ shop, name: getShop(shop)?.name ?? shop, count, pct: Math.round((count / n) * 100) }));
+  return { top, winners, carriers: carriers.size, compared: compared.length, total: list.length };
+}

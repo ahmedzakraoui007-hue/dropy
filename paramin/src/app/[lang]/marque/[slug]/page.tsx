@@ -1,3 +1,4 @@
+import BrandInsights from "@/components/BrandInsights";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Results, { type ListParams } from "@/components/Results";
@@ -19,7 +20,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const v = { brand: b.name, count: b.count, shops: stats().shops, year: new Date().getFullYear() };
   const seo = brandSeo[lang];
   return {
-    title: { absolute: fill(seo.title, v) },
+    title: { absolute: getT(lang).t.brandTitle(b.name, v.shops, v.year) },
     description: fill(seo.description, v),
     alternates: alternates(lang, `/marque/${slug}`),
     robots: b.count < 2 || Object.keys(sp).some((k) => k !== "page") ? { index: false, follow: true } : undefined,
@@ -33,6 +34,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { t } = getT(lang);
   const v = { brand: b.name, count: b.count, shops: stats().shops, year: new Date().getFullYear() };
   return (
+    <>
     <Results
       lang={lang}
       basePath={`/marque/${slug}`}
@@ -56,5 +58,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     >
       <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: t.allBrands, path: "/marques" }, { name: b.name, path: `/marque/${slug}` }]} />
     </Results>
+    {Object.keys(await searchParams).length ? null : <BrandInsights slug={slug} name={b.name} lang={lang} t={t} />}
+    </>
   );
 }

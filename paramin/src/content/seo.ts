@@ -16,7 +16,7 @@ export const categorySeo: Record<"fr" | "ar", Record<string, CategorySeo>> = {
       ],
     },
     solaire: {
-      title: "Crème solaire en Tunisie : comparez les prix en para",
+      title: "Crème solaire Tunisie : prix comparés dans {shops} parapharmacies ({year})",
       h1: "Crème solaire : comparez les prix",
       description: "Crèmes solaires La Roche-Posay Anthelios, Avène, Bioderma Photoderm, Uriage ou SVR : comparez les prix en DT chez {shops} parapharmacies en ligne en Tunisie.",
       intro: "Comparez {count} protections solaires (crèmes, fluides, sprays, sticks, après-soleil) vendues par {shops} parapharmacies tunisiennes : La Roche-Posay Anthelios, Avène, Bioderma Photoderm, Vichy Capital Soleil, Uriage Bariésun, SVR Sun Secure ou ISDIN. Comparez à indice SPF et contenance identiques, choisissez une texture adaptée à votre type de peau et vérifiez la date de péremption, surtout pour un produit que vous garderez tout l'été.",
@@ -174,7 +174,7 @@ export const categorySeo: Record<"fr" | "ar", Record<string, CategorySeo>> = {
       ],
     },
     solaire: {
-      title: "واقي الشمس في تونس: قارن أسعار البارافارماسي",
+      title: "كريم واقي الشمس تونس: مقارنة الأسعار في {shops} بارافارماسي ({year})",
       h1: "واقي الشمس: مقارنة الأسعار",
       description: "واقيات الشمس من La Roche-Posay Anthelios، Avène، Bioderma Photoderm، Uriage وSVR: قارن الأسعار بالدينار (د.ت) لدى {shops} بارافارماسي على الإنترنت في تونس.",
       intro: "قارن أسعار {count} منتج للحماية من الشمس، من الكريمات والسوائل والبخاخات والأصابع الواقية إلى منتجات ما بعد التعرض للشمس، لدى {shops} بارافارماسي تونسية: La Roche-Posay Anthelios، Avène، Bioderma Photoderm، Vichy Capital Soleil، Uriage Bariésun، SVR Sun Secure وISDIN. قارن بين منتجات بنفس مؤشر الحماية SPF ونفس الحجم، واختر قواماً يناسب بشرتك، وتحقق من تاريخ انتهاء الصلاحية خاصة إن كنت ستستعمل المنتج طوال الصيف.",
