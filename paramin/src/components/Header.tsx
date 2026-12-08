@@ -9,6 +9,7 @@ import SearchBox from "./SearchBox";
 import HideOnHome from "./HideOnHome";
 import CategoryIcon from "./CategoryIcon";
 import LangSwitch from "./LangSwitch";
+import FavLink from "./FavLink";
 import { searchLabels } from "./labels";
 
 export default function Header({ lang }: { lang: Lang }) {
@@ -38,6 +39,7 @@ export default function Header({ lang }: { lang: Lang }) {
           <Link href={lp(lang, "/ajouter-ma-para")} className="hidden text-ink-soft hover:text-ink sm:inline">
             {t.addPara}
           </Link>
+          <FavLink href={lp(lang, "/favoris")} label={t.favNav} />
           <Suspense fallback={null}>
             <LangSwitch lang={lang} label={t.lang} code={t.langCode} />
           </Suspense>
