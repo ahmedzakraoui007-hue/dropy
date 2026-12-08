@@ -452,3 +452,11 @@ export function brandInsight(slug: string) {
     .map(([shop, count]) => ({ shop, name: getShop(shop)?.name ?? shop, count, pct: Math.round((count / n) * 100) }));
   return { top, winners, carriers: carriers.size, compared: compared.length, total: list.length };
 }
+
+export function usualSaving(p: Product) {
+  if (p.inStockCount < 2 || p.minPrice == null || p.medianPrice == null || p.medianPrice <= p.minPrice) return { dt: 0, pct: 0 };
+  const dt = p.medianPrice - p.minPrice;
+  return { dt, pct: dt / p.medianPrice };
+}
+
+export const fmtSize = (s: string | null) => (s ? s.replace(/^(\d+(?:[.,]\d+)?)(ml|g|l|cl|mg)$/, "$1 $2").replace(/^(\d+)u$/, "$1 u.") : null);

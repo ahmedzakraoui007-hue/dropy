@@ -15,6 +15,7 @@ export const norm = (s) =>
 
 const BRAND_ALIASES = { doppelhertz: "doppelherz", gummyber: "gummybear", pediakid: "pediakids", aevene: "avene", momcosy: "momcozy", bioil: "biooil" };
 const BRAND_NAMES = { isdin: "ISDIN", larocheposay: "La Roche-Posay", aderma: "A-Derma", cerave: "CeraVe" };
+const PROMO_IMAGE_SHOPS = new Set(["paraessentiel", "pcommepara"]);
 const NOT_BRANDS = new Set(["coffret", "coffet", "pack", "promo", "promotion", "nouveaute", "offre"]);
 
 const STOP = new Set(["de", "du", "des", "la", "le", "les", "et", "a", "au", "aux", "pour", "en", "avec", "un", "une", "the", "of", "offert", "offerte", "gratuit", "promo", "prix", "special", "nouveau", "new"]);
@@ -85,8 +86,13 @@ function sizeOf(name) {
   return `${v}${u}`;
 }
 
+function upRatio(s) {
+  const letters = s.replace(/[^A-Za-zÀ-ÿ]/g, "");
+  return letters ? letters.replace(/[^A-ZÀ-Þ]/g, "").length / letters.length : 0;
+}
+const wellCased = (s) => upRatio(s) > 0.04 && upRatio(s) < 0.6;
 function titleCase(s) {
-  if (s !== s.toUpperCase()) return s;
+  if (wellCased(s)) return s;
   return s.toLowerCase().replace(/(^|[\s\-'(])([a-zà-ÿ])/g, (m, p, c) => p + c.toUpperCase()).replace(/\b(\d+)\s?Ml\b/g, "$1 ml").replace(/\bSpf\b/g, "SPF");
 }
 
@@ -454,8 +460,9 @@ async function main() {
       .map((o) => ({ shop: o.shop, price: Math.round(o.price * 1000) / 1000, regular: o.regular, inStock: o.inStock, url: o.url, name: o.name, ...(giftOf(o.name) ? { gift: giftOf(o.name) } : {}) }));
     const plain = list.map((o) => o.name).filter((n) => !/offert|coffret|pack|\+|gratuit|date e|-\d+ ?%/i.test(n));
     const names = (plain.length ? plain : list.map((o) => o.name)).sort((a, b) => a.length - b.length);
-    const mixed = names.filter((n) => n !== n.toUpperCase());
-    const title = titleCase((mixed.length ? mixed : names)[Math.floor(((mixed.length || names.length) - 1) / 2)]);
+    const mixed = names.filter(wellCased);
+    const picked = (mixed.length ? mixed : names)[Math.floor(((mixed.length || names.length) - 1) / 2)];
+    const title = (mixed.length ? picked : titleCase(picked)).replace(/^\p{Ll}/u, (ch) => ch.toUpperCase());
     const brandKey = list.find((o) => o.brandKey)?.brandKey || null;
     const inStock = offersOut.filter((o) => o.inStock);
     const ean = key.startsWith("ean:") ? key.slice(4) : null;
@@ -468,7 +475,7 @@ async function main() {
       ean,
       size: list.find((o) => o.size)?.size || null,
       category: categorize(title, list.flatMap((o) => o.categories || [])),
-      images: [...new Set([list.find((o) => o.image && o.shop === offersOut[0].shop)?.image, ...list.map((o) => o.image)].filter(Boolean))].slice(0, 4),
+      images: [...new Set([...offersOut.filter((o) => !PROMO_IMAGE_SHOPS.has(o.shop)), ...offersOut].map((x) => list.find((o) => o.shop === x.shop && o.image)?.image).concat(list.map((o) => o.image)).filter(Boolean))].slice(0, 4),
       minPrice: inStock.length ? inStock[0].price : null,
       maxPrice: inStock.length ? inStock[inStock.length - 1].price : null,
       medianPrice: inStock.length ? inStock[Math.floor(inStock.length / 2)].price : null,

@@ -167,7 +167,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
           </div>
           <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
             <span className="text-ink-soft">{t.frequent}</span>
-            {POPULAR_QUERIES.slice(0, 8).map((q) => (
+            {POPULAR_QUERIES.slice(0, 6).map((q) => (
               <Link key={q} href={`${lp(lang, "/recherche")}?q=${encodeURIComponent(q)}`} dir="ltr" className="rounded-full border border-line bg-paper px-2.5 py-0.5 hover:border-brand hover:text-brand">
                 {q}
               </Link>
@@ -228,7 +228,8 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
           <div className="flex items-center gap-3">
             <span className="relative z-10 flex shrink-0 items-center gap-2 bg-ink ps-4 pe-3 text-sm font-semibold">
               <Store className="h-4 w-4 text-[#5ee08f]" aria-hidden />
-              {t.trustShops(s.shops)}
+              <span className="num sm:hidden" aria-label={t.trustShops(s.shops)}>{s.shops}</span>
+              <span className="hidden sm:inline">{t.trustShops(s.shops)}</span>
             </span>
             <div className="min-w-0 flex-1 overflow-hidden">
               <ul className="marquee flex w-max gap-2">

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ExternalLink, Gift, Truck } from "lucide-react";
 import ShopAvatar from "@/components/ShopAvatar";
-import { brandCategories, displayPrice, fmt, getCatalog, getProduct, getShop, otherSizes, pricePerUnit, resolveProduct, search } from "@/lib/catalog";
+import StickyBuy from "@/components/StickyBuy";
+import { brandCategories, displayPrice, fmt, usualSaving, getCatalog, getProduct, getShop, otherSizes, pricePerUnit, resolveProduct, search } from "@/lib/catalog";
 import { fmtDate, getT } from "@/lib/i18n";
 import { abs, alternates, fullImage, lp, type Lang } from "@/lib/site";
 import ProductCard from "@/components/ProductCard";
@@ -69,6 +70,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   const priciest = inStock[inStock.length - 1];
   const diff = cheapest && priciest && priciest.price > cheapest.price ? priciest.price - cheapest.price : 0;
   const pct = diff && priciest ? Math.round((diff / priciest.price) * 100) : 0;
+  const usual = usualSaving(p);
   const avg = inStock.length ? inStock.reduce((a, o) => a + o.price, 0) / inStock.length : null;
   const ppu = pricePerUnit(p);
   const sizes = otherSizes(r.product);
@@ -80,6 +82,30 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   const shopName = (id: string) => getShop(id)?.name ?? id;
   const url = abs(lang, `/produit/${p.slug}`);
   const sponsor = pickSponsor(await getSponsorships(), "product", p.category, p.brandSlug);
+
+  const extras = (
+    <>
+          <div className="mt-4">
+            <ShareButtons url={url} text={t.shareText(p.title, fmt(displayPrice(p)))} labels={{ share: t.share, whatsapp: t.shareWhatsapp, facebook: t.shareFacebook, copy: t.copyLink, copied: t.copied }} />
+          </div>
+
+          {sizes.length ? (
+            <div className="mt-6">
+              <p className="text-sm font-medium">{t.otherSizes}</p>
+              <ul className="mt-2 divide-y divide-line rounded-md border border-line text-sm">
+                {sizes.slice(0, 5).map((s) => (
+                  <li key={s.id}>
+                    <Link href={lp(lang, `/produit/${s.slug}`)} className="flex items-center justify-between gap-3 px-3 py-2 hover:bg-mist">
+                      <span className="truncate" dir="auto">{s.title}</span>
+                      <span className="shrink-0 font-medium num">{fmt(displayPrice(s))} DT</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+    </>
+  );
 
   const ld = {
     "@context": "https://schema.org",
@@ -154,7 +180,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
           </p>
 
           {cheapest ? (
-            <div className="mt-5 rounded-lg border border-line bg-mist p-4 md:p-5">
+            <div id="best-price" className="mt-5 rounded-lg border border-line bg-mist p-4 md:p-5">
               <p className="text-sm text-ink-soft">
                 {t.bestPrice} {t.at} <span className="font-medium text-ink">{shopName(cheapest.shop)}</span>
               </p>
@@ -171,31 +197,12 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                   {t.buyAt(shopName(cheapest.shop))} <ExternalLink className="h-4 w-4" />
                 </a>
               </div>
-              {diff > 0 ? <p className="mt-3 border-t border-line pt-3 text-sm text-deal">{t.youSave(fmt(diff), String(pct))}</p> : null}
+              {usual.dt >= 0.5 && usual.pct <= 0.6 ? <p className="mt-3 border-t border-line pt-3 text-sm text-deal">{t.youSave(fmt(usual.dt), String(Math.round(usual.pct * 100)))}</p> : null}
             </div>
           ) : (
             <p className="mt-5 rounded-lg border border-line bg-mist p-4 text-sm">{t.noStockText(p.title, today)}</p>
           )}
 
-          <div className="mt-4">
-            <ShareButtons url={url} text={t.shareText(p.title, fmt(displayPrice(p)))} labels={{ share: t.share, whatsapp: t.shareWhatsapp, facebook: t.shareFacebook, copy: t.copyLink, copied: t.copied }} />
-          </div>
-
-          {sizes.length ? (
-            <div className="mt-6">
-              <p className="text-sm font-medium">{t.otherSizes}</p>
-              <ul className="mt-2 divide-y divide-line rounded-md border border-line text-sm">
-                {sizes.slice(0, 5).map((s) => (
-                  <li key={s.id}>
-                    <Link href={lp(lang, `/produit/${s.slug}`)} className="flex items-center justify-between gap-3 px-3 py-2 hover:bg-mist">
-                      <span className="truncate" dir="auto">{s.title}</span>
-                      <span className="shrink-0 font-medium num">{fmt(displayPrice(s))} DT</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
         </div>
       </div>
 
@@ -360,6 +367,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
         <p className="mt-1 text-xs leading-relaxed text-ink-soft">{t.shipNote}</p>
         {shown.some((o) => o.gift) ? <p className="mt-1 text-xs leading-relaxed text-ink-soft">{t.giftNote}</p> : null}
       </section>
+      <div className="max-w-2xl">{extras}</div>
 
       <PriceHistory {...productHistory(p.id)} now={cheapest?.price ?? null} t={t} lang={lang} />
       {process.env.PARAMIN_ALERTS === "1" && cheapest ? (
@@ -404,7 +412,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
       ) : null}
 
       {cheapest ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper px-4 py-2.5 md:hidden">
+        <StickyBuy watch="best-price">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate text-xs text-ink-soft">
@@ -416,7 +424,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
               {t.seeOffer} <ExternalLink className="h-4 w-4" />
             </a>
           </div>
-        </div>
+        </StickyBuy>
       ) : null}
 
       <ViewBeacon id={p.id} />

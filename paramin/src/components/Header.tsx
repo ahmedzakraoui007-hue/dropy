@@ -43,6 +43,7 @@ export default function Header({ lang }: { lang: Lang }) {
           </Suspense>
         </nav>
       </div>
+      <HideOnHome mobileOnly>
       <nav className="border-t border-line">
         <ul className="scrollbar-none mx-auto flex max-w-7xl gap-5 overflow-x-auto px-4 text-sm">
           {CATEGORY_IDS.filter((c) => c !== "autres").map((c) => {
@@ -106,6 +107,7 @@ export default function Header({ lang }: { lang: Lang }) {
           </li>
         </ul>
       </nav>
+      </HideOnHome>
     </header>
   );
 }
