@@ -161,6 +161,8 @@ async function main() {
     const n = norm(o.name);
     let bk = o.brand ? canon(norm(o.brand)) : null;
     if (!bk || !brandMap.has(bk)) bk = brandKeys.find((k) => n === k || n.startsWith(k + " ")) || bk;
+    const lead = brandKeys.find((k) => n.startsWith(k + " "));
+    if (lead && bk && lead !== bk && !lead.startsWith(bk) && ` ${n} `.includes(` ${bk} `)) bk = lead;
     o.brandKey = bk && brandMap.has(bk) ? bk : null;
     o.size = sizeOf(o.name);
     const tokens = n.split(" ").filter((t) => t && !STOP.has(t) && !(o.brandKey || "").split(" ").includes(t) && !SIZE_RE.test(t) && !/^\d+$/.test(t));
@@ -170,6 +172,24 @@ async function main() {
     o.nums = [...new Set(clean.replace(SIZE_RE, " ").match(/\d+/g) || [])].sort().join(",");
     o.bundle = /\b(coffret|pack|kit|lot|trousse|offert|offerte|cadeau|gratuit|duo|trio)\b/.test(n) || /(^|[^0-9a-z])\+\s*[a-z]/i.test(o.name.replace(/spf\s*\d+\s*\+/gi, ""));
   }
+
+  const bySuffix = new Map();
+  for (const o of offers) {
+    if (!o.ean || o.ean.length < 12 || !o.brandKey) continue;
+    const k = `${o.brandKey}|${o.size}|${o.ean.slice(-8)}`;
+    if (!bySuffix.has(k)) bySuffix.set(k, new Set());
+    bySuffix.get(k).add(o.ean);
+  }
+  let fixedEans = 0;
+  for (const o of offers) {
+    if (!o.ean || o.ean.length < 8 || o.ean.length > 11 || !o.brandKey) continue;
+    const full = [...(bySuffix.get(`${o.brandKey}|${o.size}|${o.ean.slice(-8)}`) || [])].filter((e) => e.endsWith(o.ean));
+    if (full.length !== 1) continue;
+    o.oldKey = `ean:${o.ean}`;
+    o.ean = full[0];
+    fixedEans++;
+  }
+  console.log(`${fixedEans} EAN tronqués complétés`);
 
   const groups = new Map();
   const fuzzyToGroup = new Map();
@@ -239,6 +259,34 @@ async function main() {
     groups.set(key, keep);
   }
   console.log(`${evicted} offres écartées de leur groupe pour prix aberrant`);
+  const sigOf = (o) => (o.brandKey && o.size && o.tokens.size >= 2 ? `${o.brandKey}|${o.size.replace(/^(\d+(?:\.\d+)?)g$/, "$1ml")}|${[...o.tokens].sort().join(" ")}|${o.nums}|${spfOf(o.name) || ""}|${o.bundle ? 1 : 0}` : null);
+  const medianOf = (list) => {
+    const xs = list.map((o) => o.price).filter((x) => x > 0).sort((a, b) => a - b);
+    return xs[Math.floor(xs.length / 2)] || 0;
+  };
+  const sigOwner = new Map();
+  let eanMerged = 0;
+  for (const [key, list] of [...groups].sort((a, b) => b[1].length - a[1].length)) {
+    if (!groups.has(key) || !list.length) continue;
+    const sigs = [...new Set(list.map(sigOf).filter(Boolean))];
+    const owner = sigs.map((x) => sigOwner.get(x)).find((k) => k && k !== key && groups.has(k));
+    if (owner) {
+      const target = groups.get(owner);
+      const shops = new Set(target.map((o) => o.shop));
+      const m1 = medianOf(target), m2 = medianOf(list);
+      if (!list.some((o) => shops.has(o.shop)) && m1 > 0 && m2 > 0 && m1 / m2 < 1.3 && m2 / m1 < 1.3) {
+        for (const o of list) {
+          o.oldKey = o.oldKey || key;
+          target.push(o);
+        }
+        groups.delete(key);
+        eanMerged++;
+        continue;
+      }
+    }
+    for (const x of sigs) if (!sigOwner.has(x)) sigOwner.set(x, key);
+  }
+  console.log(`${eanMerged} groupes EAN fusionnés (même produit, EAN différent)`);
   for (const [key, list] of groups) for (const o of list) if (o.fuzzy && !fuzzyToGroup.has(o.fuzzy)) fuzzyToGroup.set(o.fuzzy, key);
   const VARIANTS = [
     ["souple", "medium", "dure", "extra", "ultra"],
@@ -298,6 +346,7 @@ async function main() {
       return hits.size === 1 ? [...hits][0] : null;
     }
     let best = null, bestScore = 0, tie = false;
+    const tied = new Set();
     const singles = new Set();
     for (const c of looseIndex.get(`${o.brandKey}|${looseSize(o.size)}`) || []) {
       if (!groups.has(c.key) || c.key === skip || c.nums !== o.nums || c.spf !== spf || c.bundle !== o.bundle || !(o.price > 0 && c.price > 0 && o.price / c.price < 1.4 && c.price / o.price < 1.4) || groupShops.get(c.key)?.has(o.shop) || !variantsOk(o, c.key)) continue;
@@ -316,9 +365,18 @@ async function main() {
         best = c.key;
         bestScore = score;
         tie = false;
-      } else if (Math.abs(score - bestScore) < 1e-9 && c.key !== best) tie = true;
+        tied.clear();
+        tied.add(c.key);
+      } else if (Math.abs(score - bestScore) < 1e-9 && c.key !== best) {
+        tie = true;
+        tied.add(c.key);
+      }
     }
     if (best && !tie) return best;
+    if (best && tie) {
+      const ranked = [...tied].map((k) => [k, groupShops.get(k)?.size || 0]).sort((x, y) => y[1] - x[1]);
+      if (ranked[0][1] >= 5 && ranked[0][1] >= ranked[1][1] * 3) return ranked[0][0];
+    }
     return singles.size === 1 ? [...singles][0] : null;
   };
   let looseCount = 0;
