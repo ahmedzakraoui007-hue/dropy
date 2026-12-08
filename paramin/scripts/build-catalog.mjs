@@ -120,7 +120,7 @@ async function main() {
   const exclusions = await loadExclusions();
   const files = (await readdir(rawDir)).filter((f) => f.endsWith(".json"));
   const crawls = await Promise.all(files.map(async (f) => JSON.parse(await readFile(new URL(f, rawDir), "utf8"))));
-  const offers = crawls.flatMap((c) => c.offers.map((o) => ({ ...o, crawledAt: c.crawledAt })));
+  const offers = crawls.flatMap((c) => c.offers.map((o) => ({ ...o, rawEan: o.ean || null, crawledAt: c.crawledAt })));
 
   const brandMap = new Map();
   for (const o of offers) {
@@ -466,6 +466,7 @@ async function main() {
     const brandKey = list.find((o) => o.brandKey)?.brandKey || null;
     const inStock = offersOut.filter((o) => o.inStock);
     const ean = key.startsWith("ean:") ? key.slice(4) : null;
+    const eans = [...new Set(list.map((o) => o.rawEan).filter((e) => e && /^\d{8,14}$/.test(e) && e !== ean))].slice(0, 12);
     products.push({
       id: shortId(key),
       slug: `${slugify(title)}-${shortId(key)}`,
@@ -473,6 +474,7 @@ async function main() {
       brand: brandKey ? brandLabel(brandKey) : null,
       brandSlug: brandKey ? slugify(brandKey) : null,
       ean,
+      ...(eans.length ? { eans } : {}),
       size: list.find((o) => o.size)?.size || null,
       category: categorize(title, list.flatMap((o) => o.categories || [])),
       images: [...new Set([...offersOut.filter((o) => !PROMO_IMAGE_SHOPS.has(o.shop)), ...offersOut].map((x) => list.find((o) => o.shop === x.shop && o.image)?.image).concat(list.map((o) => o.image)).filter(Boolean))].slice(0, 4),

@@ -1,6 +1,6 @@
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { getCatalog, type Product } from "./catalog";
+import { getCatalog, promos, type Product } from "./catalog";
 
 type History = { updated: string | null; since: string | null; items: Record<string, [string, number][]> };
 
@@ -68,4 +68,23 @@ export function weeklyDrops(days = 7, limit = 60): Drop[] {
     if (pct >= 3 && before - p.minPrice >= 0.5 && pct < 60) out.push({ p, before, now: p.minPrice, pct });
   }
   return out.sort((a, b) => b.p.inStockCount - a.p.inStockCount || b.pct - a.pct).slice(0, limit);
+}
+
+export type SocialDrop = { p: Product; before: number; now: number; pct: number; shop: string };
+
+export function socialDrops(n: number): SocialDrop[] {
+  const since = load().since;
+  const days = since ? Math.max(1, Math.min(7, Math.floor((Date.now() - new Date(since).getTime()) / 86400000))) : 7;
+  const perBrand = new Set<string>();
+  const out: SocialDrop[] = [];
+  const push = (d: SocialDrop) => {
+    if (out.length >= n || /coffret|pack|offert|\+|lot/i.test(d.p.title) || d.p.inStockCount < 3) return;
+    const b = d.p.brandSlug || d.p.id;
+    if (perBrand.has(b) || out.some((x) => x.p.id === d.p.id)) return;
+    perBrand.add(b);
+    out.push(d);
+  };
+  for (const d of weeklyDrops(days, 200)) push({ p: d.p, before: d.before, now: d.now, pct: d.pct, shop: d.p.offers.find((o) => o.inStock)?.shop ?? "" });
+  for (const x of promos(300)) if (x.pct <= 50) push({ p: x.p, before: x.offer.regular!, now: x.offer.price, pct: x.pct, shop: x.offer.shop });
+  return out;
 }
