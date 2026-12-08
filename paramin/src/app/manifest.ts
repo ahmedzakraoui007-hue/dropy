@@ -1,0 +1,20 @@
+import type { MetadataRoute } from "next";
+
+export default function manifest(): MetadataRoute.Manifest {
+  return {
+    name: "Paramini : comparateur de prix parapharmacie",
+    short_name: "Paramini",
+    description: "Comparez les prix des parapharmacies en Tunisie et scannez un produit pour voir où il est moins cher.",
+    start_url: "/?source=pwa",
+    display: "standalone",
+    background_color: "#ffffff",
+    theme_color: "#067a34",
+    lang: "fr-TN",
+    icons: [
+      { src: "/api/pwa-icon?size=192", sizes: "192x192", type: "image/png" },
+      { src: "/api/pwa-icon?size=512", sizes: "512x512", type: "image/png" },
+      { src: "/api/pwa-icon?size=512", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+    shortcuts: [{ name: "Scanner un produit", short_name: "Scanner", url: "/scanner?source=pwa" }],
+  };
+}

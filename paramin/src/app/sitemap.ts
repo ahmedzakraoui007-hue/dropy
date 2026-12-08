@@ -29,6 +29,7 @@ export default async function sitemap({ id }: { id: Promise<string> | string }):
       entry("/", updated, 1, "daily"),
       entry("/baisses-de-prix", updated, 0.8, "daily"),
       entry("/guides", updated, 0.7, "weekly"),
+      entry("/scanner", updated, 0.6, "monthly"),
       entry("/observatoire", updated, 0.7, "daily"),
       entry("/a-propos", updated, 0.4, "monthly"),
       ...GUIDES.map((g) => entry(`/guide/${g.slug}`, updated, 0.8, "daily")),

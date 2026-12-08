@@ -1,0 +1,159 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Camera, Search, X } from "lucide-react";
+
+type Labels = { start: string; stop: string; hint: string; looking: string; notFound: string; searchInstead: string; noCamera: string; manual: string; placeholder: string; go: string };
+type Detector = { detect: (src: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
+type Status = "idle" | "scanning" | "looking" | "missing" | "error";
+
+const FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e"];
+const valid = (code: string) => /^\d{8,14}$/.test(code);
+
+export default function Scanner({ productBase, searchBase, labels }: { productBase: string; searchBase: string; labels: Labels }) {
+  const router = useRouter();
+  const video = useRef<HTMLVideoElement>(null);
+  const stopRef = useRef<() => void>(() => {});
+  const busy = useRef(false);
+  const [status, setStatus] = useState<Status>("idle");
+  const [code, setCode] = useState("");
+  const [manual, setManual] = useState("");
+
+  const stop = useCallback(() => {
+    stopRef.current();
+    stopRef.current = () => {};
+  }, []);
+
+  useEffect(() => stop, [stop]);
+
+  const lookup = useCallback(
+    async (raw: string) => {
+      const c = raw.replace(/\D/g, "");
+      if (!valid(c) || busy.current) return;
+      busy.current = true;
+      stop();
+      setCode(c);
+      setStatus("looking");
+      if (navigator.vibrate) navigator.vibrate(60);
+      try {
+        const r = await fetch(`/api/ean?code=${c}`);
+        const j = (await r.json()) as { slug: string | null };
+        if (j.slug) {
+          router.push(`${productBase}${j.slug}?source=scan`);
+          return;
+        }
+        setStatus("missing");
+      } catch {
+        setStatus("missing");
+      } finally {
+        busy.current = false;
+      }
+    },
+    [productBase, router, stop],
+  );
+
+  const start = useCallback(async () => {
+    setStatus("scanning");
+    setCode("");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      const el = video.current;
+      if (!el) return;
+      el.srcObject = stream;
+      await el.play();
+      let alive = true;
+      const tracks = () => stream.getTracks().forEach((tr) => tr.stop());
+      const Native = (window as unknown as { BarcodeDetector?: { new (o: { formats: string[] }): Detector; getSupportedFormats?: () => Promise<string[]> } }).BarcodeDetector;
+      const supported = Native?.getSupportedFormats ? await Native.getSupportedFormats().catch(() => []) : [];
+      if (Native && FORMATS.some((f) => supported.includes(f))) {
+        const det = new Native({ formats: FORMATS.filter((f) => supported.includes(f)) });
+        stopRef.current = () => {
+          alive = false;
+          tracks();
+        };
+        const tick = async () => {
+          if (!alive) return;
+          try {
+            const hit = (await det.detect(el)).find((b) => valid(b.rawValue));
+            if (hit) return void lookup(hit.rawValue);
+          } catch {}
+          setTimeout(tick, 180);
+        };
+        tick();
+        return;
+      }
+      const [{ BrowserMultiFormatReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([import("@zxing/browser"), import("@zxing/library")]);
+      const hints = new Map();
+      hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E]);
+      const reader = new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 150 });
+      const controls = await reader.decodeFromVideoElement(el, (res) => {
+        if (res && alive) lookup(res.getText());
+      });
+      stopRef.current = () => {
+        alive = false;
+        controls.stop();
+        tracks();
+      };
+    } catch {
+      stop();
+      setStatus("error");
+    }
+  }, [lookup, stop]);
+
+  const scanning = status === "scanning";
+
+  return (
+    <div className="mt-5">
+      <div className={`relative overflow-hidden rounded-3xl bg-ink ${scanning ? "aspect-[3/4] sm:aspect-video" : "hidden"}`}>
+        <video ref={video} muted playsInline className="h-full w-full object-cover" />
+        <div className="pointer-events-none absolute inset-0 grid place-items-center">
+          <div className="relative h-32 w-4/5 rounded-2xl border-[3px] border-white/90 shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]">
+            <span className="scan-line absolute inset-x-3 top-1/2 h-0.5 bg-[#9ff0bd]" />
+          </div>
+        </div>
+        <p className="absolute inset-x-0 bottom-4 text-center text-sm font-medium text-white">{labels.hint}</p>
+        <button type="button" onClick={() => { stop(); setStatus("idle"); }} aria-label={labels.stop} className="absolute end-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-black/50 text-white">
+          <X className="h-5 w-5" aria-hidden />
+        </button>
+      </div>
+
+      {!scanning ? (
+        <button type="button" onClick={start} disabled={status === "looking"} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand px-5 py-4 text-lg font-semibold text-white shadow-[0_8px_20px_-8px_rgba(6,122,52,0.6)] hover:bg-brand-deep disabled:opacity-60">
+          <Camera className="h-6 w-6" aria-hidden />
+          {status === "looking" ? labels.looking : labels.start}
+        </button>
+      ) : null}
+
+      <div aria-live="polite">
+        {status === "error" ? <p className="mt-3 rounded-xl bg-deal-tint px-4 py-3 text-sm text-deal">{labels.noCamera}</p> : null}
+        {status === "missing" ? (
+          <div className="mt-3 rounded-xl border border-line px-4 py-3 text-sm">
+            <p className="num">{labels.notFound.replace("{code}", code)}</p>
+            <Link href={searchBase} className="mt-2 inline-flex items-center gap-1.5 font-semibold text-brand hover:underline">
+              <Search className="h-4 w-4" aria-hidden />
+              {labels.searchInstead}
+            </Link>
+          </div>
+        ) : null}
+      </div>
+
+      <form
+        className="mt-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          lookup(manual);
+        }}
+      >
+        <label htmlFor="ean" className="text-sm font-medium">{labels.manual}</label>
+        <div className="mt-1.5 flex gap-2">
+          <input id="ean" inputMode="numeric" autoComplete="off" dir="ltr" value={manual} onChange={(e) => setManual(e.target.value.replace(/[^\d\s]/g, ""))} placeholder={labels.placeholder} className="min-w-0 flex-1 rounded-xl border border-line px-3 py-2.5 num focus:border-brand focus:outline-none" />
+          <button type="submit" disabled={!valid(manual.replace(/\D/g, ""))} className="rounded-xl bg-ink px-4 py-2.5 font-semibold text-white disabled:opacity-40">
+            {labels.go}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

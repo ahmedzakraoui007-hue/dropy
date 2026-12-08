@@ -369,6 +369,216 @@ export const GUIDES: Guide[] = [
       tips: ["موديلات الذراع عادة أدق من المعصم.", "ثبّت في قياس الحزام حسب دوران ذراعك.", "قيس وإنت مرتاح، قاعد، في نفس الوقت كل يوم."],
     },
   },
+  {
+    slug: "serum-niacinamide",
+    cat: "visage",
+    match: /\b(niacinamide|niacinamid|b3)\b/,
+    fr: {
+      name: "sérum niacinamide",
+      intro: "La niacinamide (vitamine B3) est devenue l'un des actifs les plus recherchés pour les pores dilatés, les imperfections et le teint irrégulier. On la trouve en sérum, en crème ou en ampoule chez la plupart des marques de parapharmacie, à des prix très variables.",
+      tips: ["Comparez à concentration égale : 5 % et 10 % ne se valent pas.", "La niacinamide se combine bien avec l'acide hyaluronique et une protection solaire le matin.", "En cas de peau très réactive, commencez un jour sur deux."],
+    },
+    ar: {
+      name: "سيروم النياسيناميد",
+      intro: "النياسيناميد (فيتامين B3) ولّى من أكثر المكونات المطلوبة للمسام الواسعة، الحبوب واللون غير المتساوي. تلقاه سيروم، كريم ولا أمبول عند أغلب ماركات البارا، وسومو يتبدّل برشا.",
+      tips: ["قارن بنفس التركيز: 5 % و 10 % موش كيف كيف.", "النياسيناميد يمشي مليح مع حمض الهيالورونيك وواقي الشمس في الصباح.", "كان بشرتك حساسة برشا، ابدا نهار إيه ونهار لا."],
+    },
+  },
+  {
+    slug: "serum-retinol",
+    cat: "visage",
+    match: /\b(retinol|retinal|retinoides?|retinaldehyde)\b/,
+    fr: {
+      name: "sérum et crème au rétinol",
+      intro: "Le rétinol est l'actif de référence des soins anti-âge et anti-imperfections. Les marques dermo-cosmétiques le proposent à différentes concentrations, souvent en soin de nuit. Voici où l'acheter au meilleur prix en Tunisie.",
+      tips: ["Le rétinol s'utilise le soir, avec une protection solaire SPF 30 ou plus le lendemain.", "Commencez par une faible concentration, deux ou trois soirs par semaine.", "Déconseillé pendant la grossesse et l'allaitement : demandez l'avis de votre pharmacien."],
+    },
+    ar: {
+      name: "سيروم وكريم الريتينول",
+      intro: "الريتينول هو المكوّن المرجعي ضد التجاعيد والحبوب. الماركات تعملو بتركيزات مختلفة، غالباً كريم ليل. هاذي وين تشريه بأرخص سوم في تونس.",
+      tips: ["الريتينول يتحط في الليل، ونهارتها حطّ واقي شمس SPF 30 ولا أكثر.", "ابدا بتركيز خفيف، جوج ولا ثلاثة ليالي في الجمعة.", "ما يُنصحش بيه وقت الحمل والرضاعة: اسأل الصيدلي."],
+    },
+  },
+  {
+    slug: "acide-salicylique",
+    cat: "visage",
+    match: /\b(salicylique|salicylic|bha)\b/,
+    fr: {
+      name: "soin à l'acide salicylique",
+      intro: "L'acide salicylique (BHA) désincruste les pores et aide contre les points noirs et les imperfections. On le retrouve dans des gels nettoyants, des lotions et des sérums de grandes marques de parapharmacie.",
+      tips: ["Commencez par un produit par jour pour éviter d'assécher la peau.", "Hydratez bien et protégez-vous du soleil pendant l'utilisation.", "En cas d'acné sévère, consultez un dermatologue."],
+    },
+    ar: {
+      name: "منتجات بحمض الساليسيليك",
+      intro: "حمض الساليسيليك (BHA) ينظّف المسام ويعاون ضد النقاط السوداء والحبوب. تلقاه في جال غسول، لوسيون وسيروم عند ماركات البارا الكبار.",
+      tips: ["ابدا بمنتج واحد في النهار باش ما تنشفش بشرتك.", "رطّب مليح واحمي روحك من الشمس وقت الاستعمال.", "كان الحبوب قوية، شوف طبيب جلد."],
+    },
+  },
+  {
+    slug: "creme-reparatrice",
+    cat: "visage",
+    match: /\b(cicaplast|cicalfate|cicabio|cicactiv|bariederm|cicapair|reparatrice|reparateur|cica)\b/,
+    fr: {
+      name: "crème réparatrice (Cicaplast, Cicalfate…)",
+      intro: "Les crèmes réparatrices apaisent les peaux irritées, sèches ou abîmées. Cicaplast, Cicalfate, Cicabio ou Bariéderm font partie des produits les plus vendus en parapharmacie en Tunisie, avec de vrais écarts de prix d'une para à l'autre.",
+      tips: ["Vérifiez la contenance : 40 ml et 100 ml existent souvent pour la même référence.", "Le grand format revient généralement moins cher au millilitre.", "Sur une plaie ou une brûlure importante, demandez conseil à un professionnel de santé."],
+    },
+    ar: {
+      name: "كريم مرمّم (Cicaplast، Cicalfate…)",
+      intro: "الكريمات المرمّمة تهدّي البشرة المتهيّجة، الناشفة ولا المجروحة. Cicaplast، Cicalfate، Cicabio ولا Bariéderm من أكثر المنتجات مبيعاً في البارا في تونس، والفرق في السوم بين بارا وأخرى حقيقي.",
+      tips: ["ثبّت في الحجم: 40 مل و 100 مل موجودين لنفس المنتج.", "الحجم الكبير غالباً أرخص حسب الميليلتر.", "على جرح ولا حرق كبير، اسأل مختص في الصحة."],
+    },
+  },
+  {
+    slug: "creme-solaire-teintee",
+    cat: "solaire",
+    match: /\b(teinte|teintee|tinted|colore|coloree)\b/,
+    fr: {
+      name: "crème solaire teintée",
+      intro: "La crème solaire teintée protège du soleil tout en unifiant le teint : c'est l'un des produits les plus demandés par les Tunisiennes. Chaque marque décline sa protection en plusieurs teintes, avec des prix qui changent beaucoup selon la para.",
+      tips: ["Vérifiez la teinte (claire, dorée, beige…) : c'est souvent une référence différente.", "Visez un SPF 50+ pour un usage quotidien sous le soleil tunisien.", "Renouvelez l'application dans la journée en cas d'exposition prolongée."],
+    },
+    ar: {
+      name: "واقي شمس ملوّن",
+      intro: "واقي الشمس الملوّن يحمي من الشمس ويوحّد لون البشرة: من أكثر المنتجات اللي تطلبهم التونسيات. كل ماركة عندها برشا ألوان، والسوم يتبدّل برشا حسب البارا.",
+      tips: ["ثبّت في اللون (فاتح، ذهبي، بيج…): غالباً هو مرجع مختلف.", "اختار SPF 50+ للاستعمال اليومي تحت شمس تونس.", "عاود حطّو في النهار كان تقعد برشا في الشمس."],
+    },
+  },
+  {
+    slug: "creme-vergetures",
+    cat: "bebe-maman",
+    match: /\b(vergeture|vergetures|stretch)\b/,
+    fr: {
+      name: "crème anti-vergetures",
+      intro: "Pendant la grossesse ou après une prise de poids, les soins anti-vergetures aident à garder la peau souple. Crèmes, huiles ou baumes : voici où les trouver au meilleur prix dans les parapharmacies tunisiennes.",
+      tips: ["Appliquez tous les jours en massant, dès le début de la grossesse.", "Les grands formats sont plus économiques sur plusieurs mois.", "Pendant la grossesse, vérifiez la composition avec votre pharmacien ou votre médecin."],
+    },
+    ar: {
+      name: "كريم ضد التشققات",
+      intro: "وقت الحمل ولا بعد زيادة الوزن، منتجات ضد التشققات تعاون البشرة تبقى مرنة. كريم، زيت ولا بلسم: هاذي وين تلقاهم بأرخص سوم في البارات التونسية.",
+      tips: ["حطّ كل نهار مع المساج، من أول الحمل.", "الأحجام الكبار أوفر على برشا أشهر.", "وقت الحمل، ثبّت في التركيبة مع الصيدلي ولا الطبيب."],
+    },
+  },
+  {
+    slug: "gel-douche-peau-seche",
+    cat: "corps",
+    match: /\b(gel douche|huile lavante|creme lavante|syndet|douche)\b/,
+    fr: {
+      name: "gel douche et huile lavante",
+      intro: "Gels douche surgras, huiles lavantes ou crèmes lavantes : pour toute la famille, ces produits du quotidien se comparent facilement et les écarts de prix entre parapharmacies vont vite chercher plusieurs dinars sur les grands formats.",
+      tips: ["Peau sèche ou atopique : préférez une huile ou une crème lavante.", "Les formats 750 ml à 1 L reviennent bien moins cher au litre.", "Les éco-recharges sont souvent la solution la plus économique."],
+    },
+    ar: {
+      name: "جال دوش وزيت غسول",
+      intro: "جال دوش مغذّي، زيت ولا كريم غسول: للعايلة الكل، المنتجات اليومية هاذي تتقارن بالساهل والفرق في السوم بين البارات يوصل لبرشا دنانير على الأحجام الكبار.",
+      tips: ["البشرة الناشفة ولا الأتوبية: اختار زيت ولا كريم غسول.", "أحجام 750 مل حتى 1 لتر أرخص برشا حسب اللتر.", "الريشارج غالباً هو الحل الأوفر."],
+    },
+  },
+  {
+    slug: "lait-corps-hydratant",
+    cat: "corps",
+    match: /\b(lait corps|lait hydratant|baume corps|creme corps|body lotion|lipikar|atoderm|xemose|exomega|topialyse|xeracalm)\b/,
+    fr: {
+      name: "lait et baume hydratant corps",
+      intro: "Les laits et baumes corps pour peaux sèches (Lipikar, Atoderm, Xémose, Exomega…) font partie des achats réguliers en parapharmacie. Comparez leur prix avant de racheter votre flacon.",
+      tips: ["Peau très sèche : un baume est plus nourrissant qu'un lait.", "Appliquez juste après la douche, sur peau encore légèrement humide.", "Le format pompe de 400 ml est souvent le meilleur rapport prix/quantité."],
+    },
+    ar: {
+      name: "حليب وبلسم ترطيب البدن",
+      intro: "حليب وبلسم البدن للبشرة الناشفة (Lipikar، Atoderm، Xémose، Exomega…) من المشتريات العادية في البارا. قارن السوم قبل ما تعاود تشري.",
+      tips: ["البشرة الناشفة برشا: البلسم يغذّي أكثر من الحليب.", "حطّو بعد الدوش طول، والبشرة مازالت شوية مبلولة.", "حجم 400 مل بالبومبة غالباً أحسن سوم حسب الكمية."],
+    },
+  },
+  {
+    slug: "huile-seche",
+    cat: "corps",
+    match: /\b(huile seche|huile prodigieuse|dry oil|huile multi|huile sublime)\b/,
+    fr: {
+      name: "huile sèche corps et cheveux",
+      intro: "L'huile sèche nourrit la peau et les cheveux sans effet gras. L'Huile Prodigieuse de Nuxe en est la référence, mais d'autres marques proposent des équivalents. Voici les prix comparés en Tunisie.",
+      tips: ["Le format 100 ml est le plus courant ; le 50 ml est pratique pour le sac.", "Les versions pailletées ou parfumées sont souvent plus chères.", "Comparez à format égal : certaines paras vendent des coffrets avec un mini format offert."],
+    },
+    ar: {
+      name: "زيت جاف للبدن والشعر",
+      intro: "الزيت الجاف يغذّي البشرة والشعر بلا ما يخلّي دهون. Huile Prodigieuse متاع Nuxe هي المرجع، أما ماركات أخرى عندها بدائل. هاذي الأسعار المقارنة في تونس.",
+      tips: ["حجم 100 مل هو الأكثر؛ 50 مل ساهل للساك.", "النسخ اللي فيها بريق ولا عطر غالباً أغلى.", "قارن بنفس الحجم: بعض البارات تبيع كوفري مع حجم صغير هدية."],
+    },
+  },
+  {
+    slug: "masque-cheveux",
+    cat: "cheveux",
+    match: /\b(masque|mask|apres shampoing|apres shampooing|conditioner|apres shampo)\b/,
+    fr: {
+      name: "masque et après-shampoing",
+      intro: "Masques et après-shampoings réparent et démêlent les cheveux secs, colorés ou abîmés. Les marques de parapharmacie (Phyto, Klorane, René Furterer, Kérastase…) affichent des prix très différents selon la para.",
+      tips: ["Choisissez selon votre type de cheveux : secs, colorés, bouclés ou fins.", "Un masque s'utilise une à deux fois par semaine, l'après-shampoing à chaque lavage.", "Les pots de 200 ml et plus sont plus économiques."],
+    },
+    ar: {
+      name: "ماسك وبلسم الشعر",
+      intro: "الماسك والبلسم يرمّمو ويفكّو الشعر الناشف، المصبوغ ولا المتضرر. ماركات البارا (Phyto، Klorane، René Furterer، Kérastase…) أسعارها تتبدّل برشا حسب البارا.",
+      tips: ["اختار حسب نوع شعرك: ناشف، مصبوغ، كيرلي ولا رقيق.", "الماسك مرة ولا مرتين في الجمعة، والبلسم كل غسلة.", "العلب من 200 مل وأكثر أوفر."],
+    },
+  },
+  {
+    slug: "collagene",
+    cat: "complements",
+    match: /\b(collagene|collagen)\b/,
+    fr: {
+      name: "collagène (complément alimentaire)",
+      intro: "Le collagène en poudre, en gélules ou en ampoules est l'un des compléments les plus vendus en parapharmacie pour la peau et les articulations. Les prix varient énormément selon la marque, le dosage et la para.",
+      tips: ["Comparez le prix par jour de cure, pas seulement le prix de la boîte.", "Vérifiez le dosage quotidien et le type de collagène indiqué.", "Un complément ne remplace pas une alimentation variée ; demandez conseil en cas de traitement."],
+    },
+    ar: {
+      name: "الكولاجين (مكمل غذائي)",
+      intro: "الكولاجين بودرة، حبوب ولا أمبولات من أكثر المكملات مبيعاً في البارا للبشرة والمفاصل. الأسعار تتبدّل برشا حسب الماركة، الجرعة والبارا.",
+      tips: ["قارن السوم حسب نهار الكورة، موش كان سوم العلبة.", "ثبّت في الجرعة اليومية ونوع الكولاجين.", "المكمل ما يعوّضش الماكلة المتنوعة؛ اسأل كان عندك دواء."],
+    },
+  },
+  {
+    slug: "omega-3",
+    cat: "complements",
+    match: /\b(omega 3|omega3|huile de poisson|fish oil)\b/,
+    fr: {
+      name: "oméga 3",
+      intro: "Les oméga 3 (huile de poisson, EPA et DHA) font partie des compléments alimentaires les plus courants. Boîtes de 30, 60 ou 90 capsules : comparez le prix à la capsule pour trouver la meilleure offre en Tunisie.",
+      tips: ["Comparez la teneur en EPA et DHA par capsule, pas seulement le nombre de capsules.", "Les grandes boîtes reviennent souvent moins cher par jour.", "En cas de traitement anticoagulant, demandez l'avis de votre médecin."],
+    },
+    ar: {
+      name: "أوميغا 3",
+      intro: "أوميغا 3 (زيت الحوت، EPA و DHA) من أكثر المكملات الغذائية. علب 30، 60 ولا 90 كبسولة: قارن السوم حسب الكبسولة باش تلقى أحسن عرض في تونس.",
+      tips: ["قارن كمية EPA و DHA في الكبسولة، موش كان عدد الكبسولات.", "العلب الكبار غالباً أرخص حسب النهار.", "كان تاخو دواء يميّع الدم، اسأل طبيبك."],
+    },
+  },
+  {
+    slug: "zinc",
+    cat: "complements",
+    match: /\b(zinc)\b/,
+    fr: {
+      name: "zinc (complément alimentaire)",
+      intro: "Le zinc est un complément très demandé pour la peau, les cheveux et l'immunité. Il existe seul ou associé à d'autres vitamines, en gélules ou en comprimés. Voici les prix comparés dans les parapharmacies tunisiennes.",
+      tips: ["Vérifiez la quantité de zinc par comprimé et la durée de la cure.", "Ne cumulez pas plusieurs compléments contenant du zinc sans avis.", "Demandez conseil à votre pharmacien en cas de traitement."],
+    },
+    ar: {
+      name: "الزنك (مكمل غذائي)",
+      intro: "الزنك مكمل مطلوب برشا للبشرة، الشعر والمناعة. موجود وحدو ولا مع فيتامينات أخرى، حبوب ولا أقراص. هاذي الأسعار المقارنة في البارات التونسية.",
+      tips: ["ثبّت في كمية الزنك في الحبة ومدة الكورة.", "ما تجمعش برشا مكملات فيها زنك بلا نصيحة.", "اسأل الصيدلي كان عندك دواء."],
+    },
+  },
+  {
+    slug: "fer",
+    cat: "complements",
+    match: /\b(fer|iron|ferrous|ferreux|bisglycinate de fer)\b/,
+    fr: {
+      name: "fer (complément alimentaire)",
+      intro: "Les compléments de fer sont souvent recherchés en cas de fatigue, pendant la grossesse ou chez les femmes. Gélules, comprimés ou ampoules : comparez les prix avant d'acheter.",
+      tips: ["Un manque de fer se confirme par une prise de sang : demandez l'avis de votre médecin.", "Comparez le prix par jour de cure.", "Le fer se prend de préférence à distance du thé et du café."],
+    },
+    ar: {
+      name: "الحديد (مكمل غذائي)",
+      intro: "مكملات الحديد مطلوبة كيف يكون فما تعب، وقت الحمل ولا عند النساء. حبوب، أقراص ولا أمبولات: قارن الأسعار قبل ما تشري.",
+      tips: ["نقص الحديد يتأكد بتحليل دم: اسأل طبيبك.", "قارن السوم حسب نهار الكورة.", "الحديد خير يتاخذ بعيد على التاي والقهوة."],
+    },
+  },
 ];
 
 export const getGuide = (slug: string) => GUIDES.find((g) => g.slug === slug);

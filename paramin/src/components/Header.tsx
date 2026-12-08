@@ -11,6 +11,7 @@ import CategoryIcon from "./CategoryIcon";
 import LangSwitch from "./LangSwitch";
 import FavLink from "./FavLink";
 import { searchLabels } from "./labels";
+import { ScanBarcode } from "lucide-react";
 
 export default function Header({ lang }: { lang: Lang }) {
   const { t } = getT(lang);
@@ -38,6 +39,9 @@ export default function Header({ lang }: { lang: Lang }) {
           </Link>
           <Link href={lp(lang, "/ajouter-ma-para")} className="hidden text-ink-soft hover:text-ink sm:inline">
             {t.addPara}
+          </Link>
+          <Link href={lp(lang, "/scanner")} aria-label={t.scanNav} title={t.scanNav} className="grid h-9 w-9 place-items-center rounded-full text-ink-soft hover:bg-mist hover:text-brand">
+            <ScanBarcode className="h-5 w-5" aria-hidden />
           </Link>
           <FavLink href={lp(lang, "/favoris")} label={t.favNav} />
           <Suspense fallback={null}>

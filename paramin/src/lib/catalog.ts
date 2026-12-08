@@ -9,6 +9,7 @@ export type Product = {
   brand: string | null;
   brandSlug: string | null;
   ean: string | null;
+  eans?: string[];
   size: string | null;
   category: string;
   images: string[];
@@ -73,7 +74,7 @@ function load(): Indexed {
   }
   const idx: Indexed = {
     ...c,
-    hay: c.products.map((p) => ` ${norm(`${p.title} ${p.brand ?? ""} ${p.ean ?? ""}`)} `),
+    hay: c.products.map((p) => ` ${norm(`${p.title} ${p.brand ?? ""} ${p.ean ?? ""} ${(p.eans ?? []).join(" ")}`)} `),
     base,
     bySlug: new Map(c.products.map((p) => [p.slug, p])),
     byId,
@@ -460,3 +461,14 @@ export function usualSaving(p: Product) {
 }
 
 export const fmtSize = (s: string | null) => (s ? s.replace(/^(\d+(?:[.,]\d+)?)(ml|g|l|cl|mg)$/, "$1 $2").replace(/^(\d+)u$/, "$1 u.") : null);
+
+export function findByEan(code: string) {
+  const want = code.replace(/\D/g, "").replace(/^0+/, "");
+  if (want.length < 8) return null;
+  let best: Product | null = null;
+  for (const p of load().products) {
+    const codes = [p.ean, ...(p.eans ?? [])];
+    if (codes.some((e) => e && e.replace(/^0+/, "") === want) && (!best || p.inStockCount > best.inStockCount)) best = p;
+  }
+  return best;
+}

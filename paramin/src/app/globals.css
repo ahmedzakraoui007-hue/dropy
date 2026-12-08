@@ -94,3 +94,10 @@ body {
     animation: none;
   }
 }
+
+@keyframes scan-sweep {
+  0%, 100% { transform: translateY(-40px); opacity: 0.6; }
+  50% { transform: translateY(40px); opacity: 1; }
+}
+.scan-line { animation: scan-sweep 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .scan-line { animation: none; } }
