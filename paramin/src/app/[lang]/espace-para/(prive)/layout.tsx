@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ExternalLink, LogOut } from "lucide-react";
+import { ExternalLink, LogOut, Search } from "lucide-react";
 import { getPT } from "@/lib/i18n-partner";
 import { alerts, getPartner, getSubscription, subscriptionState } from "@/lib/partner";
 import { supabaseConfigured } from "@/lib/supabase";
@@ -10,7 +10,7 @@ import { lp, type Lang } from "@/lib/site";
 import { fmtDate } from "@/lib/i18n";
 import { getCatalog } from "@/lib/catalog";
 import Logo from "@/components/Logo";
-import PartnerNav, { PartnerTitle, ShopSwitch } from "@/components/PartnerNav";
+import PartnerNav, { MobileMenu, PartnerTitle, ShopSwitch } from "@/components/PartnerNav";
 import { logout } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -63,6 +63,12 @@ export default async function PartnerLayout({ children, params }: { children: Re
             <ShopSwitch shops={partner.shops} />
           </Suspense>
         </div>
+        <div className="px-4 pb-3">
+          <form action={lp(lang, "/espace-para/produits")} className="relative">
+            <Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
+            <input name="q" placeholder={pt.myProductsSearch} className="w-full rounded-lg border border-line py-1.5 pe-2 ps-8 text-sm outline-none focus:border-brand" />
+          </form>
+        </div>
         <div className="flex-1 overflow-y-auto px-2">
           <Suspense fallback={null}>
             <PartnerNav base={base} tabs={tabs} shops={partner.shops} badges={badges} vertical groups={pt.navGroups} />
@@ -92,9 +98,14 @@ export default async function PartnerLayout({ children, params }: { children: Re
           </Link>
           {out}
         </div>
-        <div className="px-2">
+        <div className="px-4 pb-3">
           <Suspense fallback={null}>
-            <PartnerNav base={base} tabs={tabs} shops={partner.shops} badges={badges} />
+            <MobileMenu base={base} tabs={tabs} shops={partner.shops} badges={badges} groups={pt.navGroups} label={pt.menu} >
+              <form action={lp(lang, "/espace-para/produits")} className="relative">
+              <Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
+              <input name="q" placeholder={pt.myProductsSearch} className="w-full rounded-lg border border-line py-1.5 pe-2 ps-8 text-sm outline-none focus:border-brand" />
+            </form>
+            </MobileMenu>
           </Suspense>
         </div>
       </header>

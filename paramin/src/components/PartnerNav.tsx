@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { BarChart3, Bell, CreditCard, Eye, LayoutDashboard, Lightbulb, Percent, PiggyBank, ScanBarcode, Settings, ShoppingBag, Tags, TrendingUp, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import { BarChart3, Bell, ChevronDown, Menu, CreditCard, Eye, LayoutDashboard, Lightbulb, List, Percent, PiggyBank, ScanBarcode, Settings, ShoppingBag, Tags, TrendingUp, Users } from "lucide-react";
 
-const ICONS: Record<string, typeof Bell> = { overview: LayoutDashboard, alertes: Bell, performance: Eye, tendances: TrendingUp, prix: Tags, concurrents: Users, analyse: BarChart3, opportunites: Lightbulb, commandes: ShoppingBag, marge: PiggyBank, promos: Percent, scanner: ScanBarcode, abonnement: CreditCard, reglages: Settings };
+const ICONS: Record<string, typeof Bell> = { overview: LayoutDashboard, alertes: Bell, performance: Eye, tendances: TrendingUp, prix: Tags, concurrents: Users, analyse: BarChart3, opportunites: Lightbulb, commandes: ShoppingBag, marge: PiggyBank, produits: List, promos: Percent, scanner: ScanBarcode, abonnement: CreditCard, reglages: Settings };
 
 export default function PartnerNav({ base, tabs, shops, badges, vertical, groups }: { base: string; tabs: { key: string; label: string }[]; shops: { id: string; name: string }[]; badges: Record<string, number>; vertical?: boolean; groups?: [string, string[]][] }) {
   const path = usePathname() || base;
@@ -72,6 +73,33 @@ export function ShopSwitch({ shops }: { shops: { id: string; name: string }[] })
           {s.name}
         </Link>
       ))}
+    </div>
+  );
+}
+
+export function MobileMenu({ base, tabs, shops, badges, groups, label, children }: { base: string; tabs: { key: string; label: string }[]; shops: { id: string; name: string }[]; badges: Record<string, number>; groups: [string, string[]][]; label: string; children?: React.ReactNode }) {
+  const path = usePathname() || base;
+  const sp = useSearchParams();
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [path, sp]);
+  const key = path === base ? "overview" : path.slice(base.length + 1).split("/")[0];
+  const current = tabs.find((t) => t.key === key);
+  const Icon = ICONS[current?.key ?? "overview"] || LayoutDashboard;
+  const alerts = Object.values(badges).reduce((a, n) => a + n, 0);
+  return (
+    <div>
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-sm font-medium">
+        {current ? <Icon className="h-4 w-4 text-brand" /> : <Menu className="h-4 w-4 text-brand" />}
+        <span className="flex-1 text-start">{current?.label ?? label}</span>
+        {alerts && !open ? <span className="rounded-full bg-deal px-1.5 text-[11px] font-semibold leading-5 text-white num">{alerts}</span> : null}
+        <ChevronDown className={`h-4 w-4 text-ink-soft transition ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open ? (
+        <div className="mt-2 max-h-[70vh] overflow-y-auto rounded-xl border border-line bg-paper p-2 shadow-lg">
+          {children ? <div className="mb-3 px-1 pt-1">{children}</div> : null}
+          <PartnerNav base={base} tabs={tabs} shops={shops} badges={badges} vertical groups={groups} />
+        </div>
+      ) : null}
     </div>
   );
 }

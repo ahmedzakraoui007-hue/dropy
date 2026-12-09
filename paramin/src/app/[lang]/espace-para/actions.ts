@@ -100,3 +100,20 @@ export async function toggleFollow(form: FormData) {
   if (error) console.error("paramin follow", error.message);
   redirect(back.startsWith("/") ? back : lp(lang, "/espace-para/concurrents"));
 }
+
+export async function toggleExclude(form: FormData) {
+  const lang = langOf(form.get("lang"));
+  const shop = String(form.get("shop") || "");
+  const id = String(form.get("product") || "").slice(0, 40);
+  const back = String(form.get("back") || "");
+  const partner = await getPartner();
+  if (!partner || !partner.shops.some((s) => s.id === shop)) redirect(lp(lang, "/espace-para/connexion"));
+  const current = await getSettings(partner.supabase, shop);
+  const set = new Set(current.excluded_products);
+  if (set.has(id)) set.delete(id);
+  else if (id && set.size < 1000) set.add(id);
+  const error = await writeSettings(partner.supabase, shop, { excluded_products: [...set] });
+  if (error) console.error("paramin exclude", error.message);
+  revalidatePath("/", "layout");
+  redirect(back.startsWith("/") ? back : lp(lang, "/espace-para"));
+}
