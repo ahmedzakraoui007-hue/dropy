@@ -5,7 +5,7 @@ const key = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const resend = process.env.RESEND_API_KEY || "";
 const from = process.env.PARAMIN_ALERT_FROM || process.env.SMTP_USER || "";
 const smtp = process.env.SMTP_HOST ? { host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 465), secure: Number(process.env.SMTP_PORT || 465) === 465, auth: { user: process.env.SMTP_USER || "", pass: process.env.SMTP_PASS || "" } } : null;
-const site = (process.env.NEXT_PUBLIC_SITE_URL || "https://paramin.dropy.store").replace(/\/$/, "");
+const site = (process.env.NEXT_PUBLIC_SITE_URL || "https://paramini.tn").replace(/\/$/, "");
 const dry = process.argv.includes("--dry");
 
 const fmt = (n) => Number(n).toFixed(3).replace(".", ",");
