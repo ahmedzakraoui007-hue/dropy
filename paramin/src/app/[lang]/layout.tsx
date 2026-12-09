@@ -8,6 +8,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import JsonLd from "@/components/JsonLd";
 import SiteChrome from "@/components/SiteChrome";
+import SiteAnalytics from "@/components/SiteAnalytics";
 
 export const dynamicParams = false;
 export const generateStaticParams = () => LANGS.map((lang) => ({ lang }));
@@ -68,6 +69,7 @@ export default async function LangLayout({ children, params }: { children: React
             ],
           }}
         />
+        <SiteAnalytics />
       </body>
     </html>
   );
