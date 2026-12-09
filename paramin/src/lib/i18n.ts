@@ -320,7 +320,7 @@ const fr = {
   add2d: "Sur chaque fiche produit où vous êtes présent, avec un lien direct vers votre page produit.",
   add3: "Vous mesurez les ventes",
   add3d: "Chaque clic porte un identifiant pour savoir quelles commandes viennent de Paramini, sans aucune donnée personnelle du client.",
-  addBtn: "Nous écrire : contact@dropy.store",
+  addBtn: "Nous écrire : contact@paramini.tn",
   addMsg: "Bonjour, je suis une parapharmacie et je souhaite être référencée sur Paramini.",
   alreadyListed: "Votre para est déjà dans la liste ? Écrivez-nous pour corriger vos informations, exclure des produits ou retirer votre site.",
 };
@@ -647,7 +647,7 @@ const ar: Dict = {
   add2d: "في كل صفحة منتج موجود عندك، مع رابط مباشر لصفحة المنتج في موقعك.",
   add3: "تقيس المبيعات",
   add3d: "كل نقرة فيها معرّف باش تعرف أي طلبيات جات من Paramin، بدون أي معطيات شخصية على الحريف.",
-  addBtn: "اكتبلنا: contact@dropy.store",
+  addBtn: "اكتبلنا: contact@paramini.tn",
   addMsg: "Bonjour, je suis une parapharmacie et je souhaite être référencée sur Paramini.",
   alreadyListed: "البارا متاعك موجودة في القائمة؟ اكتبلنا باش نصلحو المعلومات، ننحيو منتجات ولا ننحيو موقعك.",
 };
