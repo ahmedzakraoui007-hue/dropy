@@ -27,7 +27,7 @@ export default function Header({ lang }: { lang: Lang }) {
             <SearchBox lang={lang} labels={searchLabels(t)} />
           </div>
         </HideOnHome>
-        <nav className="ms-auto flex items-center gap-4 text-sm">
+        <nav className="ms-auto flex items-center gap-1 sm:gap-4 text-sm">
           <Link href={lp(lang, "/baisses-de-prix")} className="hidden font-medium text-deal hover:underline md:inline">
             {t.dropsNav}
           </Link>
@@ -40,10 +40,10 @@ export default function Header({ lang }: { lang: Lang }) {
           <Link href={lp(lang, "/ajouter-ma-para")} className="hidden text-ink-soft hover:text-ink sm:inline">
             {t.addPara}
           </Link>
-          <Link href={lp(lang, "/scanner")} aria-label={t.scanNav} title={t.scanNav} className="grid h-9 w-9 place-items-center rounded-full text-ink-soft hover:bg-mist hover:text-brand">
+          <Link href={lp(lang, "/scanner")} aria-label={t.scanNav} title={t.scanNav} className="grid h-11 w-11 place-items-center rounded-full text-ink-soft hover:bg-mist hover:text-brand">
             <ScanBarcode className="h-5 w-5" aria-hidden />
           </Link>
-          <FavLink href={lp(lang, "/favoris")} label={t.favNav} />
+          <FavLink href={lp(lang, "/favoris")} label={t.addHint} />
           <Suspense fallback={null}>
             <LangSwitch lang={lang} label={t.lang} code={t.langCode} />
           </Suspense>

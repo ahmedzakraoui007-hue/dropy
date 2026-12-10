@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { Heart } from "lucide-react";
+import { ShoppingBasket } from "lucide-react";
 import { basketQuotes, splitBasket, splitLimit } from "@/lib/shipping";
 import { getShopSettings } from "@/lib/shop-settings";
 import { getShop, displayPrice, fmt, getProductById, type Product } from "@/lib/catalog";
@@ -31,25 +31,37 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
   const quotes = basketQuotes(products, settings);
   const singleTotal = quotes[0]?.total ?? null;
   const split = splitBasket(products, settings, singleTotal);
-  const priced = items.filter((x) => x.p.minPrice != null);
-  const total = priced.reduce((a, x) => a + (x.p.minPrice ?? 0), 0);
+  const winner = !split && singleTotal != null ? quotes[0] : null;
+  const remaining = winner ? quotes.slice(1) : quotes;
+
+  const alternatives = remaining.map(q => (
+    <details key={q.shop} className="mt-3 rounded-xl bg-mist p-3">
+      <summary className="cursor-pointer">
+        <strong>{getShop(q.shop)?.name ?? q.shop}</strong>
+        <span className="ms-2 font-semibold text-brand-deep">{q.total == null ? t.unknownFee : t.shipTotal(fmt(q.total))}</span>
+        <span className="mt-1 block text-sm">{t.subtotal} · {fmt(q.subtotal)} DT · {t.shippingCost} {q.ship == null ? "?" : fmt(q.ship) + " DT"}</span>
+      </summary>
+      {q.lines.map(line => <a key={line.id} className="block py-3 underline" href={"/go/" + line.id + "/" + q.shop} target="_blank" rel="nofollow sponsored noopener">{line.title} · {fmt(line.price)} DT</a>)}
+    </details>
+  ));
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-5">
       <RefreshOnFav />
       <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: t.favTitle, path: "/favoris" }]} />
       <div className="mt-2 flex items-center gap-3">
-        <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#fff0f6] text-[#c2255c]">
-          <Heart className="h-5 w-5 fill-[#e64980]" aria-hidden />
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand-tint text-brand">
+          <ShoppingBasket className="h-5 w-5 stroke-[2.5]" aria-hidden />
         </span>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{t.favTitle}</h1>
+          <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{t.shortBasket}</h1>
           <p className="text-sm text-ink-soft">{t.favSub}</p>
         </div>
       </div>
 
-      <section className="mt-6 rounded-2xl border border-line p-4">
-        <h2 className="text-xl font-semibold">{t.basket}</h2>
+      <Link href={lp(lang, "/recherche")} className="mt-4 inline-flex rounded-xl bg-brand px-5 py-3 font-semibold text-paper hover:bg-brand-deep">{t.moreProducts}</Link>
+      {favs.length > 0 && <section className="mt-6 rounded-2xl border border-line p-4">
+        <h2 className="text-xl font-semibold">{t.compare}</h2>
         <p className="mt-1 text-sm text-ink-soft">{t.basketNote}</p>
         {favs.filter(f => !getProductById(f.id)).map(f => (
           <div key={f.id} className="mt-3 flex flex-wrap items-center gap-2">
@@ -72,20 +84,32 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
             ))}
           </article>
         )}
-        {quotes.map(q => (
-          <details key={q.shop} className="mt-3 rounded-xl bg-mist p-3">
-            <summary className="cursor-pointer">
-              <strong>{getShop(q.shop)?.name ?? q.shop}</strong>
-              <span className="ms-2 font-semibold text-brand-deep">{q.total == null ? t.unknownFee : t.deliveredSort + " · " + fmt(q.total) + " DT"}</span>
-              <span className="mt-1 block text-sm">{t.subtotal} · {fmt(q.subtotal)} DT · {t.shippingCost} {q.ship == null ? "?" : fmt(q.ship) + " DT"}</span>
-            </summary>
-            {q.lines.map(line => <a key={line.id} className="block py-3 underline" href={"/go/" + line.id + "/" + q.shop} target="_blank" rel="nofollow sponsored noopener">{line.title} · {fmt(line.price)} DT</a>)}
+        {winner && (
+          <article className="mt-4 rounded-2xl bg-brand-tint p-4 sm:p-6">
+            <h3 className="font-medium text-brand-deep">{t.knownBest} · {getShop(winner.shop)?.name ?? winner.shop}</h3>
+            <p className="mt-1 text-3xl font-bold text-brand-deep"><bdi>{fmt(winner.total)} DT</bdi></p>
+            <p className="mt-1 text-sm">{t.subtotal} · {fmt(winner.subtotal)} DT · {t.shippingCost} · {fmt(winner.ship)} DT</p>
+            <ul className="mt-4 divide-y divide-line rounded-xl bg-paper px-4">
+              {winner.lines.map(line => (
+                <li key={line.id}>
+                  <a href={"/go/" + line.id + "/" + winner.shop} target="_blank" rel="nofollow sponsored noopener" className="flex items-center justify-between gap-3 py-4 hover:text-brand">
+                    <span dir="auto" className="underline underline-offset-4">{line.title}</span>
+                    <bdi className="shrink-0 font-semibold">{fmt(line.price)} DT</bdi>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </article>
+        )}
+        {remaining.length > 0 && (winner || split) ? (
+          <details className="mt-4">
+            <summary className="cursor-pointer py-3 font-semibold text-brand">{t.otherStores} ({remaining.length})</summary>
+            {alternatives}
           </details>
-        ))}
-      </section>
+        ) : alternatives}
+      </section>}
       {items.length ? (
         <>
-          {priced.length >= 2 ? <p className="mt-5 rounded-2xl bg-brand-tint px-4 py-3 font-medium text-brand-deep num">{t.favTotal(priced.length, fmt(total))}</p> : null}
           <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {items.map(({ f, p }) => {
               const now = displayPrice(p);
@@ -101,7 +125,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
         </>
       ) : (
         <div className="mt-8 rounded-3xl border border-dashed border-line p-8 text-center">
-          <Heart className="mx-auto h-10 w-10 text-[#e64980]" aria-hidden />
+          <ShoppingBasket className="mx-auto h-10 w-10 text-brand" aria-hidden />
           <p className="mx-auto mt-3 max-w-md text-ink-soft">{t.favEmpty}</p>
           <Link href={lp(lang, "/")} className="mt-5 inline-flex rounded-xl bg-brand px-5 py-3 font-semibold text-white hover:bg-brand-deep">
             {t.favEmptyCta}

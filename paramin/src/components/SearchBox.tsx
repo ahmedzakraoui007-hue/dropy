@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Clock, Search, Tag, LayoutGrid, X } from "lucide-react";
 
@@ -10,7 +10,7 @@ type Suggest = {
   categories: { id: string; name: string }[];
 };
 
-export type SearchLabels = { clear: string; placeholder: string; button: string; products: string; all: string; recent: string; shopsOne: string; shopsMany: string };
+export type SearchLabels = { unavailable: string; clear: string; placeholder: string; button: string; products: string; all: string; recent: string; shopsOne: string; shopsMany: string };
 
 const RECENT_KEY = "paramin:recent";
 
@@ -41,6 +41,7 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
   const [recent, setRecent] = useState<string[]>([]);
   const boxRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listId = useId();
   const big = size === "lg";
 
   useEffect(() => {
@@ -95,7 +96,7 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (active >= 0 && items[active]) return go(items[active].href);
+    if (open && active >= 0 && items[active]) return go(items[active].href);
     const term = q.trim();
     go(term ? `${prefix}/recherche?q=${encodeURIComponent(term)}` : `${prefix}/recherche`);
   };
@@ -115,13 +116,22 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
   };
 
   const idxOf = (key: string) => items.findIndex((i) => i.key === key);
+  const option = (key: string) => ({
+    id: listId + "-" + idxOf(key),
+    role: "option",
+    "aria-selected": idxOf(key) === active,
+    tabIndex: -1,
+  });
+  useEffect(() => {
+    if (open && active >= 0) document.getElementById(listId + "-" + active)?.scrollIntoView({ block: "nearest" });
+  }, [open, active, listId]);
   const rowCls = (key: string) => `flex w-full items-center gap-3 px-4 py-2 text-start transition ${idxOf(key) === active ? "bg-mist" : "hover:bg-mist"}`;
   const showPanel = open && items.length > 0;
 
   return (
-    <div ref={boxRef} className="relative w-full">
-      <form onSubmit={submit} role="search" className={`flex w-full items-stretch overflow-hidden rounded-md border-2 border-brand bg-paper ${big ? "h-14" : "h-11"}`}>
-        <Search className={`ms-3 shrink-0 self-center text-ink-soft ${big ? "h-5 w-5" : "h-4 w-4"}`} aria-hidden />
+    <div ref={boxRef} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }} className="relative w-full">
+      <form onSubmit={submit} role="search" className={`flex w-full items-stretch overflow-hidden rounded-2xl border border-brand/50 bg-paper shadow-sm focus-within:ring-2 focus-within:ring-brand ${big ? "h-14" : "h-11"}`}>
+        <Search className={`ms-3 hidden shrink-0 self-center sm:block text-ink-soft ${big ? "h-5 w-5" : "h-4 w-4"}`} aria-hidden />
         <input
           ref={inputRef}
           name="q"
@@ -130,6 +140,8 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
           autoComplete="off"
           enterKeyHint="search"
           onChange={(e) => {
+            setActive(-1);
+            setData(null);
             setQ(e.target.value);
             setOpen(true);
           }}
@@ -141,25 +153,30 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
           placeholder={labels.placeholder}
           aria-label={labels.placeholder}
           aria-expanded={showPanel}
+          aria-controls={showPanel ? listId : undefined}
+          aria-activedescendant={showPanel && items[active] ? listId + "-" + active : undefined}
           aria-autocomplete="list"
           role="combobox"
           className={`min-w-0 flex-1 bg-transparent px-2 outline-none placeholder:text-ink-soft/70 ${big ? "text-base sm:text-lg" : "text-[15px]"}`}
         />
         {q ? (
-          <button type="button" onClick={() => { setQ(""); inputRef.current?.focus(); }} aria-label={labels.clear} className="self-center rounded-full p-1 text-ink-soft hover:bg-mist">
+          <button type="button" onClick={() => { setActive(-1); setQ(""); inputRef.current?.focus(); }} aria-label={labels.clear} className="grid size-11 shrink-0 place-items-center self-center rounded-full text-ink-soft hover:bg-mist">
             <X className="h-4 w-4" />
           </button>
         ) : null}
-        <button className={`shrink-0 bg-brand font-medium text-paper transition hover:bg-brand-deep ${big ? "px-6 text-base" : "px-4 text-sm"}`}>{labels.button}</button>
+        <button aria-label={labels.button} className="grid min-w-12 shrink-0 place-items-center bg-brand px-3 font-semibold text-paper transition hover:bg-brand-deep sm:px-5">
+          <Search className="size-5 sm:hidden" aria-hidden />
+          <span className="hidden sm:inline">{labels.button}</span>
+        </button>
       </form>
 
       {showPanel ? (
-        <div role="listbox" className="absolute inset-x-0 top-full z-50 mt-1 max-h-[70vh] overflow-auto rounded-md border border-line bg-paper py-2 shadow-lg">
+        <div id={listId} role="listbox" aria-label={labels.placeholder} className="absolute inset-x-0 top-full z-50 mt-1 max-h-[min(55dvh,26rem)] overflow-auto overscroll-contain rounded-2xl border border-line bg-paper py-2 shadow-lg">
           {q.trim().length < 2 ? (
             <>
               <p className="px-4 pb-1 pt-1 text-xs text-ink-soft">{labels.recent}</p>
               {recent.map((r) => (
-                <button key={r} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { setQ(r); go(`${prefix}/recherche?q=${encodeURIComponent(r)}`); }} className={rowCls(`r:${r}`)}>
+                <button {...option("r:" + r)} key={r} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { setQ(r); go(`${prefix}/recherche?q=${encodeURIComponent(r)}`); }} className={rowCls(`r:${r}`)}>
                   <Clock className="h-4 w-4 text-ink-soft" />
                   <span className="text-sm">{r}</span>
                 </button>
@@ -170,13 +187,13 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
               {data.categories.length || data.brands.length ? (
                 <div className="flex flex-wrap gap-2 px-4 pb-2 pt-1">
                   {data.categories.map((c) => (
-                    <button key={c.id} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(`${prefix}/categorie/${c.id}`)} className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-sm ${idxOf(`c:${c.id}`) === active ? "border-brand bg-brand-tint" : "border-line hover:border-brand"}`}>
+                    <button {...option("c:" + c.id)} key={c.id} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(`${prefix}/categorie/${c.id}`)} className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-sm ${idxOf(`c:${c.id}`) === active ? "border-brand bg-brand-tint" : "border-line hover:border-brand"}`}>
                       <LayoutGrid className="h-3.5 w-3.5 text-brand" />
                       {c.name}
                     </button>
                   ))}
                   {data.brands.map((b) => (
-                    <button key={b.slug} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(`${prefix}/marque/${b.slug}`)} className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-sm ${idxOf(`b:${b.slug}`) === active ? "border-brand bg-brand-tint" : "border-line hover:border-brand"}`} dir="ltr">
+                    <button {...option("b:" + b.slug)} key={b.slug} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(`${prefix}/marque/${b.slug}`)} className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-sm ${idxOf(`b:${b.slug}`) === active ? "border-brand bg-brand-tint" : "border-line hover:border-brand"}`} dir="ltr">
                       <Tag className="h-3.5 w-3.5 text-brand" />
                       {b.name} <span className="text-ink-soft">{b.count}</span>
                     </button>
@@ -185,19 +202,19 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
               ) : null}
               {data.products.length ? <p className="px-4 pb-1 pt-1 text-xs text-ink-soft">{labels.products}</p> : null}
               {data.products.map((p) => (
-                <button key={p.slug} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(`${prefix}/produit/${p.slug}`)} className={rowCls(`p:${p.slug}`)}>
+                <button {...option("p:" + p.slug)} key={p.slug} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(`${prefix}/produit/${p.slug}`)} className={rowCls(`p:${p.slug}`)}>
                   <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded border border-line bg-paper">{p.image ? <img src={p.image} alt="" referrerPolicy="no-referrer" className="h-full w-full object-contain p-1 mix-blend-multiply" /> : null}</span>
                   <span className="min-w-0 flex-1">
                     {p.brand ? <span className="block text-[11px] uppercase text-ink-soft">{p.brand}</span> : null}
                     <span className="block truncate text-sm" dir="auto">{p.title}</span>
                   </span>
                   <span className="shrink-0 text-end">
-                    <span className="block text-sm font-semibold num">{price(p.price)}</span>
+                    <span className="block text-sm font-semibold num">{p.inStock ? price(p.price) : labels.unavailable}</span>
                     <span className="block text-[11px] text-ink-soft">{(p.shops > 1 ? labels.shopsMany : labels.shopsOne).replace("{n}", String(p.shops))}</span>
                   </span>
                 </button>
               ))}
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(`${prefix}/recherche?q=${encodeURIComponent(q.trim())}`)} className={`${rowCls("all")} mt-1 border-t border-line pt-3 font-medium text-brand`}>
+              <button {...option("all")} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(`${prefix}/recherche?q=${encodeURIComponent(q.trim())}`)} className={`${rowCls("all")} mt-1 border-t border-line pt-3 font-medium text-brand`}>
                 <Search className="h-4 w-4" />
                 <span className="text-sm">{labels.all.replace("{q}", q.trim())}</span>
               </button>

@@ -15,7 +15,6 @@ import { ScanBarcode, ShoppingBasket } from "lucide-react";
 import SearchBox from "@/components/SearchBox";
 import CategoryIcon from "@/components/CategoryIcon";
 import { searchLabels } from "@/components/labels";
-import { Check } from "lucide-react";
 import { homeSeo } from "@/content/seo";
 import ProductCard from "@/components/ProductCard";
 import ProductImage from "@/components/ProductImage";
@@ -157,41 +156,32 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
   return (
     <>
     <div className="mx-auto max-w-7xl px-4">
-      <section className="relative mt-4 grid gap-6 rounded-3xl border border-brand/20 bg-gradient-to-br from-brand-tint via-paper to-[#e6f0fb] p-5 md:mt-6 md:p-8 lg:grid-cols-[1.3fr_1fr] lg:items-center [&>*]:min-w-0">
-        <span aria-hidden className="pointer-events-none absolute end-0 top-0 h-48 w-48 rounded-full bg-[#10a34a]/20 blur-3xl" />
-        <span aria-hidden className="pointer-events-none absolute bottom-0 start-1/3 h-36 w-36 rounded-full bg-deal/15 blur-3xl" />
+      <section className="relative mt-3 grid items-center gap-6 rounded-[1.75rem] border border-[#cde7d9] bg-[linear-gradient(115deg,#f0faf4,#ddf4e8)] px-4 py-6 sm:p-8 lg:grid-cols-[1.35fr_1fr] lg:gap-14 lg:px-12 lg:py-10 [&>*]:min-w-0">
         <div className="relative z-10">
-          <h1 className="max-w-xl text-balance text-3xl font-bold leading-tight tracking-tight md:text-5xl">{t.heroTitle}</h1>
-          <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-soft md:text-base">{t.heroLead(s.gap || 20, s.shops)}</p>
+          <h1 className="max-w-xl text-balance text-[2rem] font-bold leading-[1.12] tracking-tight text-[#103d30] md:text-5xl">{t.heroTitle}</h1>
+          <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-soft md:text-base">{t.heroLead(s.shops)}</p>
           <div className="mt-5 max-w-xl">
             <SearchBox lang={lang} labels={searchLabels(t, true)} size="lg" />
             <div className="mt-3 grid grid-cols-2 gap-2 text-sm font-semibold">
-              <Link className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand/30 bg-paper px-2 py-2 text-center text-brand-deep hover:bg-brand-tint" href={lp(lang, "/scanner")}><ScanBarcode aria-hidden className="size-5 shrink-0" />{t.scanTitle}</Link>
-              <Link className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand/30 bg-paper px-2 py-2 text-center text-brand-deep hover:bg-brand-tint" href={lp(lang, "/favoris")}><ShoppingBasket aria-hidden className="size-5 shrink-0" />{t.basket}</Link>
+              <Link className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand/30 bg-paper px-2 py-2 text-center text-brand-deep hover:bg-brand-tint" href={lp(lang, "/scanner")}><ScanBarcode aria-hidden className="size-5 shrink-0" />{t.shortScan}</Link>
+              <Link className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand/30 bg-paper px-2 py-2 text-center text-brand-deep hover:bg-brand-tint" href={lp(lang, "/favoris")}><ShoppingBasket aria-hidden className="size-5 shrink-0" />{t.shortBasket}</Link>
             </div>
           </div>
-          <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+          <p className="mt-4 hidden flex-wrap items-center gap-2 text-sm sm:flex">
             <span className="text-ink-soft">{t.frequent}</span>
-            {POPULAR_QUERIES.slice(0, 6).map((q) => (
+            {POPULAR_QUERIES.slice(0, 3).map((q) => (
               <Link key={q} href={`${lp(lang, "/recherche")}?q=${encodeURIComponent(q)}`} dir="ltr" className="rounded-full border border-line bg-paper px-2.5 py-0.5 hover:border-brand hover:text-brand">
                 {q}
               </Link>
             ))}
           </p>
-          <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
-            {[t.trustProducts(s.products.toLocaleString("fr-FR")), t.trustShops(s.shops), t.trustDaily, t.trustFree].map((x) => (
-              <li key={x} className="flex items-center gap-1.5">
-                <Check className="h-4 w-4 text-brand" />
-                {x}
-              </li>
-            ))}
-          </ul>
+
         </div>
         {ex && exStock.length >= 2 ? (
-          <Link href={lp(lang, `/produit/${ex.slug}`)} className="float-y group relative block rounded-2xl border border-line bg-paper p-4 shadow-[0_18px_40px_-20px_rgba(6,122,52,0.45)] transition hover:shadow-xl">
+          <Link href={lp(lang, `/produit/${ex.slug}`)} className="group relative block rounded-2xl border border-line bg-paper p-4 sm:p-6 shadow-[0_18px_40px_-20px_rgba(6,122,52,0.45)] transition hover:shadow-xl">
             <p className="text-xs font-semibold uppercase tracking-wide text-brand">{t.exampleTitle}</p>
             <div className="mt-3 flex items-center gap-4">
-              <span className="h-20 w-20 shrink-0">
+              <span className="h-16 w-16 shrink-0 sm:h-24 sm:w-24">
                 <ProductImage images={ex.images} alt={ex.title} lazy={false} className="h-full w-full object-contain" />
               </span>
               <span className="min-w-0">
@@ -201,13 +191,13 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
             </div>
             <ul className="mt-3 divide-y divide-line text-sm">
               {[exStock[0], exStock[Math.floor(exStock.length / 2)], exStock[exStock.length - 1]].filter((o, i, a) => a.indexOf(o) === i).map((o, i) => (
-                <li key={o.shop} className="flex items-center justify-between py-1.5">
+                <li key={o.shop} className="flex items-center justify-between gap-2 py-1.5 first:font-semibold max-sm:[&:nth-child(2):not(:last-child)]:hidden">
                   <span className={i === 0 ? "font-medium" : "text-ink-soft"}>{getShop(o.shop)?.name}</span>
                   <span className={`num ${i === 0 ? "font-semibold text-brand" : "text-ink-soft"}`}>{fmt(o.price)} DT</span>
                 </li>
               ))}
             </ul>
-            <p className="mt-2 rounded-md bg-deal-tint px-3 py-1.5 text-sm font-semibold text-deal num">{t.exampleSave(fmt(exStock[exStock.length - 1].price - exStock[0].price))}</p>
+            <p className="mt-2 rounded-xl bg-brand-tint px-3 py-2 text-sm font-semibold text-brand-deep num">{t.exampleSave(fmt(exStock[exStock.length - 1].price - exStock[0].price))}</p>
           </Link>
         ) : null}
       </section>

@@ -25,10 +25,10 @@ export default function ProductCard({ p, t, lang, priority = false, offer }: { p
         </h3>
         <div className="mt-auto pt-3">
           {p.minPrice == null ? <span className="block text-[13px] font-medium text-alert">{t.outOfStock}</span> : null}
-          <span className="block text-xl font-bold leading-tight num">{fmt(price)} DT</span>
+          {best && <span className="block text-xl font-bold leading-tight text-brand-deep num">{fmt(price)} DT</span>}
           {best ? <span className="block truncate text-[13px] text-ink-soft">{t.atShop(getShop(best.shop)?.name ?? best.shop)}</span> : null}
           {!offer && u.dt >= 1 && u.pct <= 0.6 ? <span className="mt-0.5 block text-[13px] text-deal">{t.saveUpTo(fmt(u.dt))}</span> : null}
-          <span className="mt-2.5 block rounded-lg border border-brand/30 bg-brand-tint px-1 py-3 text-center text-sm font-medium text-brand group-hover:bg-brand group-hover:text-white">{!offer && p.inStockCount > 1 ? t.compare : t.seeOffer}</span>
+          <span className="mt-2.5 block rounded-lg border border-brand/30 bg-brand-tint px-1 py-3 text-center text-sm font-medium text-brand group-hover:bg-brand group-hover:text-white">{!offer && p.inStockCount > 1 ? t.offerCount(p.inStockCount) : t.detailsLabel}</span>
         </div>
       </div>
     </Link>

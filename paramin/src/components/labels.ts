@@ -3,6 +3,7 @@ import type { SearchLabels } from "./SearchBox";
 
 export function searchLabels(t: Dict, long = false): SearchLabels {
   return {
+    unavailable: t.outOfStock,
     clear: t.clearSearch,
     placeholder: long ? t.searchPlaceholderLong : t.searchPlaceholder,
     button: t.search,

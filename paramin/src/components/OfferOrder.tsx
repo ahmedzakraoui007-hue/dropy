@@ -16,11 +16,11 @@ export function OfferOrder({ totals, labels, children }: {
 
   return (
     <Order.Provider value={indices}>
-      {totals.length > 1 && <div className="my-4">
-        <div className="flex flex-wrap gap-2">
+      {totals.length > 1 && totals.some(value => value != null) && <div className="my-4">
+        <div className="grid max-w-xl grid-cols-2 gap-1 rounded-2xl bg-mist p-1">
           {[false, true].map(total => (
             <button key={String(total)} type="button" aria-pressed={total === delivered}
-              className="rounded-xl border border-line px-4 py-3 text-sm font-semibold aria-pressed:bg-brand aria-pressed:text-paper"
+              className="rounded-xl px-2 py-3 text-sm font-semibold aria-pressed:bg-brand aria-pressed:text-paper"
               onClick={() => setDelivered(total)}>
               {total ? labels.total : labels.price}
             </button>
