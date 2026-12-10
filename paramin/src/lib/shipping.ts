@@ -18,14 +18,20 @@ export function delivered(price: number, s: Ship): { ship: number | null; total:
   return { ship: s.fee, total: Math.round((price + s.fee) * 1000) / 1000 };
 }
 
-export function basketQuotes(products: Product[], settings: Record<string, PublicShopSettings>) {
+type BasketProduct = Product & { quantity?: number };
+
+export function basketQuotes(products: BasketProduct[], settings: Record<string, PublicShopSettings>) {
   if (!products.length) return [];
   const shops = products[0].offers.map(o => o.shop);
   return shops.flatMap(shop => {
     const lines = products.flatMap(p => {
       if (settings[shop]?.excluded_products?.includes(p.id)) return [];
       const offer = p.offers.find(o => o.shop === shop && o.inStock);
-      return offer ? [{ id: p.id, title: p.title, price: offer.price }] : [];
+      const quantity = p.quantity ?? 1;
+      return offer ? [{
+        id: p.id, title: p.title, quantity, checkedAt: offer.checkedAt,
+        price: Math.round(offer.price * 1000) * quantity / 1000,
+      }] : [];
     });
     if (lines.length !== products.length) return [];
     const subtotal = lines.reduce((sum, line) => sum + Math.round(line.price * 1000), 0) / 1000;
@@ -35,7 +41,7 @@ export function basketQuotes(products: Product[], settings: Record<string, Publi
 
 export const splitLimit = 10;
 
-export function splitBasket(products: Product[], settings: Record<string, PublicShopSettings>, singleTotal: number | null) {
+export function splitBasket(products: BasketProduct[], settings: Record<string, PublicShopSettings>, singleTotal: number | null) {
   if (products.length < 2 || products.length > splitLimit) return null;
   let best: { total: number; parcels: ReturnType<typeof basketQuotes> } | null = null;
   const full = (1 << products.length) - 1;

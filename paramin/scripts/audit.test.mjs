@@ -94,3 +94,28 @@ test("conversion invalide et annulation GET refusées sans écriture", async () 
   assert.equal((await POST(new Request(url, { method: "POST", body: "null" }))).status, 422);
   assert.equal((await POST(new Request(url, { method: "POST", body: "{" }))).status, 400);
 });
+
+const { validGtin, marketLeaders, convertedClicks } = load("../src/lib/market.ts");
+
+test("quantités conservées et seuil de livraison en millimes", () => {
+  const items = [{ id: "1234abcd", price: 33.333, quantity: 3 }];
+  assert.deepEqual(parseFavs(serializeFavs(items)), items);
+  const products = [{ ...items[0], offers: [{ shop: "a", price: 33.333, inStock: true }] }];
+  assert.equal(basketQuotes(products, { a: { free_shipping_from: 99.999 } })[0].total, 99.999);
+});
+
+test("clé GTIN et longueur", () => {
+  assert.ok(validGtin("4006381333931"));
+  for (const code of ["4006381333932", "00000000", "123", null]) assert.equal(validGtin(code), false);
+});
+
+test("égalité entre boutiques distinctes et offres récentes", () => {
+  const now = Date.now();
+  const offer = (shop, age = 0) => ({ shop, price: 15, inStock: true, checkedAt: new Date(now - age * 3600000).toISOString() });
+  assert.deepEqual(marketLeaders([{ offers: [offer("a"), offer("a"), offer("b", 72), offer("c", 73), offer("d", -1)] }], now),
+    ["a", "b"].map(shop => ({ shop, wins: 1, compared: 1 })));
+});
+
+test("clics attribués distincts hors annulations", () => {
+  assert.equal(convertedClicks(["a", "b"], ["a", "a", "b", "c"].map(click_id => ({ click_id, cancelled: click_id === "b" }))), 1);
+});

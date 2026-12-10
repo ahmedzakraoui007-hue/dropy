@@ -17,11 +17,11 @@ const entry = (path: string, lastModified: string | undefined, priority: number,
   lastModified,
   changeFrequency,
   priority,
-  alternates: { languages: { fr: abs("fr", path), ar: abs("ar", path) } },
+  alternates: { languages: { fr: abs("fr", path), ar: abs("ar", path), "x-default": abs("fr", path) } },
   ...(images?.length ? { images } : {}),
 });
 
-export default async function sitemap({ id }: { id: Promise<string> | string }): Promise<MetadataRoute.Sitemap> {
+async function entries({ id }: { id: Promise<string> | string }): Promise<MetadataRoute.Sitemap> {
   const n = Number(await id);
   const updated = getCatalog().generatedAt;
   if (n === 0) {
@@ -49,4 +49,12 @@ export default async function sitemap({ id }: { id: Promise<string> | string }):
   return indexable()
     .slice((n - 1) * PER, n * PER)
     .map((p) => entry(`/produit/${p.slug}`, undefined, p.inStockCount >= 3 ? 0.7 : 0.5, "daily", p.images.slice(0, 1).map((u) => fullImage(u).replace(/&/g, "&amp;"))));
+}
+
+export default async function sitemap(params: { id: Promise<string> | string }): Promise<MetadataRoute.Sitemap> {
+  const pages = await entries(params);
+  return pages.flatMap(page => {
+    const arabic = page.alternates?.languages?.ar;
+    return arabic ? [page, { ...page, url: String(arabic) }] : [page];
+  });
 }

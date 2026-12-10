@@ -69,11 +69,11 @@ export function opportunities(shopId: string) {
   return { missing: missing.sort(rank), outOfStock: outOfStock.sort(rank) };
 }
 
-export type ClickRow = { created_at: string; product_id: string; product_title: string | null; price: number | null };
+export type ClickRow = { click_id: string; created_at: string; product_id: string; product_title: string | null; price: number | null };
 
 export async function clickStats(supabase: Awaited<ReturnType<typeof supabaseServer>>, shopId: string) {
   const since = new Date(Date.now() - 30 * 86400000).toISOString();
-  const { data } = await supabase.from("paramin_clicks").select("created_at, product_id, product_title, price").eq("shop", shopId).gte("created_at", since).order("created_at", { ascending: false }).limit(10000);
+  const { data } = await supabase.from("paramin_clicks").select("click_id, created_at, product_id, product_title, price").eq("shop", shopId).gte("created_at", since).order("created_at", { ascending: false }).limit(10000);
   const rows = (data || []) as ClickRow[];
   const days: { day: string; n: number }[] = [];
   const fmtDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Africa/Tunis" });
@@ -94,7 +94,7 @@ export async function clickStats(supabase: Awaited<ReturnType<typeof supabaseSer
     e.value += Number(r.price || 0);
     products.set(r.product_id, e);
   }
-  return { total30: rows.length, last7, prev7, value30, days, top: [...products.values()].sort((a, b) => b.n - a.n).slice(0, 10) };
+  return { clickIds: rows.map(r => r.click_id), total30: rows.length, last7, prev7, value30, days, top: [...products.values()].sort((a, b) => b.n - a.n).slice(0, 10) };
 }
 
 export type Settings = { shop: string; partner: boolean; free_shipping_from: number | null; phone: string | null; excluded_products: string[]; followed: string[]; shipping_fee: number | null };
@@ -228,11 +228,11 @@ export function subscriptionState(s: Subscription | null) {
   return { kind: "expired" as const, daysLeft: 0 };
 }
 
-export type ConversionRow = { created_at: string; order_ref: string; total: number; items: number | null; product_id: string | null; cancelled: boolean };
+export type ConversionRow = { click_id: string; created_at: string; order_ref: string; total: number; items: number | null; product_id: string | null; cancelled: boolean };
 
 export async function conversionStats(supabase: Awaited<ReturnType<typeof supabaseServer>>, shopId: string, pct: number) {
   const since = new Date(Date.now() - 90 * 86400000).toISOString();
-  const { data } = await supabase.from("paramin_conversions").select("created_at, order_ref, total, items, product_id, cancelled").eq("shop", shopId).gte("created_at", since).order("created_at", { ascending: false }).limit(2000);
+  const { data } = await supabase.from("paramin_conversions").select("click_id, created_at, order_ref, total, items, product_id, cancelled").eq("shop", shopId).gte("created_at", since).order("created_at", { ascending: false }).limit(2000);
   const rows = ((data || []) as ConversionRow[]).map((r) => ({ ...r, total: Number(r.total) }));
   const monthKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Africa/Tunis" }).slice(0, 7);
   const months = new Map<string, { month: string; orders: number; revenue: number; commission: number }>();

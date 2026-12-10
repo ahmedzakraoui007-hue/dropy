@@ -15,6 +15,7 @@ import ProductCard from "@/components/ProductCard";
 import ProductImage from "@/components/ProductImage";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import ShareButtons from "@/components/ShareButtons";
+import { validGtin } from "@/lib/market";
 import JsonLd from "@/components/JsonLd";
 import ViewBeacon from "@/components/ViewBeacon";
 import PriceHistory from "@/components/PriceHistory";
@@ -114,6 +115,11 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
     </>
   );
 
+  const history = productHistory(p.id);
+  const atLow = cheapest && Date.parse(cheapest.checkedAt ?? "") >= Date.now() - 72 * 3600000 &&
+    history.series.length > 1 && Date.parse(history.series[0][0]) <= Date.now() - 30 * 86400000 &&
+    history.low30 && history.high30 && cheapest.price <= history.low30[1] && cheapest.price < history.high30[1];
+
   const ld = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -121,7 +127,8 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
     url,
     image: p.images.slice(0, 3).map(fullImage),
     ...(p.brand ? { brand: { "@type": "Brand", name: p.brand } } : {}),
-    ...(p.ean ? { gtin13: p.ean.padStart(13, "0").slice(-13), sku: p.ean } : {}),
+    sku: p.id,
+    ...(p.ean && validGtin(p.ean) ? { ["gtin" + p.ean.length]: p.ean } : {}),
     category: t.catNames[p.category],
     offers: {
       "@type": "AggregateOffer",
@@ -203,6 +210,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                   <p className="text-[34px] font-semibold leading-none text-brand num">{fmt(cheapest.price)} DT</p>
                   <p className="mt-2 text-sm text-ink-soft">{ship.get(cheapest.shop)?.total == null ? t.unknownFee : t.shipTotal(fmt(ship.get(cheapest.shop)?.total))}</p>
                   <p className="mt-1 text-xs text-ink-soft">{checked(cheapest.checkedAt)}</p>
+                  {atLow && <p className="mt-2 text-sm font-semibold text-brand-deep">{t.recentLow}</p>}
                   {ppu ? (
                     <p className="mt-1.5 text-xs text-ink-soft num">
                       {fmt(ppu.value)} DT {t.perUnit[ppu.unit]}
@@ -406,7 +414,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
       </section>
       <div className="max-w-2xl">{extras}</div>
 
-      <PriceHistory {...productHistory(p.id)} now={cheapest?.price ?? null} t={t} lang={lang} />
+      <PriceHistory {...history} now={cheapest?.price ?? null} t={t} lang={lang} />
       {process.env.PARAMIN_ALERTS === "1" && cheapest ? (
         <PriceAlertForm product={p.id} lang={lang} labels={{ title: t.alertTitle, sub: t.alertSub, email: t.alertEmail, target: t.alertTarget, btn: t.alertBtn, ok: t.alertOk, err: t.alertErr, tooMany: t.alertTooMany, fail: t.alertFail, consent: t.alertConsent }} />
       ) : null}
@@ -466,7 +474,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
 
       <ViewBeacon id={p.id} />
       <JsonLd data={ld} />
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "WebPage", url, name: p.title, inLanguage: lang === "ar" ? "ar-TN" : "fr-TN", dateModified: c.generatedAt, isPartOf: { "@type": "WebSite", name: "Paramini" } }} />
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "WebPage", url, name: p.title, inLanguage: lang === "ar" ? "ar-TN" : "fr-TN", isPartOf: { "@type": "WebSite", name: "Paramini" } }} />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { fmtDate, getT } from "@/lib/i18n";
 import { abs, alternates, lp, SITE_NAME, SITE_URL, type Lang } from "@/lib/site";
 import { observatory } from "@/content/geo";
 import Breadcrumbs from "@/components/Breadcrumbs";
+import { marketLeaders } from "@/lib/market";
 import JsonLd from "@/components/JsonLd";
 
 export const revalidate = 3600;
@@ -26,6 +27,7 @@ export default async function Observatory({ params }: { params: Promise<{ lang: 
   const o = observatory[lang];
   const date = fmtDate(s.generatedAt, lang);
   const v = { products: s.products.toLocaleString("fr-FR"), shops: s.shops, gap: s.gap, date, compared: s.compared.toLocaleString("fr-FR") };
+  const leaders = marketLeaders(getCatalog().products, Date.now()).slice(0, 10);
   const cats = CATEGORY_IDS.filter((c) => c !== "autres").map((c) => ({ c, ...listStats({ category: c }) })).filter((x) => x.compared >= 20);
   const spread = getCatalog()
     .products.filter((p) => p.inStockCount >= 8 && p.images.length && savings(p) > 0 && savings(p) < 0.6 && !/coffret|pack|offert|\+/i.test(p.title))
@@ -54,6 +56,27 @@ export default async function Observatory({ params }: { params: Promise<{ lang: 
           ))}
         </dl>
       </section>
+
+      {leaders.length > 0 && (
+        <section id="classement" className="mt-10 scroll-mt-40">
+          <h2 className="text-xl font-semibold">{t.ranking}</h2>
+          <p className="mt-2 max-w-2xl text-sm text-ink-soft">{t.rankingMethod}</p>
+          <table className="mt-4 w-full text-sm">
+            <thead className="bg-brand-tint">
+              <tr>{[t.shop, t.wins, t.coverage].map(label => <th key={label} className="p-2 text-start">{label}</th>)}</tr>
+            </thead>
+            <tbody>
+              {leaders.map(row => (
+                <tr key={row.shop} className="border-b border-line">
+                  <td className="p-2"><Link className="block py-1 text-brand underline" href={lp(lang, "/recherche") + "?shop=" + encodeURIComponent(row.shop)}>{getShop(row.shop)?.name ?? row.shop}</Link></td>
+                  <td className="p-2 font-semibold">{row.wins}</td>
+                  <td className="p-2">{row.compared}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       <section className="mt-10">
         <h2 className="text-lg font-semibold">{o.catTitle}</h2>

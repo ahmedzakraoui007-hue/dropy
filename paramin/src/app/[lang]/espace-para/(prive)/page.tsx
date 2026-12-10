@@ -1,3 +1,4 @@
+import { convertedClicks } from "@/lib/market";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, Bell, Check, Circle, PackageX, TrendingDown, TrendingUp } from "lucide-react";
@@ -156,6 +157,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
         <Kpi value={String(conv.thisMonth.orders)} label={pt.kOrders} sub={`${fmt(conv.thisMonth.revenue)} DT`} />
         <Kpi value={score.n ? `${score.score}/100` : "—"} label={pt.kScoreShort} sub={scoreChange == null ? pt.scoreLevel(score.score) : pt.scoreDelta(scoreChange)} tone={scoreChange == null ? null : scoreChange >= 0 ? "up" : "down"} />
       </section>
+      {conv.rows.length && clicks.total30 ? <p className="text-sm text-ink-soft">{pt.matchedClicks(convertedClicks(clicks.clickIds, conv.rows), clicks.total30)}</p> : null}
 
       {priorities.length ? (
         <section>
