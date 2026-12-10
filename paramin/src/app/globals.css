@@ -101,3 +101,13 @@ body {
 }
 .scan-line { animation: scan-sweep 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .scan-line { animation: none; } }
+
+:where(a, button, input, select, summary):focus-visible {
+  outline: 3px solid var(--color-brand-deep);
+  outline-offset: 3px;
+}
+
+:lang(ar) :is(h1, h2, h3) {
+  letter-spacing: normal;
+  line-height: 1.45;
+}

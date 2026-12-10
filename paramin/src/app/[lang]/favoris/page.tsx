@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { Heart } from "lucide-react";
-import { displayPrice, fmt, getProductById, type Product } from "@/lib/catalog";
+import { basketQuotes, splitBasket, splitLimit } from "@/lib/shipping";
+import { getShopSettings } from "@/lib/shop-settings";
+import { getShop, displayPrice, fmt, getProductById, type Product } from "@/lib/catalog";
 import { getT } from "@/lib/i18n";
 import { lp, type Lang } from "@/lib/site";
 import { FAV_COOKIE, parseFavs } from "@/lib/fav";
+import FavButton from "@/components/FavButton";
 import ProductCard from "@/components/ProductCard";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import RefreshOnFav from "@/components/RefreshOnFav";
@@ -23,6 +26,11 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
   const { t } = getT(lang);
   const favs = parseFavs((await cookies()).get(FAV_COOKIE)?.value);
   const items = favs.map((f) => ({ f, p: getProductById(f.id) })).filter((x): x is { f: (typeof favs)[number]; p: Product } => Boolean(x.p));
+  const products = items.length === favs.length ? items.map(x => x.p) : [];
+  const settings = products.length ? await getShopSettings() : {};
+  const quotes = basketQuotes(products, settings);
+  const singleTotal = quotes[0]?.total ?? null;
+  const split = splitBasket(products, settings, singleTotal);
   const priced = items.filter((x) => x.p.minPrice != null);
   const total = priced.reduce((a, x) => a + (x.p.minPrice ?? 0), 0);
 
@@ -40,6 +48,41 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
         </div>
       </div>
 
+      <section className="mt-6 rounded-2xl border border-line p-4">
+        <h2 className="text-xl font-semibold">{t.basket}</h2>
+        <p className="mt-1 text-sm text-ink-soft">{t.basketNote}</p>
+        {favs.filter(f => !getProductById(f.id)).map(f => (
+          <div key={f.id} className="mt-3 flex flex-wrap items-center gap-2">
+            <span>{t.missingFavorite} ({f.id})</span>
+            <FavButton id={f.id} price={f.price} add={t.favTitle} remove={t.removeMissing} full />
+          </div>
+        ))}
+        {items.length > 0 && items.length === favs.length && !quotes.length && <p className="mt-3">{t.missingBasket}</p>}
+        {products.length > splitLimit && <p className="mt-2 text-sm">{t.splitLimit(splitLimit)}</p>}
+        {split && (
+          <article className="mt-4 rounded-2xl bg-brand-tint p-4">
+            <h3 className="font-semibold text-brand-deep">{t.splitTitle} · {fmt(split.total)} DT</h3>
+            {singleTotal != null && <p className="text-sm">{t.splitSaving} · {fmt(singleTotal - split.total)} DT</p>}
+            {split.parcels.map(parcel => (
+              <section key={parcel.shop} className="mt-3 rounded-xl bg-paper p-3">
+                <strong>{getShop(parcel.shop)?.name ?? parcel.shop} · {fmt(parcel.total)} DT</strong>
+                <p className="text-sm">{t.shippingCost} · {fmt(parcel.ship)} DT</p>
+                {parcel.lines.map(line => <a key={line.id} className="block py-2 underline" href={"/go/" + line.id + "/" + parcel.shop} target="_blank" rel="nofollow sponsored noopener">{line.title} · {fmt(line.price)} DT</a>)}
+              </section>
+            ))}
+          </article>
+        )}
+        {quotes.map(q => (
+          <details key={q.shop} className="mt-3 rounded-xl bg-mist p-3">
+            <summary className="cursor-pointer">
+              <strong>{getShop(q.shop)?.name ?? q.shop}</strong>
+              <span className="ms-2 font-semibold text-brand-deep">{q.total == null ? t.unknownFee : t.deliveredSort + " · " + fmt(q.total) + " DT"}</span>
+              <span className="mt-1 block text-sm">{t.subtotal} · {fmt(q.subtotal)} DT · {t.shippingCost} {q.ship == null ? "?" : fmt(q.ship) + " DT"}</span>
+            </summary>
+            {q.lines.map(line => <a key={line.id} className="block py-3 underline" href={"/go/" + line.id + "/" + q.shop} target="_blank" rel="nofollow sponsored noopener">{line.title} · {fmt(line.price)} DT</a>)}
+          </details>
+        ))}
+      </section>
       {items.length ? (
         <>
           {priced.length >= 2 ? <p className="mt-5 rounded-2xl bg-brand-tint px-4 py-3 font-medium text-brand-deep num">{t.favTotal(priced.length, fmt(total))}</p> : null}

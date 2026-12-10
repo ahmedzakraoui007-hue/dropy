@@ -12,7 +12,7 @@ export default function ProductCard({ p, t, lang, priority = false, offer }: { p
   const best = offer ? { shop: offer.shop } : p.offers.find((o) => o.inStock);
   return (
     <div className="relative h-full">
-    <Link href={lp(lang, `/produit/${p.slug}`)} className="group flex h-full flex-col rounded-xl border border-line bg-paper p-3 transition hover:border-brand/50 hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand">
+    <Link href={lp(lang, `/produit/${p.slug}`)} className="group flex h-full flex-col rounded-2xl border border-line bg-paper p-3 shadow-sm transition hover:border-brand/50 hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand">
       <div className="relative aspect-square rounded-lg bg-white p-1">
         <ProductImage images={p.images} alt={p.title} lazy={!priority} className="h-full w-full object-contain" />
         {!offer && u.pct >= 0.05 && u.pct <= 0.6 ? <span className="absolute start-1 top-1 rounded-md bg-deal px-1.5 py-0.5 text-[13px] font-semibold text-white num">−{Math.round(u.pct * 100)}%</span> : null}
@@ -28,7 +28,7 @@ export default function ProductCard({ p, t, lang, priority = false, offer }: { p
           <span className="block text-xl font-bold leading-tight num">{fmt(price)} DT</span>
           {best ? <span className="block truncate text-[13px] text-ink-soft">{t.atShop(getShop(best.shop)?.name ?? best.shop)}</span> : null}
           {!offer && u.dt >= 1 && u.pct <= 0.6 ? <span className="mt-0.5 block text-[13px] text-deal">{t.saveUpTo(fmt(u.dt))}</span> : null}
-          <span className="mt-2.5 block rounded-lg border border-brand/30 bg-brand-tint py-1.5 text-center text-sm font-medium text-brand group-hover:bg-brand group-hover:text-white">{t.seeOffer}</span>
+          <span className="mt-2.5 block rounded-lg border border-brand/30 bg-brand-tint px-1 py-3 text-center text-sm font-medium text-brand group-hover:bg-brand group-hover:text-white">{!offer && p.inStockCount > 1 ? t.compare : t.seeOffer}</span>
         </div>
       </div>
     </Link>

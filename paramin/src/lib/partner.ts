@@ -1,15 +1,16 @@
 import { getCatalog, getProductById, getShop, search, type Offer, type Product } from "./catalog";
-import { supabaseServer } from "./supabase";
+import { supabaseConfigured, supabaseServer } from "./supabase";
 
 export type PartnerShop = { id: string; name: string };
 
 export async function getPartner() {
+  if (!supabaseConfigured()) return null;
   const supabase = await supabaseServer();
   const devShop = process.env.NODE_ENV === "development" ? process.env.PARAMIN_DEV_PARTNER : undefined;
   if (devShop) return { supabase, user: { email: `dev · ${devShop}` }, shops: [{ id: devShop, name: getShop(devShop)?.name ?? devShop }] };
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return null;
-  const { data } = await supabase.from("paramin_partners").select("shop").order("shop");
+  const { data } = await supabase.from("paramin_partners").select("shop").eq("user_id", auth.user.id).order("shop");
   const shops: PartnerShop[] = (data || []).map((r: { shop: string }) => ({ id: r.shop, name: getShop(r.shop)?.name ?? r.shop }));
   return { supabase, user: auth.user, shops };
 }

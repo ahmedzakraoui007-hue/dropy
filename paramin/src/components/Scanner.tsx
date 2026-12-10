@@ -55,29 +55,33 @@ export default function Scanner({ productBase, searchBase, labels, query = "" }:
   );
 
   const start = useCallback(async () => {
+    stop();
+    let alive = true;
+    stopRef.current = () => { alive = false; };
     setStatus("scanning");
     setCode("");
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
       const el = video.current;
-      if (!el) return;
+      const tracks = () => stream.getTracks().forEach((tr) => tr.stop());
+      if (!alive || !el) return tracks();
+      stopRef.current = () => {
+        alive = false;
+        tracks();
+        el.srcObject = null;
+      };
       el.srcObject = stream;
       await el.play();
-      let alive = true;
-      const tracks = () => stream.getTracks().forEach((tr) => tr.stop());
       const Native = (window as unknown as { BarcodeDetector?: { new (o: { formats: string[] }): Detector; getSupportedFormats?: () => Promise<string[]> } }).BarcodeDetector;
       const supported = Native?.getSupportedFormats ? await Native.getSupportedFormats().catch(() => []) : [];
+      if (!alive) return;
       if (Native && FORMATS.some((f) => supported.includes(f))) {
         const det = new Native({ formats: FORMATS.filter((f) => supported.includes(f)) });
-        stopRef.current = () => {
-          alive = false;
-          tracks();
-        };
         const tick = async () => {
           if (!alive) return;
           try {
             const hit = (await det.detect(el)).find((b) => valid(b.rawValue));
-            if (hit) return void lookup(hit.rawValue);
+            if (alive && hit) return void lookup(hit.rawValue);
           } catch {}
           setTimeout(tick, 180);
         };
@@ -85,18 +89,21 @@ export default function Scanner({ productBase, searchBase, labels, query = "" }:
         return;
       }
       const [{ BrowserMultiFormatReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([import("@zxing/browser"), import("@zxing/library")]);
+      if (!alive) return;
       const hints = new Map();
       hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E]);
       const reader = new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 150 });
       const controls = await reader.decodeFromVideoElement(el, (res) => {
         if (res && alive) lookup(res.getText());
       });
+      if (!alive) return controls.stop();
+      const release = stopRef.current;
       stopRef.current = () => {
-        alive = false;
+        release();
         controls.stop();
-        tracks();
       };
     } catch {
+      if (!alive) return;
       stop();
       setStatus("error");
     }

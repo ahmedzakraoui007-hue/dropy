@@ -1,4 +1,4 @@
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { shops } from "./shops.mjs";
 
@@ -21,7 +21,7 @@ const NOT_BRANDS = new Set(["coffret", "coffet", "pack", "promo", "promotion", "
 const STOP = new Set(["de", "du", "des", "la", "le", "les", "et", "a", "au", "aux", "pour", "en", "avec", "un", "une", "the", "of", "offert", "offerte", "gratuit", "promo", "prix", "special", "nouveau", "new"]);
 
 const CATEGORIES = [
-  ["complements", ["gelule", "comprime", "capsule", "vitamine", "complement alimentaire", "magnesium", "omega", "zinc", "collagene", "sirop", "ampoule", "probiotique", "spiruline", "multivitamine"]],
+  ["complements", ["gelule", "comprime", "capsule", "complement alimentaire", "magnesium", "omega", "zinc", "collagene", "sirop", "ampoule buvable", "probiotique", "spiruline", "multivitamine"]],
   ["materiel", ["tensiometre", "thermometre", "glucometre", "bandelette", "pansement", "seringue", "attelle", "genouillere", "chevillere", "ceinture lombaire", "contention", "nebuliseur", "oxymetre", "masque chirurgical"]],
   ["solaire", ["spf", "solaire", "anthelios", "photoderm", "ecran", "apres soleil", "autobronz", "bronzage", "sun "]],
   ["bebe-maman", ["bebe", "baby", "enfant", "kids", "maternite", "grossesse", "vergeture", "couche", "biberon", "tetine", "mustela", "liniment"]],
@@ -35,9 +35,20 @@ const CATEGORIES = [
   ["visage", ["visage", "serum", "creme", "contour des yeux", "contour yeux", "nettoyant", "micellaire", "demaquillant", "gommage", "masque", "lotion", "tonique", "hydratant", "anti age", "anti rides", "rides", "acne", "imperfection", "peau", "levres", "baume", "fluide", "gel"]],
 ];
 
-function categorize(name, cats) {
+export function categorize(name, cats) {
   const n = ` ${norm(name)} `;
+  if (/\b(soin de nuit|eau thermale|sebiaclear ampoule|ampoule c anti ox)\b/.test(n) && !/\bspf/.test(n)) return "visage";
+  if (/\b(spf\s*\d|apres soleil|protection solaire)\b/.test(n)) return "solaire";
+  if (/\b(dentifrice|bain de bouche|brossettes? interdentaires?|fil dentaire)\b/.test(n)) return "bucco-dentaire";
+  if (/\b(shamp\w*|cuir chevelu|capillaires?|masque cheveux|apres shampoing)\b/.test(n)) return "cheveux";
+  if (/\b(gelules?|comprimes?|capsules? a avaler|complement alimentaire|buvables?)\b/.test(n)) return "complements";
+  if (/\b(serum visage|eau micellaire|contour des yeux|creme de jour|creme de nuit|demaquillant|serum.*vitamine c|vitamine c.*serum)\b/.test(n)) return "visage";
+  if (/\b(orthopediques?|ortheses?|collier cervical|bequilles?|fauteuil roulant|semelles?|poignets? de maintien)\b/.test(n)) return "materiel";
+  if (/\b(sucettes?|poussettes?|tire lait|allaitement|anneau de dentition|lait infantile)\b/.test(n)) return "bebe-maman";
+  if (/\b(anti transpirant|antitranspirant|lait de toilette corps|creme pieds|gel lavant intime)\b/.test(n)) return "corps";
+  if (/\b(eye liner|fard a|rouge a levres|blush|dissolvant|correcteur de teint)\b/.test(n)) return "maquillage";
   for (const [id, words] of CATEGORIES) if (words.some((w) => n.includes(` ${w}`) || n.includes(w + " "))) return id;
+  if (/\b(vitamines?|multivitamines?)\b/.test(n)) return "complements";
   const c = ` ${norm(cats.join(" "))} `;
   for (const [id, words] of CATEGORIES) if (words.some((w) => c.includes(w))) return id;
   return "autres";
@@ -100,7 +111,12 @@ function slugify(s) {
   return norm(s).replace(/\s+/g, "-").slice(0, 70).replace(/-+$/, "");
 }
 
-const shortId = (s) => createHash("sha1").update(s).digest("hex").slice(0, 8);
+const ambiguousPrefixes = new Set(["3a3575d4", "42af2833"]);
+const shortId = (key) => {
+  const hash = createHash("sha1").update(key).digest("hex");
+  const prefix = hash.slice(0, 8);
+  return ambiguousPrefixes.has(prefix) ? hash.slice(0, 16) : prefix;
+};
 
 async function loadExclusions() {
   const url = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
@@ -120,7 +136,7 @@ async function main() {
   const exclusions = await loadExclusions();
   const files = (await readdir(rawDir)).filter((f) => f.endsWith(".json"));
   const crawls = await Promise.all(files.map(async (f) => JSON.parse(await readFile(new URL(f, rawDir), "utf8"))));
-  const offers = crawls.flatMap((c) => c.offers.map((o) => ({ ...o, rawEan: o.ean || null, crawledAt: c.crawledAt })));
+  const offers = crawls.flatMap((c) => c.offers.map((o) => ({ ...o, rawEan: o.ean || null, checkedAt: c.checked ? c.checked[o.url] ?? null : c.crawledAt })));
 
   const brandMap = new Map();
   for (const o of offers) {
@@ -457,7 +473,7 @@ async function main() {
     }
     const offersOut = [...byShop.values()]
       .sort((a, b) => Number(b.inStock) - Number(a.inStock) || a.price - b.price || Number(Boolean(giftOf(b.name))) - Number(Boolean(giftOf(a.name))))
-      .map((o) => ({ shop: o.shop, price: Math.round(o.price * 1000) / 1000, regular: o.regular, inStock: o.inStock, url: o.url, name: o.name, ...(giftOf(o.name) ? { gift: giftOf(o.name) } : {}) }));
+      .map((o) => ({ shop: o.shop, checkedAt: o.checkedAt, price: Math.round(o.price * 1000) / 1000, regular: o.regular, inStock: o.inStock, url: o.url, name: o.name, ...(giftOf(o.name) ? { gift: giftOf(o.name) } : {}) }));
     const plain = list.map((o) => o.name).filter((n) => !/offert|coffret|pack|\+|gratuit|date e|-\d+ ?%/i.test(n));
     const names = (plain.length ? plain : list.map((o) => o.name)).sort((a, b) => a.length - b.length);
     const mixed = names.filter(wellCased);
@@ -500,8 +516,12 @@ async function main() {
     return { id: s.id, name: s.name, url: s.url, offers: c?.offers.length || 0, crawledAt: c?.crawledAt || null };
   });
 
+  if (!products.length || new Set(products.map(p => p.id)).size !== products.length || new Set(products.map(p => p.slug)).size !== products.length) throw new Error("Catalogue vide ou identifiants en conflit");
+  if (products.some(p => p.offers.some(o => !Number.isFinite(o.price) || o.price <= 0))) throw new Error("Prix invalide");
   const catalog = { generatedAt: new Date().toISOString(), shops: shopStats, products, aliases };
-  await writeFile(new URL("../data/catalog.json", import.meta.url), JSON.stringify(catalog));
+  const pendingCatalog = new URL("../data/catalog." + process.pid + ".tmp", import.meta.url);
+  await writeFile(pendingCatalog, JSON.stringify(catalog));
+  await rename(pendingCatalog, new URL("../data/catalog.json", import.meta.url));
 
   const multi = products.filter((p) => p.shopsCount >= 2);
   const savings = multi.filter((p) => p.inStockCount >= 2).map((p) => (p.maxPrice - p.minPrice) / p.maxPrice);

@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "test": "node --test scripts/audit.test.mjs",
+    "audit:catalog": "node scripts/check-catalog.mjs",
     "dev": "next dev -p 3100",
     "build": "next build",
     "start": "next start -p 3100",
@@ -32,6 +34,7 @@
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "jiti": "^2.7.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   },

@@ -12,7 +12,7 @@ export async function generateSitemaps() {
   return Array.from({ length: n + 1 }, (_, id) => ({ id }));
 }
 
-const entry = (path: string, lastModified: string, priority: number, changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"], images?: string[]) => ({
+const entry = (path: string, lastModified: string | undefined, priority: number, changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"], images?: string[]) => ({
   url: abs("fr", path),
   lastModified,
   changeFrequency,
@@ -48,5 +48,5 @@ export default async function sitemap({ id }: { id: Promise<string> | string }):
   }
   return indexable()
     .slice((n - 1) * PER, n * PER)
-    .map((p) => entry(`/produit/${p.slug}`, updated, p.inStockCount >= 3 ? 0.7 : 0.5, "daily", p.images.slice(0, 1).map((u) => fullImage(u).replace(/&/g, "&amp;"))));
+    .map((p) => entry(`/produit/${p.slug}`, undefined, p.inStockCount >= 3 ? 0.7 : 0.5, "daily", p.images.slice(0, 1).map((u) => fullImage(u).replace(/&/g, "&amp;"))));
 }

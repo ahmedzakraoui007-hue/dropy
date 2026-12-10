@@ -1,0 +1,96 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createJiti } from "jiti";
+import path from "node:path";
+
+const load = createJiti(import.meta.url, { alias: { "@": path.resolve("src") } });
+const { basketQuotes, delivered } = load("../src/lib/shipping.ts");
+const { parseFavs, serializeFavs } = load("../src/lib/fav.ts");
+const { searchText } = load("../src/lib/catalog.ts");
+
+test("recherche arabe, accents, chiffres et termes inconnus", () => {
+  assert.equal(searchText("وَاقِي الشَّمْس ٥٠"), "solaire 50");
+  assert.equal(searchText("سيرافي Crème"), "cerave creme");
+  assert.equal(searchText("مجهول"), "مجهول");
+});
+
+test("favoris historiques et longs, cookie invalide", () => {
+  const items = ["1234abcd", "1234abcd1234abcd"].map(id => ({ id, price: 12.3 }));
+  assert.deepEqual(parseFavs(serializeFavs(items)), items);
+  assert.deepEqual(parseFavs("%zz"), []);
+});
+
+test("seuil inclusif et livraison inconnue", () => {
+  assert.equal(delivered(99, { fee: null, freeFrom: 99 }).total, 99);
+  assert.equal(delivered(98, { fee: null, freeFrom: 99 }).total, null);
+});
+
+test("panier complet, exclusions, stock, frais uniques et classement", () => {
+  const products = ["a", "b"].map(id => ({
+    id, title: id, offers: ["unknown", "fee", "free", "excluded", "missing"].map(shop => ({
+      shop, price: 25, inStock: shop !== "missing" || id === "a"
+    }))
+  }));
+  const quotes = basketQuotes(products, {
+    fee: { shipping_fee: 7 }, free: { free_shipping_from: 50 }, excluded: { excluded_products: ["b"] }
+  });
+  assert.deepEqual(quotes.map(q => [q.shop, q.total]), [["free", 50], ["fee", 57], ["unknown", null]]);
+  assert.deepEqual(basketQuotes([], {}), []);
+});
+
+test("classement des soins, compléments et variantes solaires", async () => {
+  const { categorize } = await import("./build-catalog.mjs");
+  for (const [title, category] of [
+    ["Sérum vitamine C", "visage"], ["Vitamine C 30 comprimés", "complements"],
+    ["Soin visage SPF50", "solaire"], ["Shampooing zinc", "cheveux"],
+    ["Chaussure orthopédique", "materiel"], ["Dentifrice au zinc", "bucco-dentaire"]
+  ]) assert.equal(categorize(title, []), category);
+});
+
+test("deux boutiques, comparaison exhaustive sur 80 paniers", () => {
+  const { splitBasket } = load("../src/lib/shipping.ts");
+  const shops = ["alpha", "beta", "gamma"];
+  const settings = {
+    alpha: { shipping_fee: 7, free_shipping_from: 50 },
+    beta: { shipping_fee: 4 },
+    gamma: { free_shipping_from: 35 }
+  };
+  for (let seed = 0; seed < 80; seed++) {
+    const products = Array.from({ length: 2 + seed % 5 }, (_, i) => ({
+      id: String(i), title: String(i),
+      offers: shops.map((shop, j) => ({
+        shop, price: 3 + (seed * (j + 2) + i * (j + 5)) % 31,
+        inStock: (seed + i + j) % 5 !== 0
+      }))
+    }));
+    let best = Infinity;
+    function enumerate(i, sums) {
+      if (i === products.length) {
+        if (sums.size !== 2) return;
+        let total = 0;
+        for (const [shop, subtotal] of sums) {
+          const rule = settings[shop];
+          total += subtotal + (subtotal >= rule.free_shipping_from ? 0 : rule.shipping_fee ?? Infinity);
+        }
+        best = Math.min(best, total);
+        return;
+      }
+      for (const offer of products[i].offers.filter(o => o.inStock)) {
+        const next = new Map(sums);
+        next.set(offer.shop, (next.get(offer.shop) ?? 0) + offer.price);
+        if (next.size <= 2) enumerate(i + 1, next);
+      }
+    }
+    enumerate(0, new Map());
+    const single = basketQuotes(products, settings)[0]?.total ?? Infinity;
+    assert.equal(splitBasket(products, settings, single)?.total ?? Infinity, best < single ? best : Infinity);
+  }
+});
+
+test("conversion invalide et annulation GET refusées sans écriture", async () => {
+  const { POST, GET } = load("../src/app/api/conversion/route.ts");
+  const url = "https://example.invalid/api/conversion";
+  assert.equal((await GET(new Request(url + "?cancel=true"))).status, 405);
+  assert.equal((await POST(new Request(url, { method: "POST", body: "null" }))).status, 422);
+  assert.equal((await POST(new Request(url, { method: "POST", body: "{" }))).status, 400);
+});

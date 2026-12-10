@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-export type Offer = { shop: string; price: number; regular: number | null; inStock: boolean; url: string; name: string; gift?: string };
+export type Offer = { checkedAt?: string | null; shop: string; price: number; regular: number | null; inStock: boolean; url: string; name: string; gift?: string };
 export type Product = {
   id: string;
   slug: string;
@@ -68,13 +68,20 @@ function load(): Indexed {
     byBase.set(base[i], arr);
   });
   const byId = new Map(c.products.map((p) => [p.id, p]));
+  if (byId.size !== c.products.length) {
+    const seen = new Set<string>();
+    for (const p of c.products) {
+      if (seen.has(p.id)) byId.delete(p.id);
+      seen.add(p.id);
+    }
+  }
   for (const [from, to] of Object.entries(c.aliases || {})) {
     const target = byId.get(to);
     if (target && !byId.has(from)) byId.set(from, target);
   }
   const idx: Indexed = {
     ...c,
-    hay: c.products.map((p) => ` ${norm(`${p.title} ${p.brand ?? ""} ${p.ean ?? ""} ${(p.eans ?? []).join(" ")}`)} `),
+    hay: c.products.map((p) => ` ${indexText(`${p.title} ${p.category} ${p.brand ?? ""} ${p.ean ?? ""} ${(p.eans ?? []).join(" ")}`)} `),
     base,
     bySlug: new Map(c.products.map((p) => [p.slug, p])),
     byId,
@@ -92,7 +99,11 @@ export const getProduct = (slug: string) => load().bySlug.get(slug);
 export function resolveProduct(slug: string): { product?: Product; redirect?: string } {
   const exact = load().bySlug.get(slug);
   if (exact) return { product: exact };
-  const id = slug.match(/([0-9a-f]{8})$/)?.[1];
+  const id = slug.match(/-([0-9a-f]{16}|[0-9a-f]{8})$/)?.[1];
+  if (id?.length === 8 && !load().byId.has(id)) {
+    const matches = load().products.filter(p => p.id.length === 16 && p.slug.slice(0, -8) === slug);
+    if (matches.length === 1) return { redirect: matches[0].slug };
+  }
   const byId = id ? load().byId.get(id) : undefined;
   return byId ? { redirect: byId.slug } : {};
 }
@@ -122,6 +133,73 @@ export function pricePerUnit(p: Product): { value: number; unit: string } | null
   return qty >= 5 ? { value: (price / qty) * 100, unit: m[2] } : null;
 }
 
+const vocabulary = new Map([
+  ["واقي شمس", "solaire"], ["واقي الشمس", "solaire"], ["كريم مرطب", "creme hydrat"], ["غسول الوجه", "nettoyant"],
+  ["فيتامين سي", "vitamine c"], ["شامبو", "shamp"], ["شعر", "cheveux"],
+  ["ch3ar", "cheveux"], ["سيرافي", "cerave"], ["لاروش", "la roche"], ["لاروش بوزيه", "la roche posay"],
+  ["بيوديرما", "bioderma"], ["فيشي", "vichy"], ["افين", "avene"], ["مرطب", "hydrat"],
+  ["شمس", "solaire"], ["سيروم", "serum"], ["كريم", "creme"], ["cerav", "cerave"], ["biodrema", "bioderma"]
+]);
+
+function indexText(input: string) {
+  return input.normalize("NFKD").toLowerCase().replace(/[\p{M}ـ]/gu, "")
+    .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632))
+    .replace(/[^\p{L}\d]+/gu, " ").trim();
+}
+
+export function searchText(input: string) {
+  const words = indexText(input).split(/\s+/);
+  const result: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const pair = vocabulary.get(words[i] + " " + words[i + 1]);
+    result.push(pair ?? vocabulary.get(words[i]) ?? words[i]);
+    if (pair) i++;
+  }
+  return result.join(" ");
+}
+
+const dictionaries = new WeakMap<Indexed, Map<string, number>>();
+
+function oneEdit(a: string, b: string) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length !== b.length) {
+    return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  }
+  return a.slice(i + 1) === b.slice(i + 1) ||
+    (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+}
+
+function queryTokens(c: Indexed, query: string) {
+  const tokens = searchText(query).split(" ").filter(Boolean);
+  if (!tokens.some(word => /^[a-z]{5,24}$/.test(word))) return tokens;
+  let dictionary = dictionaries.get(c);
+  if (!dictionary) {
+    dictionary = new Map<string, number>();
+    for (const title of c.hay) {
+      for (const word of title.split(" ")) {
+        if (/^[a-z]{4,25}$/.test(word)) dictionary.set(word, (dictionary.get(word) ?? 0) + 1);
+      }
+    }
+    dictionaries.set(c, dictionary);
+  }
+  const words = dictionary;
+  return tokens.map(token => {
+    if (!/^[a-z]{5,24}$/.test(token) || words.has(token)) return token;
+    let candidate = token;
+    let frequency = 1;
+    for (const [word, count] of words) {
+      if (word.includes(token)) return token;
+      if (count > frequency && oneEdit(token, word)) {
+        candidate = word;
+        frequency = count;
+      }
+    }
+    return candidate;
+  });
+}
+
 function matchScore(h: string, tokens: string[]) {
   let score = 0;
   for (const t of tokens) {
@@ -135,7 +213,7 @@ function matchScore(h: string, tokens: string[]) {
 
 export function search(f: Filters & { sort?: SortKey; page?: number; perPage?: number; facets?: boolean }) {
   const c = load();
-  const tokens = norm(f.q || "").split(" ").filter(Boolean);
+  const tokens = queryTokens(c, f.q || "");
   const results: { p: Product; score: number }[] = [];
   const facetBrand = new Map<string, { slug: string; name: string; count: number }>();
   const facetCat = new Map<string, number>();
@@ -193,7 +271,7 @@ export function search(f: Filters & { sort?: SortKey; page?: number; perPage?: n
 
 export function suggest(q: string, catNames: Record<string, string>) {
   const c = load();
-  const tokens = norm(q).split(" ").filter(Boolean);
+  const tokens = queryTokens(c, q);
   if (!tokens.length) return { products: [], brands: [], categories: [] };
   const scored: { p: Product; s: number }[] = [];
   for (let i = 0; i < c.products.length; i++) {
@@ -203,7 +281,7 @@ export function suggest(q: string, catNames: Record<string, string>) {
     scored.push({ p, s: s + p.inStockCount * 4 + p.shopsCount * 2 });
   }
   scored.sort((a, b) => b.s - a.s);
-  const nq = norm(q);
+  const nq = tokens.join(" ");
   const brandList = brands().filter((b) => norm(b.name).startsWith(nq) || norm(b.name).includes(` ${nq}`) || (nq.length >= 3 && norm(b.name).includes(nq))).slice(0, 3);
   const categories = Object.entries(catNames)
     .filter(([id, name]) => id !== "autres" && (norm(name).includes(nq) || id.includes(nq)))
@@ -462,13 +540,23 @@ export function usualSaving(p: Product) {
 
 export const fmtSize = (s: string | null) => (s ? s.replace(/^(\d+(?:[.,]\d+)?)(ml|g|l|cl|mg)$/, "$1 $2").replace(/^(\d+)u$/, "$1 u.") : null);
 
+const barcodeIndexes = new WeakMap<Indexed, Map<string, Product>>();
+
 export function findByEan(code: string) {
   const want = code.replace(/\D/g, "").replace(/^0+/, "");
   if (want.length < 8) return null;
-  let best: Product | null = null;
-  for (const p of load().products) {
-    const codes = [p.ean, ...(p.eans ?? [])];
-    if (codes.some((e) => e && e.replace(/^0+/, "") === want) && (!best || p.inStockCount > best.inStockCount)) best = p;
+  const catalog = load();
+  let index = barcodeIndexes.get(catalog);
+  if (!index) {
+    index = new Map();
+    for (const product of catalog.products) {
+      for (const value of [product.ean, ...(product.eans ?? [])]) {
+        if (!value) continue;
+        const key = value.replace(/^0+/, "");
+        if ((index.get(key)?.inStockCount ?? -1) < product.inStockCount) index.set(key, product);
+      }
+    }
+    barcodeIndexes.set(catalog, index);
   }
-  return best;
+  return index.get(want) ?? null;
 }

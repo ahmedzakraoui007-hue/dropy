@@ -11,6 +11,7 @@ import { alternates, lp, type Lang } from "@/lib/site";
 import { activeShops, brands, categoryCounts, CATEGORY_IDS, demandProducts, everydayDeals, fmt, getShop, heroExample, popularIn, promos, stats, type Product } from "@/lib/catalog";
 import { DEMAND, POPULAR_QUERIES } from "@/content/demand";
 import { GUIDES } from "@/content/guides";
+import { ScanBarcode, ShoppingBasket } from "lucide-react";
 import SearchBox from "@/components/SearchBox";
 import CategoryIcon from "@/components/CategoryIcon";
 import { searchLabels } from "@/components/labels";
@@ -156,14 +157,18 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
   return (
     <>
     <div className="mx-auto max-w-7xl px-4">
-      <section className="relative mt-4 grid gap-6 overflow-hidden rounded-3xl border border-brand/20 bg-gradient-to-br from-brand-tint via-paper to-[#e6f0fb] p-5 md:mt-6 md:p-8 lg:grid-cols-[1.3fr_1fr] lg:items-center [&>*]:min-w-0">
-        <span aria-hidden className="pointer-events-none absolute -end-16 -top-20 h-64 w-64 rounded-full bg-[#10a34a]/20 blur-3xl" />
-        <span aria-hidden className="pointer-events-none absolute -bottom-24 start-1/3 h-56 w-56 rounded-full bg-deal/15 blur-3xl" />
-        <div className="relative">
-          <h1 className="text-[26px] font-semibold leading-tight tracking-tight md:text-4xl">{t.heroTitle}</h1>
+      <section className="relative mt-4 grid gap-6 rounded-3xl border border-brand/20 bg-gradient-to-br from-brand-tint via-paper to-[#e6f0fb] p-5 md:mt-6 md:p-8 lg:grid-cols-[1.3fr_1fr] lg:items-center [&>*]:min-w-0">
+        <span aria-hidden className="pointer-events-none absolute end-0 top-0 h-48 w-48 rounded-full bg-[#10a34a]/20 blur-3xl" />
+        <span aria-hidden className="pointer-events-none absolute bottom-0 start-1/3 h-36 w-36 rounded-full bg-deal/15 blur-3xl" />
+        <div className="relative z-10">
+          <h1 className="max-w-xl text-balance text-3xl font-bold leading-tight tracking-tight md:text-5xl">{t.heroTitle}</h1>
           <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-soft md:text-base">{t.heroLead(s.gap || 20, s.shops)}</p>
           <div className="mt-5 max-w-xl">
             <SearchBox lang={lang} labels={searchLabels(t, true)} size="lg" />
+            <div className="mt-3 grid grid-cols-2 gap-2 text-sm font-semibold">
+              <Link className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand/30 bg-paper px-2 py-2 text-center text-brand-deep hover:bg-brand-tint" href={lp(lang, "/scanner")}><ScanBarcode aria-hidden className="size-5 shrink-0" />{t.scanTitle}</Link>
+              <Link className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand/30 bg-paper px-2 py-2 text-center text-brand-deep hover:bg-brand-tint" href={lp(lang, "/favoris")}><ShoppingBasket aria-hidden className="size-5 shrink-0" />{t.basket}</Link>
+            </div>
           </div>
           <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
             <span className="text-ink-soft">{t.frequent}</span>

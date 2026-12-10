@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
 export default function LangSwitch({ lang, label, code }: { lang: "fr" | "ar"; label: string; code: string }) {
-  const path = usePathname() || "/";
+  const path = (usePathname() || "/").replace(/^\/fr(?=\/|$)/, "") || "/";
   const sp = useSearchParams();
   const bare = lang === "ar" ? path.replace(/^\/ar(?=\/|$)/, "") || "/" : path;
   const target = lang === "ar" ? bare : `/ar${bare === "/" ? "" : bare}`;

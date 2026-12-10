@@ -10,7 +10,7 @@ type Suggest = {
   categories: { id: string; name: string }[];
 };
 
-export type SearchLabels = { placeholder: string; button: string; products: string; all: string; recent: string; shopsOne: string; shopsMany: string };
+export type SearchLabels = { clear: string; placeholder: string; button: string; products: string; all: string; recent: string; shopsOne: string; shopsMany: string };
 
 const RECENT_KEY = "paramin:recent";
 
@@ -146,7 +146,7 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
           className={`min-w-0 flex-1 bg-transparent px-2 outline-none placeholder:text-ink-soft/70 ${big ? "text-base sm:text-lg" : "text-[15px]"}`}
         />
         {q ? (
-          <button type="button" onClick={() => { setQ(""); inputRef.current?.focus(); }} aria-label="×" className="self-center rounded-full p-1 text-ink-soft hover:bg-mist">
+          <button type="button" onClick={() => { setQ(""); inputRef.current?.focus(); }} aria-label={labels.clear} className="self-center rounded-full p-1 text-ink-soft hover:bg-mist">
             <X className="h-4 w-4" />
           </button>
         ) : null}

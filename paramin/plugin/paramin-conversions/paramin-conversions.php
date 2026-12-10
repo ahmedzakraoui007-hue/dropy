@@ -3,7 +3,7 @@
  * Plugin Name: Paramini – suivi des commandes
  * Plugin URI: https://paramin.dropy.store/espace-para/abonnement
  * Description: Indique à Paramini quelles commandes viennent de ses visiteurs. Aucune donnée personnelle du client n'est envoyée : seulement le numéro de commande, le montant et l'identifiant du clic.
- * Version: 1.0.0
+ * Version: 1.0.2
  * Author: Paramini
  * Requires at least: 5.8
  * Requires PHP: 7.4
@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('PARAMIN_CONVERSIONS_ENDPOINT', 'https://paramin.dropy.store/api/conversion');
+define('PARAMIN_CONVERSIONS_ENDPOINT', 'https://paramini.tn/api/conversion');
 define('PARAMIN_CONVERSIONS_COOKIE', 'paramin_clid');
 
 add_action('before_woocommerce_init', function () {
@@ -95,10 +95,23 @@ function paramin_conversions_post($payload)
     return $code >= 200 && $code < 300;
 }
 
-function paramin_conversions_maybe_send($order)
+function paramin_schedule_retry($order, $attempt)
+{
+    if ($attempt >= 5) {
+        return;
+    }
+    $args = array($order->get_id(), $attempt + 1);
+    if (!wp_next_scheduled('paramin_retry_conversion', $args)) {
+        wp_schedule_single_event(time() + 300 * (2 ** $attempt), 'paramin_retry_conversion', $args);
+    }
+}
+
+function paramin_conversions_maybe_send($order, $attempt = 0)
 {
     $clid = $order->get_meta('_paramin_clid');
-    if (!$clid || $order->get_meta('_paramin_sent')) {
+    $net = round((float) $order->get_total() - (float) $order->get_total_refunded(), 3);
+    $previous = $order->get_meta('_paramin_net');
+    if (!$clid || ($order->get_meta('_paramin_sent') && $previous !== '' && (float) $previous === $net)) {
         return;
     }
     if (!in_array($order->get_status(), array('processing', 'completed', 'on-hold'), true)) {
@@ -107,31 +120,43 @@ function paramin_conversions_maybe_send($order)
     $ok = paramin_conversions_post(array(
         'click' => $clid,
         'order' => (string) $order->get_order_number(),
-        'total' => (float) $order->get_total() - (float) $order->get_total_refunded(),
+        'total' => $net,
         'items' => (int) $order->get_item_count(),
         'currency' => $order->get_currency(),
     ));
     if ($ok) {
         $order->update_meta_data('_paramin_sent', time());
+        $order->update_meta_data('_paramin_net', $net);
         $order->save();
+    } else {
+        paramin_schedule_retry($order, $attempt);
     }
 }
 
-add_action('woocommerce_order_status_changed', function ($order_id, $from, $to, $order) {
-    if (!$order instanceof WC_Order) {
-        $order = wc_get_order($order_id);
-    }
+function paramin_sync_conversion($order_id, $attempt = 0)
+{
+    $order = wc_get_order($order_id);
     if (!$order || !$order->get_meta('_paramin_clid')) {
         return;
     }
-    if (in_array($to, array('cancelled', 'refunded', 'failed'), true)) {
+    if (in_array($order->get_status(), array('cancelled', 'refunded', 'failed'), true)) {
         if ($order->get_meta('_paramin_sent')) {
-            paramin_conversions_post(array('order' => (string) $order->get_order_number(), 'cancel' => true));
+            $ok = paramin_conversions_post(array('order' => (string) $order->get_order_number(), 'cancel' => true));
+            if ($ok) {
+                $order->delete_meta_data('_paramin_sent');
+                $order->save();
+            } else {
+                paramin_schedule_retry($order, $attempt);
+            }
         }
         return;
     }
-    paramin_conversions_maybe_send($order);
-}, 20, 4);
+    paramin_conversions_maybe_send($order, $attempt);
+}
+
+add_action('woocommerce_order_refunded', 'paramin_sync_conversion', 20, 1);
+add_action('paramin_retry_conversion', 'paramin_sync_conversion', 10, 2);
+add_action('woocommerce_order_status_changed', 'paramin_sync_conversion', 20, 1);
 
 add_action('admin_menu', function () {
     add_submenu_page('woocommerce', 'Paramini', 'Paramini', 'manage_woocommerce', 'paramin-conversions', 'paramin_conversions_settings_page');

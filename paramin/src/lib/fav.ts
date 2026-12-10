@@ -5,12 +5,14 @@ export type Fav = { id: string; price: number | null };
 
 export function parseFavs(raw: string | undefined | null): Fav[] {
   if (!raw) return [];
-  return decodeURIComponent(raw)
+  let decoded: string;
+  try { decoded = decodeURIComponent(raw); } catch { return []; }
+  return decoded
     .split("|")
     .map((x) => {
       const [id, p] = x.split(":");
       const price = p ? Number(p) : NaN;
-      return /^[0-9a-f]{8}$/.test(id) ? { id, price: Number.isFinite(price) ? price : null } : null;
+      return /^(?:[0-9a-f]{8}|[0-9a-f]{16})$/.test(id) ? { id, price: Number.isFinite(price) ? price : null } : null;
     })
     .filter((x): x is Fav => x !== null)
     .slice(0, FAV_MAX);

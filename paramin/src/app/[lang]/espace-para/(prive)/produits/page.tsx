@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Search } from "lucide-react";
+import { getT, fmtDate } from "@/lib/i18n";
 import { fmt } from "@/lib/catalog";
 import { getPT } from "@/lib/i18n-partner";
 import { getPartner, myProducts, type MyRow } from "@/lib/partner";
 import { lp, type Lang } from "@/lib/site";
 import ProductImage from "@/components/ProductImage";
 
-const FILTERS = ["first", "behind", "solo", "out"] as const;
+const FILTERS = ["first", "behind", "solo", "out", "stale"] as const;
 type F = (typeof FILTERS)[number];
 const PER = 50;
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -32,8 +33,14 @@ export default async function MyProducts({ params, searchParams }: { params: Pro
       return words.every((w) => hay.includes(w));
     });
   }
-  const counts = Object.fromEntries(FILTERS.map((k) => [k, all.filter((r) => r.status === k).length])) as Record<F, number>;
-  const rows = f ? all.filter((r) => r.status === f) : all;
+  const { t } = getT(lang);
+  const cutoff = Date.now() - 72 * 3600000;
+  const checked = (row: MyRow) => row.p.offers.find(o => o.shop === shop.id)?.checkedAt;
+  const matches = (row: MyRow, filter: F) => filter === "stale"
+    ? !(Date.parse(checked(row) ?? "") >= cutoff)
+    : row.status === filter;
+  const counts = Object.fromEntries(FILTERS.map((k) => [k, all.filter((r) => matches(r, k)).length])) as Record<F, number>;
+  const rows = f ? all.filter((r) => matches(r, f)) : all;
   const pages = Math.max(1, Math.ceil(rows.length / PER));
   const page = Math.min(pages, Math.max(1, Number(sp.p) || 1));
   const href = (over: { f?: F | null; p?: number }) => {
@@ -57,7 +64,7 @@ export default async function MyProducts({ params, searchParams }: { params: Pro
     ) : (
       <span className="rounded bg-deal-tint px-1.5 py-0.5 text-xs font-semibold text-deal num">{pt.stBehind(r.rank, r.of, Math.round(r.gapPct * 10) / 10)}</span>
     );
-  const chips: [F | null, string, number][] = [[null, pt.fAll, all.length], ["first", pt.stFirst, counts.first], ["behind", pt.stBehindShort, counts.behind], ["solo", pt.stSolo, counts.solo], ["out", pt.pvOut, counts.out]];
+  const chips: [F | null, string, number][] = [[null, pt.fAll, all.length], ["first", pt.stFirst, counts.first], ["behind", pt.stBehindShort, counts.behind], ["solo", pt.stSolo, counts.solo], ["out", pt.pvOut, counts.out], ["stale", t.checkPrice, counts.stale]];
 
   return (
     <div>
@@ -85,6 +92,7 @@ export default async function MyProducts({ params, searchParams }: { params: Pro
                 <span className="min-w-0 flex-1">
                   <span className="block text-xs uppercase text-ink-soft">{r.p.brand}</span>
                   <span className="line-clamp-1" dir="auto">{r.p.title}</span>
+                  <span className="block text-xs text-ink-soft">{checked(r) ? fmtDate(checked(r), lang, true) : t.unknownDate}</span>
                 </span>
                 <span className="shrink-0 text-end">
                   <span className="block font-semibold num">{fmt(r.mine)} DT</span>

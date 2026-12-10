@@ -5,6 +5,7 @@ next-env.d.ts
 data/raw
 data/crawl.log
 data/clicks.jsonl
+data/catalog.pre-audit.bak
 data/catalog.json
 data/*.log
 .env*

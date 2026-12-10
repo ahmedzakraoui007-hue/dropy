@@ -4,7 +4,8 @@ import { fmt, getProductById, getShop } from "@/lib/catalog";
 import { SITE_URL } from "@/lib/site";
 
 const cell = (v: string | number | null | undefined) => {
-  const s = v == null ? "" : String(v);
+  const raw = v == null ? "" : String(v);
+  const s = typeof v === "string" && /^\s*[=+@-]/.test(raw) ? "'" + raw : raw;
   return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
@@ -12,7 +13,8 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const partner = await getPartner();
   if (!partner) return NextResponse.redirect(new URL("/espace-para/connexion", url.origin));
-  const shop = partner.shops.find((s) => s.id === url.searchParams.get("shop")) || partner.shops[0];
+  const requested = url.searchParams.get("shop");
+  const shop = requested ? partner.shops.find((s) => s.id === requested) : partner.shops[0];
   if (!shop) return new NextResponse("Forbidden", { status: 403 });
   const type = url.searchParams.get("type") === "opportunites" ? "opportunites" : "prix";
   const lines: (string | number | null)[][] = [];

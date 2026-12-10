@@ -1,3 +1,4 @@
+import { OfferOrder, OrderedRows } from "@/components/OfferOrder";
 import SponsoredBlock from "@/components/SponsoredBlock";
 import { getSponsorships, pickSponsor, sponsorProducts } from "@/lib/sponsors";
 import type { Metadata } from "next";
@@ -79,7 +80,11 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   const similar = search({ category: p.category, brand: p.brandSlug ?? undefined, perPage: 14, onlyCompared: true })
     .items.filter((x) => x.id !== p.id && !sizes.some((s) => s.id === x.id))
     .slice(0, 6);
-  const crawled = (shop: string) => c.shops.find((s) => s.id === shop)?.crawledAt;
+  function checked(date?: string | null) {
+    if (!date || !Number.isFinite(Date.parse(date))) return t.unknownDate;
+    const stale = Date.now() - Date.parse(date) > 72 * 3600000;
+    return fmtDate(date, lang, true) + (stale ? " · " + t.checkPrice : "");
+  }
   const today = fmtDate(c.generatedAt, lang);
   const shopName = (id: string) => getShop(id)?.name ?? id;
   const url = abs(lang, `/produit/${p.slug}`);
@@ -222,9 +227,10 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
         <h2 id="offres" className="border-b border-line pb-2 text-lg font-semibold md:text-xl">
           {t.offersTitle} <span className="text-base font-normal text-ink-soft">· {t.offersSub(shown.length)}</span>
         </h2>
+        <OfferOrder totals={inStock.map(o => ship.get(o.shop)?.total ?? null)} labels={{ price: t.bareSort, total: t.deliveredSort, help: t.sortHelp }}>
         <ul className="mt-3 space-y-3 md:hidden">
-          {shown.map((o, i) => {
-            const best = o.inStock && i === 0;
+          <OrderedRows>{shown.map((o) => {
+            const best = o.inStock && o === cheapest;
             const d = ship.get(o.shop);
             const sh = shippingOf(o.shop, settings[o.shop]);
             const delta = cheapest && o.inStock ? o.price - cheapest.price : null;
@@ -240,7 +246,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                       {settings[o.shop]?.partner ? <span className="whitespace-nowrap rounded border border-brand px-1.5 py-0.5 text-[11px] font-medium text-brand">{pt.partnerBadge}</span> : null}
                     </p>
                     <p className="mt-0.5 text-xs text-ink-soft">
-                      <span className={o.inStock ? "font-medium text-brand" : "font-medium text-alert"}>{o.inStock ? t.inStock : t.outOfStock}</span> · {fmtDate(crawled(o.shop), lang, true)}
+                      <span className={o.inStock ? "font-medium text-brand" : "font-medium text-alert"}>{o.inStock ? t.inStock : t.outOfStock}</span> · {checked(o.checkedAt)}
                     </p>
                   </div>
                   <div className="shrink-0 text-end">
@@ -286,7 +292,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                 </a>
               </li>
             );
-          })}
+          })}</OrderedRows>
         </ul>
         <table className="mt-0 hidden w-full text-sm md:table">
           <thead className="text-xs text-ink-soft">
@@ -300,8 +306,8 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
             </tr>
           </thead>
           <tbody>
-            {shown.map((o, i) => {
-              const best = o.inStock && i === 0;
+            <OrderedRows>{shown.map((o) => {
+              const best = o.inStock && o === cheapest;
               const delta = cheapest && o.inStock ? o.price - cheapest.price : null;
               return (
                 <tr key={o.shop} className={`border-b border-line ${best ? "bg-brand-tint" : ""}`}>
@@ -328,7 +334,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                   </td>
                   <td className="py-3.5 pe-4">
                     <span className={`text-sm ${o.inStock ? "text-brand" : "text-alert"}`}>{o.inStock ? t.inStock : t.outOfStock}</span>
-                    <span className="block text-xs text-ink-soft">{fmtDate(crawled(o.shop), lang, true)}</span>
+                    <span className="block text-xs text-ink-soft">{checked(o.checkedAt)}</span>
                   </td>
                   <td className="py-3.5 pe-4 text-end">
                     <span className={`text-base font-semibold num ${best ? "text-brand" : ""}`}>{fmt(o.price)} DT</span>
@@ -356,9 +362,10 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                   </td>
                 </tr>
               );
-            })}
+            })}</OrderedRows>
           </tbody>
         </table>
+        </OfferOrder>
         {gone.length ? (
           <details className="mt-4 rounded-lg border border-line">
             <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-ink-soft hover:text-ink">{t.goneTitle(gone.length)}</summary>
@@ -370,7 +377,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                     <span className="font-medium text-ink">{shopName(o.shop)}</span> · <span className="text-alert">{t.outOfStock}</span>
                   </span>
                   <span className="text-xs num">
-                    {t.lastPrice} {fmt(o.price)} DT · {fmtDate(crawled(o.shop), lang)}
+                    {t.lastPrice} {fmt(o.price)} DT · {checked(o.checkedAt)}
                   </span>
                 </li>
               ))}

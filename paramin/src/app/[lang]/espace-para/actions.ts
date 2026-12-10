@@ -53,7 +53,11 @@ async function writeSettings(supabase: NonNullable<Awaited<ReturnType<typeof get
   return insertError;
 }
 
-const ID_RE = /([0-9a-f]{8})(?:[/?#].*)?$/i;
+function isPartnerPath(path: string) {
+  return /^\/(?:ar\/)?espace-para(?:[/?#]|$)/.test(path) && !path.includes("\\");
+}
+
+const ID_RE = /([0-9a-f]{16}|[0-9a-f]{8})(?:[/?#].*)?$/i;
 
 export async function saveSettings(form: FormData) {
   const lang = langOf(form.get("lang"));
@@ -98,7 +102,7 @@ export async function toggleFollow(form: FormData) {
   else if (target && target !== shop && set.size < 8) set.add(target);
   const error = await writeSettings(partner.supabase, shop, { followed: [...set] });
   if (error) console.error("paramin follow", error.message);
-  redirect(back.startsWith("/") ? back : lp(lang, "/espace-para/concurrents"));
+  redirect(isPartnerPath(back) ? back : lp(lang, "/espace-para/concurrents"));
 }
 
 export async function toggleExclude(form: FormData) {
@@ -115,5 +119,5 @@ export async function toggleExclude(form: FormData) {
   const error = await writeSettings(partner.supabase, shop, { excluded_products: [...set] });
   if (error) console.error("paramin exclude", error.message);
   revalidatePath("/", "layout");
-  redirect(back.startsWith("/") ? back : lp(lang, "/espace-para"));
+  redirect(isPartnerPath(back) ? back : lp(lang, "/espace-para"));
 }
