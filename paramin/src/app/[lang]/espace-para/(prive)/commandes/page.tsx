@@ -18,12 +18,14 @@ export default async function Orders({ params, searchParams }: { params: Promise
   const sub = await getSubscription(partner.supabase, shop.id);
   const pct = sub?.commission_pct ?? 2;
   const stats = await conversionStats(partner.supabase, shop.id, pct);
+  const cur = lang === "ar" ? "د.ت" : "DT";
+  const shopQuery = partner.shops.length > 1 ? `?shop=${encodeURIComponent(shop.id)}` : "";
   const kpis: [string, string][] = [
     [String(stats.thisMonth.orders), pt.kOrders],
-    [`${fmt(stats.thisMonth.revenue)} DT`, pt.kRevenue],
-    [`${fmt(stats.thisMonth.commission)} DT`, `${pt.kCommission} (${pct} %)`],
+    [`${fmt(stats.thisMonth.revenue)} ${cur}`, pt.kRevenue],
+    [`${fmt(stats.thisMonth.commission)} ${cur}`, `${pt.kCommission} (${pct} %)`],
   ];
-  const pixel = `${SITE_URL}/api/conversion?key=${sub?.tracking_key ?? "VOTRE_CLE"}&click={pmclid}&order={numero}&total={montant}`;
+  const webhook = `POST ${SITE_URL}/api/conversion  {"key":"${sub?.tracking_key ?? "VOTRE_CLE"}","click":"{pmclid}","order":"{numero}","total":89.5,"currency":"TND"}`;
 
   return (
     <div className="space-y-10">
@@ -58,7 +60,7 @@ export default async function Orders({ params, searchParams }: { params: Promise
                       <td className="px-3 py-2 num">#{r.order_ref}</td>
                       <td className="px-3 py-2">
                         {p ? (
-                          <Link href={lp(lang, `/espace-para/produit/${p.slug}`)} className="line-clamp-1 hover:text-brand" dir="auto">
+                          <Link href={`${lp(lang, `/espace-para/produit/${p.slug}`)}${shopQuery}`} className="line-clamp-1 hover:text-brand" dir="auto">
                             {p.title}
                           </Link>
                         ) : (
@@ -67,7 +69,7 @@ export default async function Orders({ params, searchParams }: { params: Promise
                       </td>
                       <td className="px-3 py-2 text-end font-semibold num">
                         {r.cancelled ? <span className="me-2 text-xs font-normal no-underline">{pt.cancelled}</span> : null}
-                        {fmt(r.total)} DT
+                        {fmt(r.total)} {r.currency === "TND" ? cur : r.currency}
                       </td>
                     </tr>
                   );
@@ -108,7 +110,7 @@ export default async function Orders({ params, searchParams }: { params: Promise
                 <p className="text-sm font-medium">{pt.otherTitle}</p>
                 <p className="mt-1 text-xs text-ink-soft">{pt.otherSub}</p>
                 <code className="mt-2 block select-all break-all rounded-md border border-line bg-mist px-3 py-2 text-xs" dir="ltr">
-                  {pixel}
+                  {webhook}
                 </code>
               </div>
             </div>

@@ -71,7 +71,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
         </div>
         <p className="mt-3 text-xs text-ink-soft">{t.planNote}</p>
       </section>
-      <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Paramini : référencer ma parapharmacie")}&body=${encodeURIComponent(t.addMsg)}`} className="mt-8 inline-flex items-center gap-2 rounded-md bg-brand px-5 py-3 font-medium text-paper hover:bg-brand-deep">
+      <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(lang === "ar" ? "Paramini : إدراج البارافارماسي متاعي" : "Paramini : référencer ma parapharmacie")}&body=${encodeURIComponent(t.addMsg)}`} className="mt-8 inline-flex items-center gap-2 rounded-md bg-brand px-5 py-3 font-medium text-paper hover:bg-brand-deep">
         <Mail className="h-5 w-5" />
         {t.addBtn}
       </a>

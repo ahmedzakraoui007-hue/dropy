@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { exchangeCode, startSession } from "@/app/[lang]/espace-para/actions";
+import { exchangeCode } from "@/app/[lang]/espace-para/actions";
 
 export default function AuthCallback({ lang, waiting, failed, retry }: { lang: "fr" | "ar"; waiting: string; failed: string; retry: string }) {
   const [error, setError] = useState(false);
@@ -11,15 +11,10 @@ export default function AuthCallback({ lang, waiting, failed, retry }: { lang: "
   useEffect(() => {
     if (done.current) return;
     done.current = true;
-    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
     const query = new URLSearchParams(window.location.search);
-    const access = hash.get("access_token");
-    const refresh = hash.get("refresh_token");
     const code = query.get("code");
-    if (access && refresh) {
-      window.history.replaceState(null, "", window.location.pathname);
-      startSession(lang, access, refresh);
-    } else if (code) {
+    if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    if (code) {
       exchangeCode(lang, code);
     } else {
       setError(true);

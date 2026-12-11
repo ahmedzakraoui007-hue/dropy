@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getPT } from "@/lib/i18n-partner";
-import { competitorsOf, getPartner, getSettings, versus } from "@/lib/partner";
+import { competitorsOf, getPartner, getSettings, getSubscription, hasProAccess, versus } from "@/lib/partner";
 import { toggleFollow } from "../../actions";
 import { fmt, getShop } from "@/lib/catalog";
 import { lp, type Lang } from "@/lib/site";
@@ -16,6 +16,7 @@ export default async function Competitors({ params, searchParams }: { params: Pr
   if (!partner) redirect(lp(lang, "/espace-para/connexion"));
   const shop = partner.shops.find((s) => s.id === sp.shop) || partner.shops[0];
   if (!shop) return null;
+  if (!hasProAccess(await getSubscription(partner.supabase, shop.id))) redirect(`${lp(lang, "/espace-para/abonnement")}?shop=${encodeURIComponent(shop.id)}&locked=1`);
   const q = (extra: Record<string, string>) => {
     const u = new URLSearchParams({ ...(partner.shops.length > 1 ? { shop: shop.id } : {}), ...extra });
     const s = u.toString();

@@ -28,7 +28,8 @@ export default async function PartnerProduct({ params, searchParams }: { params:
   const others = inStock.filter((o) => o.shop !== shop.id);
   const rank = mine?.inStock ? inStock.findIndex((o) => o.shop === shop.id) + 1 : 0;
   const best = others[0];
-  const [changes, settings] = await Promise.all([productChanges(partner.supabase, p.id), getSettings(partner.supabase, shop.id)]);
+  const [changes, settings] = await Promise.all([productChanges(partner.supabase, p.id, shop.id), getSettings(partner.supabase, shop.id)]);
+  const cur = lang === "ar" ? "د.ت" : "DT";
   const hidden = settings.excluded_products.includes(p.id);
   const self = lp(lang, `/espace-para/produit/${p.slug}`) + (partner.shops.length > 1 ? `?shop=${encodeURIComponent(shop.id)}` : "");
 
@@ -88,12 +89,14 @@ export default async function PartnerProduct({ params, searchParams }: { params:
                   {!o.inStock ? <span className="text-xs text-ink-soft">{pt.pvOut}</span> : null}
                 </span>
                 <span className="shrink-0 text-end num">
-                  <span className="font-semibold">{fmt(o.price)} DT</span>
+                  <span className="font-semibold">{fmt(o.price)} {cur}</span>
                   {promo ? <span className="block text-xs text-ink-soft line-through">{fmt(o.regular!)}</span> : null}
                 </span>
-                <a href={o.url} target="_blank" rel="noopener nofollow" aria-label={getShop(o.shop)?.name ?? o.shop} className="text-ink-soft hover:text-brand">
-                  <ExternalLink className="h-4 w-4" />
-                </a>
+                {/^https?:\/\//i.test(o.url) ? (
+                  <a href={o.url} target="_blank" rel="noopener noreferrer nofollow" aria-label={getShop(o.shop)?.name ?? o.shop} className="text-ink-soft hover:text-brand">
+                    <ExternalLink className="h-4 w-4" />
+                  </a>
+                ) : null}
               </li>
             );
           })}
@@ -117,12 +120,12 @@ export default async function PartnerProduct({ params, searchParams }: { params:
                   {out ? (
                     <span className="text-deal">{pt.pvWentOut}</span>
                   ) : back ? (
-                    <span className="text-brand">{pt.pvBackStock}{n != null ? ` · ${fmt(n)} DT` : ""}</span>
+                    <span className="text-brand">{pt.pvBackStock}{n != null ? ` · ${fmt(n)} ${cur}` : ""}</span>
                   ) : (
                     <span className={`flex items-center gap-1 num ${dir < 0 ? "text-brand" : dir > 0 ? "text-deal" : ""}`}>
                       {dir < 0 ? <ArrowDown className="h-3.5 w-3.5" /> : dir > 0 ? <ArrowUp className="h-3.5 w-3.5" /> : null}
                       {o != null ? <span className="text-ink-soft line-through">{fmt(o)}</span> : null}
-                      {n != null ? <span className="font-semibold">{fmt(n)} DT</span> : null}
+                      {n != null ? <span className="font-semibold">{fmt(n)} {cur}</span> : null}
                     </span>
                   )}
                 </li>

@@ -26,7 +26,7 @@ function mail(a, p, shop) {
   const cta = ar ? "شوف الأسعار" : "Voir les prix";
   const foot = ar ? "وصلك الإيميل هذا على خاطر طلبت تنبيه سعر على Paramini. التنبيه وفى." : "Vous recevez cet e-mail car vous avez demandé une alerte de prix sur Paramini. Cette alerte est maintenant terminée.";
   const stop = ar ? "احذف المعطيات متاعي" : "Supprimer mes données";
-  const html = `<div dir="${ar ? "rtl" : "ltr"}" style="font-family:Arial,sans-serif;color:#1d2328;max-width:520px"><p style="font-size:20px;font-weight:bold;margin:0 0 12px">para<span style="color:#0a8f3c">min</span></p><p style="font-size:16px;font-weight:bold">${esc(p.title)}</p><p>${esc(lead)}</p><p><a href="${url}" style="display:inline-block;background:#0a8f3c;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">${cta}</a></p><p style="font-size:12px;color:#5f6b76">${foot} <a href="${unsub}" style="color:#5f6b76">${stop}</a></p></div>`;
+  const html = `<div dir="${ar ? "rtl" : "ltr"}" style="font-family:Arial,sans-serif;color:#1d2328;max-width:520px"><p style="font-size:20px;font-weight:bold;margin:0 0 12px">para<span style="color:#0a8f3c">mini</span></p><p style="font-size:16px;font-weight:bold">${esc(p.title)}</p><p>${esc(lead)}</p><p><a href="${esc(url)}" style="display:inline-block;background:#0a8f3c;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">${esc(cta)}</a></p><p style="font-size:12px;color:#5f6b76">${esc(foot)} <a href="${esc(unsub)}" style="color:#5f6b76">${esc(stop)}</a></p></div>`;
   return { subject, html, unsub };
 }
 
@@ -46,12 +46,18 @@ async function main() {
       continue;
     }
     const p = byId.get(a.product_id);
-    if (!p || p.minPrice == null || p.inStockCount < 1) continue;
+    if (!p || p.minPrice == null || p.minPrice < 0.5 || p.inStockCount < 1) continue;
+    const best = p.offers.find((o) => o.inStock);
+    if (best?.checkedAt && Date.now() - Date.parse(best.checkedAt) > 72 * 3600000) continue;
     const limit = a.target != null ? Number(a.target) : Number(a.start_price) * 0.99;
     if (p.minPrice <= limit && p.minPrice < Number(a.start_price)) due.push({ a, p });
   }
   console.log(`${alerts.length} alertes actives, ${due.length} à envoyer, ${expired.length} expirées.`);
-  if (expired.length && !dry) await rest(`paramin_price_alerts?id=in.(${expired.join(",")})`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+  if (expired.length && !dry) {
+    for (let i = 0; i < expired.length; i += 100) {
+      await rest(`paramin_price_alerts?id=in.(${expired.slice(i, i + 100).join(",")})`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+    }
+  }
   if (!due.length || dry) return;
   if ((!smtp && !resend) || !from) return console.log("Ni SMTP_HOST ni RESEND_API_KEY configuré : aucun e-mail envoyé.");
   const transport = smtp ? (await import("nodemailer")).default.createTransport(smtp) : null;

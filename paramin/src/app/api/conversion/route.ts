@@ -1,7 +1,25 @@
 import { NextResponse } from "next/server";
 
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
+const PIXEL_HEADERS = { "Content-Type": "image/gif", "Cache-Control": "no-store" };
+const NO_STORE = { "Cache-Control": "no-store" };
 const PIXEL = Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64");
+const hits = new Map<string, number[]>();
+
+function rateLimited(req: Request, max = 60, windowMs = 60_000) {
+  const ip = (req.headers.get("x-forwarded-for") || "local").split(",")[0].trim();
+  const now = Date.now();
+  const list = (hits.get(ip) || []).filter((ts) => now - ts < windowMs);
+  if (list.length >= max) {
+    hits.set(ip, list);
+    return true;
+  }
+  list.push(now);
+  hits.set(ip, list);
+  if (hits.size > 1000) {
+    for (const [k, v] of hits) if (!v.some((ts) => now - ts < windowMs)) hits.delete(k);
+  }
+  return false;
+}
 
 type Body = { key?: unknown; click?: unknown; order?: unknown; total?: unknown; items?: unknown; currency?: unknown; cancel?: unknown };
 
@@ -33,25 +51,24 @@ async function record(b: Body) {
   return String(await res.json());
 }
 
-export function OPTIONS() {
-  return new NextResponse(null, { status: 204, headers: CORS });
-}
-
 export async function POST(req: Request) {
+  if (rateLimited(req)) return NextResponse.json({ status: "rate_limited" }, { status: 429, headers: NO_STORE });
   let body: Body = {};
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ status: "invalid" }, { status: 400, headers: CORS });
+    return NextResponse.json({ status: "invalid" }, { status: 400, headers: NO_STORE });
   }
   const status = await record(body);
   const code = status === "ok" || status === "cancelled" ? 200 : status === "error" ? 502 : 422;
-  return NextResponse.json({ status }, { status: code, headers: CORS });
+  return NextResponse.json({ status }, { status: code, headers: NO_STORE });
 }
 
 export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
   if (sp.has("cancel")) return new NextResponse(null, { status: 405, headers: { Allow: "POST" } });
-  await record({ key: sp.get("key"), click: sp.get("click"), order: sp.get("order"), total: sp.get("total"), items: sp.get("items"), currency: sp.get("currency") });
-  return new NextResponse(PIXEL, { headers: { ...CORS, "Content-Type": "image/gif", "Cache-Control": "no-store" } });
+  if (!rateLimited(req)) {
+    await record({ key: sp.get("key"), click: sp.get("click"), order: sp.get("order"), total: sp.get("total"), items: sp.get("items"), currency: sp.get("currency") });
+  }
+  return new NextResponse(PIXEL, { headers: PIXEL_HEADERS });
 }

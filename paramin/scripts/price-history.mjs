@@ -29,14 +29,16 @@ async function main() {
   }
   const day = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Tunis" });
   const cutoff = new Date(Date.now() - KEEP_DAYS * 86400000).toISOString().slice(0, 10);
+  const graceCutoff = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
   const live = new Set();
   let changed = 0;
   for (const p of catalog.products) {
     live.add(p.id);
-    if (p.minPrice == null || p.inStockCount < 1) continue;
+    if (p.minPrice == null || p.inStockCount < 1 || p.minPrice < 0.5) continue;
     const price = Math.round(p.minPrice * 1000) / 1000;
     const list = items[p.id] || [];
     const last = list[list.length - 1];
+    if (last && price < last[1] * 0.25 && price < 2) continue;
     if (last && last[0] === day) {
       if (last[1] !== price) {
         last[1] = Math.min(last[1], price);
@@ -49,11 +51,12 @@ async function main() {
     items[p.id] = list;
   }
   for (const id of Object.keys(items)) {
+    const list = items[id];
     if (!live.has(id)) {
-      delete items[id];
+      const lastDay = list[list.length - 1]?.[0];
+      if (!lastDay || lastDay < graceCutoff) delete items[id];
       continue;
     }
-    const list = items[id];
     let i = 0;
     while (i < list.length - 1 && list[i + 1][0] < cutoff) i++;
     if (i) items[id] = list.slice(i);

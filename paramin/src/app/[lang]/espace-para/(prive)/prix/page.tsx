@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Download, Search } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getPT } from "@/lib/i18n-partner";
-import { getPartner, getSettings, positioning, visibility, type Line } from "@/lib/partner";
+import { getPartner, getSettings, getSubscription, hasProAccess, positioning, visibility, type Line } from "@/lib/partner";
 import { lp, type Lang } from "@/lib/site";
 import PartnerTable from "@/components/PartnerTable";
 
@@ -21,6 +21,7 @@ export default async function Prices({ params, searchParams }: { params: Promise
   if (!partner) redirect(lp(lang, "/espace-para/connexion"));
   const shop = partner.shops.find((s) => s.id === sp.shop) || partner.shops[0];
   if (!shop) return null;
+  if (!hasProAccess(await getSubscription(partner.supabase, shop.id))) redirect(`${lp(lang, "/espace-para/abonnement")}?shop=${encodeURIComponent(shop.id)}&locked=1`);
   const f = (FILTERS as readonly string[]).includes(sp.f || "") ? (sp.f as Filter) : null;
   const sort = (SORTS as readonly string[]).includes(sp.s || "") ? (sp.s as Sort) : "impact";
   const query = (sp.q || "").trim().slice(0, 80);

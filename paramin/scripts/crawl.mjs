@@ -1,9 +1,11 @@
 import { writeFile, mkdir } from "node:fs/promises";
 import { shops } from "./shops.mjs";
 
-const UA = "Mozilla/5.0 (compatible; ParaminBot/0.1; comparateur de prix parapharmacie Tunisie)";
+const UA = "Mozilla/5.0 (compatible; ParaminBot/0.1; +https://paramini.tn/a-propos; comparateur de prix parapharmacie Tunisie)";
 const DELAY_MS = 1200;
 const MAX_PAGES = 250;
+const CONCURRENCY = 6;
+const FAKE_EAN_RE = /^(1234567|2\d{12}$|0{4})/;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -32,7 +34,7 @@ export function extractEan(...candidates) {
     const runs = decode(c).match(/\d{8,14}/g) || [];
     for (const r of runs) {
       const code = r.length === 12 ? "0" + r : r;
-      if (validGtin(r) && !/^0+$/.test(r)) return code.length === 14 && code.startsWith("0") ? code.slice(1) : code;
+      if (validGtin(r) && !FAKE_EAN_RE.test(r)) return code.length === 14 && code.startsWith("0") ? code.slice(1) : code;
     }
   }
   return null;
@@ -40,25 +42,35 @@ export function extractEan(...candidates) {
 
 async function getJson(url, attempt = 1) {
   try {
-    const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(60000) });
+    const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(120000) });
     if (res.status === 429 || res.status >= 500) throw new Error(`HTTP ${res.status}`);
-    if (!res.ok) return { status: res.status, data: null };
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      if (res.status === 400 && /invalid_page_number$/.test(body?.code ?? "")) return { status: res.status, data: [] };
+      throw new Error("HTTP " + res.status);
+    }
     return { status: res.status, data: await res.json() };
   } catch (e) {
-    if (attempt >= 3) throw e;
-    await sleep(5000 * attempt);
+    if (attempt >= 6 || /^HTTP 4(?!29)/.test(e.message)) throw e;
+    await sleep(5000 * attempt + Math.random() * 2000);
     return getJson(url, attempt + 1);
   }
 }
 
-async function crawlWoo(shop) {
+export async function crawlWoo(shop) {
   const out = [];
-  for (let page = 1; page <= MAX_PAGES; page++) {
+  const seen = new Set();
+  const maxPages = shop.maxPages || MAX_PAGES;
+  for (let page = 1; page <= maxPages; page++) {
     const size = shop.pageSize || 100;
-    const qs = shop.noPerPage ? `page=${page}` : `per_page=${size}&page=${page}`;
+    const qs = shop.noPerPage ? `page=${page}` : `per_page=${size}&page=${page}&orderby=id&order=asc`;
     const { data } = await getJson(`${shop.url}${shop.apiPath || "/wp-json/wc/store/v1/products"}?${qs}`);
-    if (!Array.isArray(data) || data.length === 0) break;
+    if (!Array.isArray(data)) throw new Error("Réponse WooCommerce invalide");
+    if (data.length === 0) break;
     for (const p of data) {
+      const pid = String(p.id);
+      if (seen.has(pid)) continue;
+      seen.add(pid);
       const unit = 10 ** (p.prices?.currency_minor_unit ?? 3);
       const range = p.prices?.price_range;
       const price = Number(range?.min_amount ?? p.prices?.price) / unit;
@@ -85,11 +97,12 @@ async function crawlWoo(shop) {
   return out;
 }
 
-async function crawlShopify(shop) {
+export async function crawlShopify(shop) {
   const out = [];
   for (let page = 1; page <= MAX_PAGES; page++) {
     const { data } = await getJson(`${shop.url}/products.json?limit=250&page=${page}`);
-    const products = data?.products || [];
+    const products = data?.products;
+    if (!Array.isArray(products)) throw new Error("Réponse Shopify invalide");
     if (products.length === 0) break;
     for (const p of products) {
       const variants = p.variants || [];
@@ -123,18 +136,30 @@ async function main() {
   const only = process.argv.slice(2);
   const targets = only.length ? shops.filter((s) => only.includes(s.id)) : shops;
   await mkdir(new URL("../data/raw/", import.meta.url), { recursive: true });
-  const results = await Promise.allSettled(
-    targets.map(async (shop) => {
-      const offers = shop.type === "shopify" ? await crawlShopify(shop) : await crawlWoo(shop);
-      if (offers.length === 0) throw new Error("aucun produit lu, données précédentes conservées");
-      await writeFile(new URL(`../data/raw/${shop.id}.json`, import.meta.url), JSON.stringify({ shop: shop.id, crawledAt: new Date().toISOString(), offers }));
-      return { shop: shop.id, count: offers.length };
-    }),
-  );
+  const results = new Array(targets.length);
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < targets.length) {
+      const idx = cursor++;
+      const shop = targets[idx];
+      try {
+        const offers = shop.type === "shopify" ? await crawlShopify(shop) : await crawlWoo(shop);
+        if (offers.length === 0) throw new Error("aucun produit lu, données précédentes conservées");
+        await writeFile(new URL(`../data/raw/${shop.id}.json`, import.meta.url), JSON.stringify({ shop: shop.id, crawledAt: new Date().toISOString(), offers }));
+        results[idx] = { status: "fulfilled", value: { shop: shop.id, count: offers.length } };
+      } catch (reason) {
+        results[idx] = { status: "rejected", reason };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, targets.length) }, worker));
   console.log("");
+  let failed = 0;
   for (const [i, r] of results.entries()) {
+    if (r.status === "rejected") failed++;
     console.log(targets[i].id, r.status === "fulfilled" ? `${r.value.count} produits` : `ERREUR ${r.reason?.message}`);
   }
+  if (targets.length && failed === targets.length) process.exitCode = 1;
 }
 
 if (import.meta.main) main();

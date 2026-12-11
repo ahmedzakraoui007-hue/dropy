@@ -1,9 +1,30 @@
 import type { NextConfig } from "next";
 import path from "node:path";
 
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'" },
+];
+
 const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname),
-  outputFileTracingIncludes: { "/**": ["./data/catalog.json"], "/api/visuel": ["./node_modules/@fontsource/rubik/files/rubik-latin-{400,700,800}-normal.woff"] },
+  outputFileTracingIncludes: {
+    "/**": ["./data/catalog.json", "./data/history.json"],
+    "/api/visuel": ["./node_modules/@fontsource/rubik/files/rubik-latin-{400,700,800}-normal.woff"],
+  },
+  async headers() {
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      { source: "/espace-para/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
+      { source: "/ar/espace-para/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
+      { source: "/alerte/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
+      { source: "/ar/alerte/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
+    ];
+  },
 };
 
 export default nextConfig;

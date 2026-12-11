@@ -22,12 +22,12 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const sp = await searchParams;
   const seo = categorySeo[lang][id];
   if (!seo) return {};
-  const filtered = Object.keys(sp).some((k) => k !== "page");
+  const hasParams = Object.keys(sp).length > 0;
   return {
     title: { absolute: fill(seo.title, vars(id)) },
     description: fill(seo.description, vars(id)),
     alternates: alternates(lang, `/categorie/${id}`),
-    robots: filtered || id === "autres" ? { index: false, follow: true } : undefined,
+    robots: hasParams || id === "autres" ? { index: false, follow: true } : undefined,
     openGraph: { title: fill(seo.title, vars(id)), description: fill(seo.description, vars(id)) },
   };
 }

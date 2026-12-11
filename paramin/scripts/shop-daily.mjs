@@ -47,6 +47,7 @@ async function main() {
   if (dry) return console.log(rows.slice(0, 3));
   if (!base || !key) throw new Error("SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont requis.");
   await rest("paramin_shop_daily?on_conflict=day,shop", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(rows) });
+  if (process.argv.includes("--keep-history")) return;
   const cutoff = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);
   for (const t of ["paramin_impressions_daily", "paramin_search_daily", "paramin_shop_daily"]) await rest(`${t}?day=lt.${cutoff}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
   console.log("Relevé enregistré.");

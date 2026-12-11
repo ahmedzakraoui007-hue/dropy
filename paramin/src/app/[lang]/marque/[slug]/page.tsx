@@ -23,7 +23,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
     title: { absolute: getT(lang).t.brandTitle(b.name, v.shops, v.year) },
     description: fill(seo.description, v),
     alternates: alternates(lang, `/marque/${slug}`),
-    robots: b.count < 2 || Object.keys(sp).some((k) => k !== "page") ? { index: false, follow: true } : undefined,
+    robots: b.count < 2 || Object.keys(sp).length > 0 ? { index: false, follow: true } : undefined,
   };
 }
 
@@ -32,22 +32,24 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const b = brands().find((x) => x.slug === slug);
   if (!b) notFound();
   const { t } = getT(lang);
+  const sp = await searchParams;
+  const cats = brandCategories(slug);
   const v = { brand: b.name, count: b.count, shops: stats().shops, year: new Date().getFullYear() };
   return (
     <>
     <Results
       lang={lang}
       basePath={`/marque/${slug}`}
-      params={await searchParams}
+      params={sp}
       fixed={{ brand: slug }}
       title={b.name}
       schema
       intro={<StatsIntro lang={lang} t={t} filter={{ brand: slug }} lead={fill(brandSeo[lang].intro, v)} />}
       between={
-        brandCategories(slug).length ? (
+        cats.length ? (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             <span className="text-ink-soft">{t.byCategory} :</span>
-            {brandCategories(slug).map(([c, n]) => (
+            {cats.map(([c, n]) => (
               <Link key={c} href={lp(lang, `/marque/${slug}/${c}`)} className="text-brand hover:underline">
                 {t.catNames[c]} ({n})
               </Link>
@@ -58,7 +60,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     >
       <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: t.allBrands, path: "/marques" }, { name: b.name, path: `/marque/${slug}` }]} />
     </Results>
-    {Object.keys(await searchParams).length ? null : <BrandInsights slug={slug} name={b.name} lang={lang} t={t} />}
+    {Object.keys(sp).length ? null : <BrandInsights slug={slug} name={b.name} lang={lang} t={t} />}
     </>
   );
 }

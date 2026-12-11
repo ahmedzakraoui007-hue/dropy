@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { Smartphone } from "lucide-react";
 import { getT } from "@/lib/i18n";
 import { getPT } from "@/lib/i18n-partner";
-import { getPartner } from "@/lib/partner";
+import { getPartner, getSubscription, hasProAccess } from "@/lib/partner";
 import { lp, type Lang } from "@/lib/site";
 import Scanner from "@/components/Scanner";
 
@@ -15,6 +15,7 @@ export default async function PartnerScanner({ params, searchParams }: { params:
   if (!partner) redirect(lp(lang, "/espace-para/connexion"));
   const shop = partner.shops.find((s) => s.id === sp.shop) || partner.shops[0];
   if (!shop) return null;
+  if (!hasProAccess(await getSubscription(partner.supabase, shop.id))) redirect(`${lp(lang, "/espace-para/abonnement")}?shop=${encodeURIComponent(shop.id)}&locked=1`);
   const q = partner.shops.length > 1 ? `shop=${encodeURIComponent(shop.id)}&` : "";
   return (
     <div className="max-w-xl">

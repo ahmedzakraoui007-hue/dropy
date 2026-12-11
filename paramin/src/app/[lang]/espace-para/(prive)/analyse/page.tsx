@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getPT } from "@/lib/i18n-partner";
-import { breakdown, getPartner, type BreakdownRow } from "@/lib/partner";
+import { breakdown, getPartner, getSubscription, hasProAccess, type BreakdownRow } from "@/lib/partner";
 import { getT } from "@/lib/i18n";
 import { lp, type Lang } from "@/lib/site";
 
@@ -51,6 +51,7 @@ export default async function Analysis({ params, searchParams }: { params: Promi
   if (!partner) redirect(lp(lang, "/espace-para/connexion"));
   const shop = partner.shops.find((s) => s.id === sp.shop) || partner.shops[0];
   if (!shop) return null;
+  if (!hasProAccess(await getSubscription(partner.supabase, shop.id))) redirect(`${lp(lang, "/espace-para/abonnement")}?shop=${encodeURIComponent(shop.id)}&locked=1`);
   const brands = breakdown(shop.id, "brand").slice(0, 40);
   const cats = breakdown(shop.id, "category");
   return (

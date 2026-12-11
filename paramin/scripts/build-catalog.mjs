@@ -16,13 +16,17 @@ export const norm = (s) =>
 const BRAND_ALIASES = { doppelhertz: "doppelherz", gummyber: "gummybear", pediakid: "pediakids", aevene: "avene", momcosy: "momcozy", bioil: "biooil" };
 const BRAND_NAMES = { isdin: "ISDIN", larocheposay: "La Roche-Posay", aderma: "A-Derma", cerave: "CeraVe" };
 const PROMO_IMAGE_SHOPS = new Set(["paraessentiel", "pcommepara"]);
-const NOT_BRANDS = new Set(["coffret", "coffet", "pack", "promo", "promotion", "nouveaute", "offre"]);
+const NOT_BRANDS = new Set(["coffret", "coffet", "pack", "promo", "promotion", "nouveaute", "offre", "test", "mlpara", "mlparatunisie", "mapara", "maparatunisie", "lagrandepara", "laparadulac", "parahealth", "tunisiepara", "parashop", "pharmashop"]);
+const MAX_OFFER_PRICE = 5000;
+const FAKE_EAN_RE = /^(1234567|2\d{12}$|0{4})/;
+const httpUrl = (u) => typeof u === "string" && /^https?:\/\//i.test(u);
+const rootHost = (u) => { try { return new URL(u).hostname.replace(/^www\./i, "").toLowerCase(); } catch { return ""; } };
 
 const STOP = new Set(["de", "du", "des", "la", "le", "les", "et", "a", "au", "aux", "pour", "en", "avec", "un", "une", "the", "of", "offert", "offerte", "gratuit", "promo", "prix", "special", "nouveau", "new"]);
 
 const CATEGORIES = [
-  ["complements", ["gelule", "comprime", "capsule", "complement alimentaire", "magnesium", "omega", "zinc", "collagene", "sirop", "ampoule buvable", "probiotique", "spiruline", "multivitamine"]],
-  ["materiel", ["tensiometre", "thermometre", "glucometre", "bandelette", "pansement", "seringue", "attelle", "genouillere", "chevillere", "ceinture lombaire", "contention", "nebuliseur", "oxymetre", "masque chirurgical"]],
+  ["complements", ["gelule", "comprime", "capsule", "complement alimentaire", "magnesium", "omega", "zinc", "collagene", "sirop", "ampoule buvable", "probiotique", "spiruline", "multivitamine", "gummies", "sticks", "anti arthrosique"]],
+  ["materiel", ["tensiometre", "thermometre", "glucometre", "bandelette", "pansement", "seringue", "attelle", "genouillere", "chevillere", "ceinture lombaire", "contention", "nebuliseur", "oxymetre", "masque chirurgical", "pese personne", "amplificateur auditif", "appareil de massage", "protection auditive"]],
   ["solaire", ["spf", "solaire", "anthelios", "photoderm", "ecran", "apres soleil", "autobronz", "bronzage", "sun "]],
   ["bebe-maman", ["bebe", "baby", "enfant", "kids", "maternite", "grossesse", "vergeture", "couche", "biberon", "tetine", "mustela", "liniment"]],
   ["bucco-dentaire", ["dentifrice", "brosse a dent", "brosse dent", "bain de bouche", "gingiv", "haleine", "fil dentaire", "interdentaire", "blanchiment dent"]],
@@ -31,7 +35,7 @@ const CATEGORIES = [
   ["homme", ["homme", " men ", "for men", "rasage", "barbe", "after shave", "apres rasage"]],
   ["minceur", ["minceur", "cellulite", "drainant", "brule graisse", "ventre plat", "amincissant", "raffermissant corps"]],
   ["parfum", ["parfum", "eau de toilette", "eau de parfum", "brume parfumee", "eau de cologne"]],
-  ["corps", ["gel douche", "deodorant", "deo ", "savon", "corps", "lait corporel", "creme mains", "mains", "intime", "huile seche", "pied", "pieds", "douche", "bain"]],
+  ["corps", ["gel douche", "deodorant", "deo ", "savon", "corps", "lait corporel", "creme mains", "mains", "intime", "huile seche", "huile essentielle", "pied", "pieds", "douche", "bain"]],
   ["visage", ["visage", "serum", "creme", "contour des yeux", "contour yeux", "nettoyant", "micellaire", "demaquillant", "gommage", "masque", "lotion", "tonique", "hydratant", "anti age", "anti rides", "rides", "acne", "imperfection", "peau", "levres", "baume", "fluide", "gel"]],
 ];
 
@@ -79,7 +83,14 @@ function giftOf(name) {
 const MULTI_RE = /\b(lot de \d|lot \d|\d ?x ?\d+ ?(ml|g)|x ?[2-6]\b|[2-6] ?x\b|duo pack|pack duo|pack de \d)/;
 
 function sizeOf(name) {
-  const base = norm(name.replace(/(\d),(\d)/g, "$1.$2")).replace(/(^|\s)(\d{1,2}) (\d{3})(?=\s?(?:ml|g|mg|l)\b)/g, "$1$2$3");
+  const base = String(name || "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/(\d),(\d)/g, "$1.$2")
+    .replace(/[^a-z0-9.]+/g, " ")
+    .replace(/(^|\s)(\d{1,2}) (\d{3})(?=\s?(?:ml|g|mg|l)\b)/g, "$1$2$3")
+    .trim();
   const m = base.match(SIZE_RE);
   if (!m) {
     const c = base.match(COUNT_RE);
@@ -112,10 +123,10 @@ function slugify(s) {
 }
 
 const ambiguousPrefixes = new Set(["3a3575d4", "42af2833"]);
-const shortId = (key) => {
+const shortId = (key, extra = ambiguousPrefixes) => {
   const hash = createHash("sha1").update(key).digest("hex");
   const prefix = hash.slice(0, 8);
-  return ambiguousPrefixes.has(prefix) ? hash.slice(0, 16) : prefix;
+  return extra.has(prefix) ? hash.slice(0, 16) : prefix;
 };
 
 async function loadExclusions() {
@@ -134,9 +145,28 @@ async function loadExclusions() {
 
 async function main() {
   const exclusions = await loadExclusions();
+  let extra = [];
+  try {
+    extra = (await import("./shops-html.mjs")).htmlShops.map((s) => ({ id: s.id, name: s.name, url: s.url }));
+  } catch {}
+  const shopHosts = new Map([...shops, ...extra].map((s) => [s.id, rootHost(s.url)]));
   const files = (await readdir(rawDir)).filter((f) => f.endsWith(".json"));
   const crawls = await Promise.all(files.map(async (f) => JSON.parse(await readFile(new URL(f, rawDir), "utf8"))));
-  const offers = crawls.flatMap((c) => c.offers.map((o) => ({ ...o, rawEan: o.ean || null, checkedAt: c.checked ? c.checked[o.url] ?? null : c.crawledAt })));
+  for (const c of crawls) if (c.source === "dropy" && c.url) shopHosts.set(c.shop, rootHost(c.url));
+  const offers = crawls.flatMap((c) => c.offers.map((o) => {
+    const cleanEan = o.ean && /^\d{8,14}$/.test(o.ean) && !FAKE_EAN_RE.test(o.ean) ? o.ean : null;
+    const expectedHost = shopHosts.get(o.shop);
+    const offerHost = rootHost(o.url);
+    const urlOk = httpUrl(o.url) && (!expectedHost || offerHost === expectedHost || offerHost.endsWith("." + expectedHost));
+    return {
+      ...o,
+      ean: cleanEan,
+      rawEan: cleanEan,
+      image: httpUrl(o.image) ? o.image : null,
+      checkedAt: c.checked ? c.checked[o.url] ?? null : c.crawledAt,
+      _urlOk: urlOk,
+    };
+  })).filter((o) => o._urlOk && Number.isFinite(o.price) && o.price > 0 && o.price <= MAX_OFFER_PRICE);
 
   const brandMap = new Map();
   for (const o of offers) {
@@ -150,7 +180,7 @@ async function main() {
   }
   for (const k of [...brandMap.keys()]) if (NOT_BRANDS.has(k.replace(/ /g, ""))) brandMap.delete(k);
   const compact = (k) => {
-    const c = k.replace(/ (tunisie|tn|officiel|official)$/, "").replace(/ /g, "");
+    const c = k.replace(/ (tunisie|tn|officiel|official)( .*)?$/, "").replace(/ /g, "");
     return BRAND_ALIASES[c] || c;
   };
   const brandGroups = new Map();
@@ -269,8 +299,19 @@ async function main() {
     }
   }
   for (const [key, list] of groups) {
-    if (list.length < 3) continue;
+    if (list.length < 2) continue;
     const prices = list.map((o) => o.price).filter((x) => x > 0).sort((a, b) => a - b);
+    if (list.length === 2) {
+      if (prices.length === 2 && prices[1] / prices[0] >= 3) {
+        for (const o of list) {
+          o.ean = null;
+          o.splitFromEan = true;
+          evicted++;
+        }
+        groups.set(key, []);
+      }
+      continue;
+    }
     const med = prices[Math.floor(prices.length / 2)];
     if (!med) continue;
     const keep = [];
@@ -283,6 +324,7 @@ async function main() {
     }
     groups.set(key, keep);
   }
+  for (const [key, list] of [...groups]) if (!list.length) groups.delete(key);
   console.log(`${evicted} offres écartées de leur groupe pour prix aberrant`);
   const sigOf = (o) => (o.brandKey && o.size && o.tokens.size >= 2 ? `${o.brandKey}|${o.size.replace(/^(\d+(?:\.\d+)?)g$/, "$1ml")}|${[...o.tokens].sort().join(" ")}|${o.nums}|${spfOf(o.name) || ""}|${o.bundle ? 1 : 0}` : null);
   const medianOf = (list) => {
@@ -408,21 +450,29 @@ async function main() {
   const pending = [];
   for (const o of offers) {
     if (o.ean) continue;
-    let key = o.fuzzy && fuzzyToGroup.get(o.fuzzy);
-    if (key && key.startsWith("ean:") && groupShops.get(key)?.has(o.shop)) key = null;
-    if (!key) {
+    let key = !o.splitFromEan && o.fuzzy ? fuzzyToGroup.get(o.fuzzy) : null;
+    if (key) {
+      const target = groups.get(key) || [];
+      const med = medianOf(target);
+      const spf = spfOf(o.name);
+      const tSpf = target.map((x) => spfOf(x.name)).find(Boolean) || null;
+      if ((key.startsWith("ean:") && groupShops.get(key)?.has(o.shop)) || (med > 0 && (o.price < med * 0.45 || o.price > med * 2.2)) || (spf && tSpf && spf !== tSpf) || MULTI_RE.test(norm(o.name)) !== target.some((x) => MULTI_RE.test(norm(x.name)))) {
+        key = null;
+      }
+    }
+    if (!key && !o.splitFromEan) {
       key = looseMatch(o);
       if (key) {
         looseCount++;
         o.oldKey = o.fuzzy ? `fz:${o.fuzzy}` : `one:${o.shop}:${o.id}`;
       }
     }
-    key = key || (o.fuzzy ? `fz:${o.fuzzy}` : `one:${o.shop}:${o.id}`);
-    if (o.fuzzy && !fuzzyToGroup.has(o.fuzzy)) fuzzyToGroup.set(o.fuzzy, key);
+    key = key || (o.splitFromEan ? `one:${o.shop}:${o.id}` : o.fuzzy ? `fz:${o.fuzzy}` : `one:${o.shop}:${o.id}`);
+    if (!o.splitFromEan && o.fuzzy && !fuzzyToGroup.has(o.fuzzy)) fuzzyToGroup.set(o.fuzzy, key);
     add(key, o);
     remember(key, o);
     o.key = key;
-    if (!o.oldKey) pending.push(o);
+    if (!o.oldKey && !o.splitFromEan) pending.push(o);
   }
   for (let pass = 0; pass < 2; pass++) {
     for (const o of pending) {
@@ -460,11 +510,26 @@ async function main() {
   }
   console.log(`${looseCount} offres sans EAN rapprochées par le nom, ${mergedGroups} petits groupes fusionnés`);
 
+  const colliding = new Set(ambiguousPrefixes);
+  const seenPrefixes = new Map();
+  const registerPrefix = (k) => {
+    const p8 = createHash("sha1").update(k).digest("hex").slice(0, 8);
+    const prev = seenPrefixes.get(p8);
+    if (prev && prev !== k) colliding.add(p8);
+    else seenPrefixes.set(p8, k);
+  };
+  for (const [key, list] of groups) {
+    registerPrefix(key);
+    for (const o of list) if (o.oldKey && !groups.has(o.oldKey)) registerPrefix(o.oldKey);
+  }
+  const idOf = (k) => shortId(k, colliding);
+
   const aliases = {};
-  for (const [key, list] of groups) for (const o of list) if (o.oldKey && !groups.has(o.oldKey)) aliases[shortId(o.oldKey)] = shortId(key);
+  for (const [key, list] of groups) for (const o of list) if (o.oldKey && !groups.has(o.oldKey)) aliases[idOf(o.oldKey)] = idOf(key);
   const products = [];
   for (const [key, all] of groups) {
-    const list = all.filter((o) => !exclusions.get(o.shop)?.has(shortId(key)));
+    const pid = idOf(key);
+    const list = all.filter((o) => !exclusions.get(o.shop)?.has(pid));
     if (!list.length) continue;
     const byShop = new Map();
     for (const o of list) {
@@ -484,8 +549,8 @@ async function main() {
     const ean = key.startsWith("ean:") ? key.slice(4) : null;
     const eans = [...new Set(list.map((o) => o.rawEan).filter((e) => e && /^\d{8,14}$/.test(e) && e !== ean))].slice(0, 12);
     products.push({
-      id: shortId(key),
-      slug: `${slugify(title)}-${shortId(key)}`,
+      id: pid,
+      slug: `${slugify(title)}-${pid}`,
       title,
       brand: brandKey ? brandLabel(brandKey) : null,
       brandSlug: brandKey ? slugify(brandKey) : null,
@@ -505,10 +570,6 @@ async function main() {
 
   products.sort((a, b) => b.inStockCount - a.inStockCount || b.shopsCount - a.shopsCount);
 
-  let extra = [];
-  try {
-    extra = (await import("./shops-html.mjs")).htmlShops.map((s) => ({ id: s.id, name: s.name, url: s.url }));
-  } catch {}
   const known = new Set([...shops, ...extra].map((s) => s.id));
   const dropyShops = crawls.filter((c) => c.source === "dropy" && !known.has(c.shop)).map((c) => ({ id: c.shop, name: c.name || c.shop, url: c.url || "" }));
   const shopStats = [...shops, ...extra, ...dropyShops].map((s) => {

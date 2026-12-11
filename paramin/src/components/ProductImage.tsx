@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 const big = (url: string) => url.replace(/-\d{2,4}x\d{2,4}(?=\.(?:jpe?g|png|webp|gif)(?:\?|$))/i, "");
 
 export default function ProductImage({ images, alt, className = "", lazy = true, large = false }: { images: string[]; alt: string; className?: string; lazy?: boolean; large?: boolean }) {
-  const list = large ? [...new Set(images.flatMap((u) => [u, big(u)]))] : images;
+  const list = large ? [...new Set(images.flatMap((u) => [big(u), u]))] : images;
   const [i, setI] = useState(0);
   const ref = useRef<HTMLImageElement>(null);
 

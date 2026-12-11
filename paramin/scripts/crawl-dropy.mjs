@@ -1,6 +1,8 @@
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { decode, extractEan } from "./crawl.mjs";
 
 const base = (process.env.DROPY_URL || "https://dropy.store").replace(/\/$/, "");
+const httpUrl = (u) => typeof u === "string" && /^https?:\/\//i.test(u);
 
 async function main() {
   const res = await fetch(`${base}/api/paramini/offers`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(120000) });
@@ -12,23 +14,25 @@ async function main() {
   let n = 0;
   const keep = new Set();
   for (const store of data.stores || []) {
-    const id = `dropy-${store.slug}`.slice(0, 40);
+    const slug = String(store.slug || "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
+    if (!slug) continue;
+    const id = `dropy-${slug}`.slice(0, 40);
     const offers = (store.offers || []).map((o) => ({
       shop: id,
       id: String(o.id),
-      name: String(o.name || ""),
-      brand: o.brand || null,
-      ean: o.gtin && /^\d{8,14}$/.test(o.gtin) ? o.gtin : null,
+      name: decode(o.name),
+      brand: decode(o.brand) || null,
+      ean: extractEan(o.gtin),
       price: Number(o.price),
       regular: o.compareAt && Number(o.compareAt) > Number(o.price) ? Number(o.compareAt) : null,
       inStock: Boolean(o.inStock),
-      url: o.url,
-      image: o.image || null,
-      categories: o.category ? [o.category] : [],
-    })).filter((o) => o.price > 0 && o.url);
+      url: httpUrl(o.url) ? o.url : "",
+      image: httpUrl(o.image) ? o.image : null,
+      categories: o.category ? [decode(o.category)] : [],
+    })).filter((o) => Number.isFinite(o.price) && o.price > 0 && o.price <= 5000 && o.url);
     if (!offers.length) continue;
     keep.add(`${id}.json`);
-    await writeFile(new URL(`${id}.json`, dir), JSON.stringify({ shop: id, name: store.name, url: store.url, source: "dropy", crawledAt, offers }));
+    await writeFile(new URL(`${id}.json`, dir), JSON.stringify({ shop: id, name: decode(store.name) || id, url: httpUrl(store.url) ? store.url : "", source: "dropy", crawledAt, offers }));
     n++;
     console.log(`${id} ${offers.length} produits`);
   }

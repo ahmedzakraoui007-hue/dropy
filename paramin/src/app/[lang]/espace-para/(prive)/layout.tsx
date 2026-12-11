@@ -14,7 +14,10 @@ import PartnerNav, { MobileMenu, PartnerTitle, ShopSwitch } from "@/components/P
 import { logout } from "../actions";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Espace parapharmacie", robots: { index: false, follow: false } };
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const pt = getPT((await params).lang as Lang);
+  return { title: pt.area, robots: { index: false, follow: false } };
+}
 
 export default async function PartnerLayout({ children, params }: { children: React.ReactNode; params: Promise<{ lang: string }> }) {
   const lang = (await params).lang as Lang;

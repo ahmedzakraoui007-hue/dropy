@@ -11,6 +11,8 @@ export const runtime = "nodejs";
 export const revalidate = 3600;
 
 const fontFile = (weight: number) => path.join(process.cwd(), "node_modules", "@fontsource", "rubik", "files", `rubik-latin-${weight}-normal.woff`);
+let cachedFonts: Promise<[Buffer, Buffer, Buffer]> | null = null;
+const loadFonts = () => (cachedFonts ??= Promise.all([readFile(fontFile(400)), readFile(fontFile(700)), readFile(fontFile(800))]));
 const plain = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/-/g, " ").toLowerCase();
 const stripBrand = (title: string, brand: string | null) => {
   if (!brand) return title;
@@ -37,7 +39,7 @@ export async function GET(req: Request) {
   const drops = socialDrops(story ? 7 : 5);
   const s = stats();
   const host = SITE_URL.replace(/^https?:\/\//, "");
-  const [r400, r700, r800] = await Promise.all([readFile(fontFile(400)), readFile(fontFile(700)), readFile(fontFile(800))]);
+  const [r400, r700, r800] = await loadFonts();
 
   return new ImageResponse(
     (

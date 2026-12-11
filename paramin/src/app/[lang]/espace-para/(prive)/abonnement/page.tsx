@@ -20,6 +20,7 @@ export default async function Billing({ params, searchParams }: { params: Promis
   const pct = sub?.commission_pct ?? 2;
   const stats = await conversionStats(partner.supabase, shop.id, pct);
   const monthLabel = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString(lang === "ar" ? "ar-TN" : "fr-FR", { month: "long", year: "numeric" });
+  const cur = lang === "ar" ? "د.ت" : "DT";
   const line =
     st.kind === "trial" && sub?.trial_ends_at ? pt.subTrialEnds(fmtDate(sub.trial_ends_at, lang)) : st.kind === "active" && sub?.paid_until ? pt.subPaidUntil(fmtDate(sub.paid_until, lang)) : st.kind === "expired" ? pt.subExpired : pt.stNone;
 
@@ -75,8 +76,8 @@ export default async function Billing({ params, searchParams }: { params: Promis
                   <tr key={m.month}>
                     <td className="px-3 py-2 capitalize">{monthLabel(m.month)}</td>
                     <td className="px-3 py-2 text-end num">{m.orders}</td>
-                    <td className="px-3 py-2 text-end num">{fmt(m.revenue)} DT</td>
-                    <td className="px-3 py-2 text-end font-semibold num">{fmt(m.commission)} DT</td>
+                    <td className="px-3 py-2 text-end num">{fmt(m.revenue)} {cur}</td>
+                    <td className="px-3 py-2 text-end font-semibold num">{fmt(m.commission)} {cur}</td>
                   </tr>
                 ))}
               </tbody>

@@ -119,3 +119,31 @@ test("égalité entre boutiques distinctes et offres récentes", () => {
 test("clics attribués distincts hors annulations", () => {
   assert.equal(convertedClicks(["a", "b"], ["a", "a", "b", "c"].map(click_id => ({ click_id, cancelled: click_id === "b" }))), 1);
 });
+
+const { monthlySales, metricPages } = load("../src/lib/partner-metrics.ts");
+
+test("ventes au mois tunisien, annulations et devises", () => {
+  const order = { created_at: "2026-01-31T23:30:00Z", total: 125.125, currency: "TND", cancelled: false };
+  const result = monthlySales([order, order, { ...order, cancelled: true }, { ...order, currency: "EUR" }], 2);
+  assert.deepEqual(result.months, [{ month: "2026-02", orders: 3, revenue: 250.25, commission: 5.01 }]);
+});
+
+test("statistiques au-delà de mille lignes et erreur de lecture", async () => {
+  const rows = Array.from({ length: 1201 }, (_, i) => i);
+  assert.deepEqual(await metricPages(async (a, b) => ({ data: rows.slice(a, b + 1), error: null })), rows);
+  await assert.rejects(metricPages(async () => ({ data: null, error: new Error("offline") })), /offline/);
+});
+
+test("une page refusée ne doit pas remplacer le catalogue par une liste partielle", async t => {
+  const { crawlWoo, crawlShopify } = await import("./crawl.mjs");
+  const shop = { id: "test", url: "https://example.invalid", pageSize: 1 };
+  const product = { id: 1, name: "Test", prices: { price: "12000", currency_code: "TND" } };
+  const request = t.mock.method(globalThis, "fetch", async url => url.endsWith("page=1")
+    ? Response.json([product])
+    : new Response("", { status: 403 }));
+  await assert.rejects(crawlWoo(shop), /403/);
+  request.mock.mockImplementation(async () => Response.json({ code: "woocommerce_rest_invalid_page_number" }, { status: 400 }));
+  assert.deepEqual(await crawlWoo(shop), []);
+  request.mock.mockImplementation(async () => Response.json({}));
+  await assert.rejects(crawlShopify(shop), /Shopify/);
+});

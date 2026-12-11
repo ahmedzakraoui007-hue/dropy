@@ -30,7 +30,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
     title: { absolute: t.bcTitle(r.b.name, catName) },
     description: t.bcDesc(r.b.name, catName, r.s.count, stats().shops),
     alternates: alternates(lang, `/marque/${slug}/${cat}`),
-    robots: r.s.compared < 2 || Object.keys(sp).some((k) => k !== "page") ? { index: false, follow: true } : undefined,
+    robots: r.s.compared < 2 || Object.keys(sp).length > 0 ? { index: false, follow: true } : undefined,
   };
 }
 

@@ -14,11 +14,17 @@ async function exists(url) {
   }
 }
 
-async function download(name) {
-  const res = await fetch(`${storage}/${name}?t=${Date.now()}`, { signal: AbortSignal.timeout(120000) });
-  if (res.status === 404 || res.status === 400) return null;
-  if (!res.ok) throw new Error(`Téléchargement de ${name} impossible : ${res.status}`);
-  return gunzipSync(Buffer.from(await res.arrayBuffer()));
+async function download(name, attempt = 1) {
+  try {
+    const res = await fetch(`${storage}/${name}?t=${Date.now()}`, { signal: AbortSignal.timeout(120000) });
+    if (res.status === 404 || res.status === 400) return null;
+    if (!res.ok) throw new Error(`Téléchargement de ${name} impossible : ${res.status}`);
+    return gunzipSync(Buffer.from(await res.arrayBuffer()));
+  } catch (e) {
+    if (attempt >= 3) throw e;
+    await new Promise((r) => setTimeout(r, 3000 * attempt));
+    return download(name, attempt + 1);
+  }
 }
 
 async function main() {
@@ -60,7 +66,10 @@ async function main() {
     const raw = JSON.parse(buf.toString("utf8"));
     const rawDir = new URL("raw/", dataDir);
     await mkdir(rawDir, { recursive: true });
-    for (const [id, data] of Object.entries(raw)) await writeFile(new URL(`${id}.json`, rawDir), JSON.stringify(data));
+    for (const [id, data] of Object.entries(raw)) {
+      if (!/^[a-z0-9_-]{1,60}$/i.test(id)) continue;
+      await writeFile(new URL(`${id}.json`, rawDir), JSON.stringify(data));
+    }
     console.log(`Données précédentes restaurées pour ${Object.keys(raw).length} parapharmacies.`);
   }
 }

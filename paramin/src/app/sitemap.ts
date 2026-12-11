@@ -39,7 +39,7 @@ async function entries({ id }: { id: Promise<string> | string }): Promise<Metada
       entry("/mentions-legales", updated, 0.1, "yearly"),
       entry("/conditions-utilisation", updated, 0.1, "yearly"),
       entry("/confidentialite", updated, 0.1, "yearly"),
-      ...CATEGORY_IDS.map((c) => entry(`/categorie/${c}`, updated, 0.8, "daily")),
+      ...CATEGORY_IDS.filter((c) => c !== "autres").map((c) => entry(`/categorie/${c}`, updated, 0.8, "daily")),
       ...brands()
         .filter((b) => b.count >= 2)
         .map((b) => entry(`/marque/${b.slug}`, updated, 0.6, "daily")),
@@ -48,7 +48,7 @@ async function entries({ id }: { id: Promise<string> | string }): Promise<Metada
   }
   return indexable()
     .slice((n - 1) * PER, n * PER)
-    .map((p) => entry(`/produit/${p.slug}`, undefined, p.inStockCount >= 3 ? 0.7 : 0.5, "daily", p.images.slice(0, 1).map((u) => fullImage(u).replace(/&/g, "&amp;"))));
+    .map((p) => entry(`/produit/${p.slug}`, undefined, p.inStockCount >= 3 ? 0.7 : 0.5, "daily", p.images.slice(0, 1).map((u) => fullImage(u))));
 }
 
 export default async function sitemap(params: { id: Promise<string> | string }): Promise<MetadataRoute.Sitemap> {

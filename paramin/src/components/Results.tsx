@@ -66,13 +66,14 @@ export default function Results({
   if (params.cat && !fixed.category) active.push({ label: t.catNames[params.cat] || params.cat, clear: { cat: undefined } });
   if (params.brand && !fixed.brand) active.push({ label: r.facets.brands.find((b) => b.slug === params.brand)?.name || params.brand, clear: { brand: undefined } });
   if (params.shop && !fixed.shop) active.push({ label: getShop(params.shop)?.name || params.shop, clear: { shop: undefined } });
-  if (params.min || params.max) active.push({ label: `${params.min || 0} – ${params.max || "∞"} DT`, clear: { min: undefined, max: undefined } });
+  const cur = lang === "ar" ? "د.ت" : "DT";
+  if (params.min || params.max) active.push({ label: `${params.min || 0} – ${params.max || "∞"} ${cur}`, clear: { min: undefined, max: undefined } });
   if (params.stock === "1") active.push({ label: t.inStockOnly, clear: { stock: undefined } });
   if (params.compare === "1") active.push({ label: t.onlyCompared, clear: { compare: undefined } });
 
   const facetLink = (on: boolean, to: string, label: React.ReactNode, count: number, key: string) => (
     <li key={key}>
-      <Link href={to} scroll={false} className="flex items-center gap-2 py-1 text-sm hover:text-brand">
+      <Link href={to} prefetch={false} scroll={false} className="flex items-center gap-2 py-1 text-sm hover:text-brand">
         <span className={`grid h-4 w-4 shrink-0 place-items-center rounded-sm border text-[10px] leading-none ${on ? "border-brand bg-brand text-paper" : "border-ink-soft/50"}`}>{on ? "✓" : ""}</span>
         <span className={`truncate ${on ? "font-medium" : ""}`}>{label}</span>
         <span className="ms-auto text-xs text-ink-soft num">{count.toLocaleString("fr-FR")}</span>
@@ -83,11 +84,11 @@ export default function Results({
   const sidebar = (
     <div className="space-y-6">
       <div className="space-y-2">
-        <Link href={href({ stock: params.stock === "1" ? undefined : "1" })} scroll={false} className="flex items-center gap-2 text-sm hover:text-brand">
+        <Link href={href({ stock: params.stock === "1" ? undefined : "1" })} prefetch={false} scroll={false} className="flex items-center gap-2 text-sm hover:text-brand">
           <span className={`grid h-4 w-4 place-items-center rounded-sm border text-[10px] ${params.stock === "1" ? "border-brand bg-brand text-paper" : "border-ink-soft/50"}`}>{params.stock === "1" ? "✓" : ""}</span>
           {t.inStockOnly}
         </Link>
-        <Link href={href({ compare: params.compare === "1" ? undefined : "1" })} scroll={false} className="flex items-center gap-2 text-sm hover:text-brand">
+        <Link href={href({ compare: params.compare === "1" ? undefined : "1" })} prefetch={false} scroll={false} className="flex items-center gap-2 text-sm hover:text-brand">
           <span className={`grid h-4 w-4 place-items-center rounded-sm border text-[10px] ${params.compare === "1" ? "border-brand bg-brand text-paper" : "border-ink-soft/50"}`}>{params.compare === "1" ? "✓" : ""}</span>
           {t.onlyCompared}
         </Link>
@@ -103,11 +104,11 @@ export default function Results({
       {!fixed.brand && r.facets.brands.length ? (
         <div>
           <p className="mb-1.5 border-b border-line pb-1.5 text-sm font-semibold">{t.brand}</p>
-          <ul dir="ltr">{r.facets.brands.slice(0, 12).map((b) => facetLink(brand === b.slug, href({ brand: brand === b.slug ? undefined : b.slug }), b.name, b.count, b.slug))}</ul>
+          <ul>{r.facets.brands.slice(0, 12).map((b) => facetLink(brand === b.slug, href({ brand: brand === b.slug ? undefined : b.slug }), <span dir="ltr">{b.name}</span>, b.count, b.slug))}</ul>
           {r.facets.brands.length > 12 ? (
             <details className="group">
               <summary className="mt-1 cursor-pointer list-none text-sm text-brand hover:underline group-open:hidden">{t.showMore}</summary>
-              <ul dir="ltr" className="max-h-72 overflow-auto">{r.facets.brands.slice(12, 120).map((b) => facetLink(brand === b.slug, href({ brand: brand === b.slug ? undefined : b.slug }), b.name, b.count, b.slug))}</ul>
+              <ul className="max-h-72 overflow-auto">{r.facets.brands.slice(12, 120).map((b) => facetLink(brand === b.slug, href({ brand: brand === b.slug ? undefined : b.slug }), <span dir="ltr">{b.name}</span>, b.count, b.slug))}</ul>
             </details>
           ) : null}
         </div>
@@ -154,7 +155,7 @@ export default function Results({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <span className="text-ink-soft">{t.sortBy}</span>
           {SORTS.map((k) => (
-            <Link key={k} href={href({ sort: k === "pertinence" ? undefined : k })} scroll={false} className={`border-b-2 py-1 ${sort === k ? "border-brand font-medium text-brand" : "border-transparent hover:text-brand"}`}>
+            <Link key={k} href={href({ sort: k === "pertinence" ? undefined : k })} prefetch={false} scroll={false} className={`border-b-2 py-1 ${sort === k ? "border-brand font-medium text-brand" : "border-transparent hover:text-brand"}`}>
               {sortLabel[k]}
             </Link>
           ))}

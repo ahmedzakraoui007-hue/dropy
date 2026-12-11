@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getPT } from "@/lib/i18n-partner";
-import { alerts, getPartner, getSettings, type Alert } from "@/lib/partner";
+import { alerts, getPartner, getSettings, getSubscription, hasProAccess, type Alert } from "@/lib/partner";
 import { fmt, getShop } from "@/lib/catalog";
 import { fmtDate } from "@/lib/i18n";
 import { lp, type Lang } from "@/lib/site";
@@ -58,6 +58,7 @@ export default async function Alerts({ params, searchParams }: { params: Promise
   if (!partner) redirect(lp(lang, "/espace-para/connexion"));
   const shop = partner.shops.find((s) => s.id === sp.shop) || partner.shops[0];
   if (!shop) return null;
+  if (!hasProAccess(await getSubscription(partner.supabase, shop.id))) redirect(`${lp(lang, "/espace-para/abonnement")}?shop=${encodeURIComponent(shop.id)}&locked=1`);
   const [raw, settings] = await Promise.all([alerts(partner.supabase, shop.id), getSettings(partner.supabase, shop.id)]);
   const followed = new Set(settings.followed);
   const only = sp.suivis === "1" && followed.size > 0;

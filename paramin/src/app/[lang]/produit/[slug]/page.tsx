@@ -40,8 +40,9 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: Lan
   const description = ar
     ? `قارن سعر ${p.title} في ${n} بارافارماسي${price ? `، أرخص سعر ${price} د.ت` : ""}. الأسعار والمخزون محدثة.`
     : `Comparez le prix de ${p.title} dans ${n} parapharmacie${n > 1 ? "s" : ""} en Tunisie${price ? ` : le moins cher à ${price} DT` : ""}. Prix et stock mis à jour.`;
+  const shortTitle = ar ? `${p.title}${price ? ` من ${price} د.ت` : ""}` : `${p.title}${price ? ` dès ${price} DT` : ""}`;
   return {
-    title: { absolute: title.length > 70 ? `${p.title}${price ? ` dès ${price} DT` : ""}` : title },
+    title: { absolute: title.length > 70 ? shortTitle : title },
     description,
     alternates: alternates(lang, `/produit/${slug}`),
     robots: p.shopsCount < 2 ? { index: false, follow: true } : undefined,

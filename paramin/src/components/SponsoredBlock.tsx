@@ -11,6 +11,7 @@ export default function SponsoredBlock({ s, products, placement, lang, compact =
   if (products.length < 2) return null;
   const { t } = getT(lang);
   const tagline = lang === "ar" ? s.tagline_ar : s.tagline_fr;
+  const note = s.shop ? (lang === "ar" ? "مساحة مموّلة من البارافارماسي. الترتيب حسب السعر في المقارن ما يتبدّلش." : "Mise en avant financée par la parapharmacie. Le classement par prix du comparateur reste inchangé.") : t.sponsorNote;
   return (
     <SponsorTrack id={s.id} placement={placement}>
       <section className="rounded-2xl border border-line bg-mist/60 p-4" aria-label={`${t.sponsored} : ${s.label}`}>
@@ -19,7 +20,7 @@ export default function SponsoredBlock({ s, products, placement, lang, compact =
             <p className="text-lg font-semibold">{s.shop ? t.spotlightShop(getShop(s.shop)?.name ?? s.label) : t.spotlight(s.label)}</p>
             {tagline ? <p className="text-sm text-ink-soft">{tagline}</p> : null}
           </div>
-          <span className="rounded-md border border-ink-soft/40 px-2 py-0.5 text-xs font-medium text-ink-soft" title={t.sponsorNote}>
+          <span className="rounded-md border border-ink-soft/40 px-2 py-0.5 text-xs font-medium text-ink-soft" title={note}>
             {t.sponsored}
           </span>
         </div>
@@ -36,7 +37,7 @@ export default function SponsoredBlock({ s, products, placement, lang, compact =
             ))}
           </Carousel>
         )}
-        <p className="mt-2 text-xs text-ink-soft">{t.sponsorNote}</p>
+        <p className="mt-2 text-xs text-ink-soft">{note}</p>
       </section>
     </SponsorTrack>
   );

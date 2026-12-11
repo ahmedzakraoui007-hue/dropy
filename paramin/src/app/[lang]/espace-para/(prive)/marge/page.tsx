@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { PiggyBank } from "lucide-react";
 import { fmt, getShop } from "@/lib/catalog";
 import { getPT } from "@/lib/i18n-partner";
-import { getPartner, marginRoom } from "@/lib/partner";
+import { getPartner, getSubscription, hasProAccess, marginRoom } from "@/lib/partner";
 import { lp, type Lang } from "@/lib/site";
 import ProductImage from "@/components/ProductImage";
 
@@ -15,6 +15,7 @@ export default async function Marge({ params, searchParams }: { params: Promise<
   if (!partner) redirect(lp(lang, "/espace-para/connexion"));
   const shop = partner.shops.find((s) => s.id === sp.shop) || partner.shops[0];
   if (!shop) return null;
+  if (!hasProAccess(await getSubscription(partner.supabase, shop.id))) redirect(`${lp(lang, "/espace-para/abonnement")}?shop=${encodeURIComponent(shop.id)}&locked=1`);
   const { room, solo, total } = marginRoom(shop.id);
   const q = partner.shops.length > 1 ? `?shop=${encodeURIComponent(shop.id)}` : "";
   const href = (slug: string) => lp(lang, `/espace-para/produit/${slug}`) + q;

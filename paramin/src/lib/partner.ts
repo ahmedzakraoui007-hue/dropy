@@ -1,3 +1,4 @@
+import { metricPages, monthlySales } from "./partner-metrics";
 import { getCatalog, getProductById, getShop, search, type Offer, type Product } from "./catalog";
 import { supabaseConfigured, supabaseServer } from "./supabase";
 
@@ -73,7 +74,7 @@ export type ClickRow = { click_id: string; created_at: string; product_id: strin
 
 export async function clickStats(supabase: Awaited<ReturnType<typeof supabaseServer>>, shopId: string) {
   const since = new Date(Date.now() - 30 * 86400000).toISOString();
-  const { data } = await supabase.from("paramin_clicks").select("click_id, created_at, product_id, product_title, price").eq("shop", shopId).gte("created_at", since).order("created_at", { ascending: false }).limit(10000);
+  const data = await metricPages((start, end) => supabase.from("paramin_clicks").select("click_id, created_at, product_id, product_title, price").eq("shop", shopId).gte("created_at", since).order("created_at", { ascending: false }).order("click_id").range(start, end));
   const rows = (data || []) as ClickRow[];
   const days: { day: string; n: number }[] = [];
   const fmtDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Africa/Tunis" });
@@ -222,31 +223,25 @@ export async function getSubscription(supabase: Awaited<ReturnType<typeof supaba
 
 export function subscriptionState(s: Subscription | null) {
   if (!s) return { kind: "none" as const, daysLeft: 0 };
+  if (s.status === "free") return { kind: "free" as const, daysLeft: 0 };
   const now = Date.now();
   if (s.status === "active" && s.paid_until && new Date(s.paid_until).getTime() + 86400000 > now) return { kind: "active" as const, daysLeft: Math.ceil((new Date(s.paid_until).getTime() + 86400000 - now) / 86400000) };
   if (s.status === "trial" && s.trial_ends_at && new Date(s.trial_ends_at).getTime() > now) return { kind: "trial" as const, daysLeft: Math.ceil((new Date(s.trial_ends_at).getTime() - now) / 86400000) };
   return { kind: "expired" as const, daysLeft: 0 };
 }
 
-export type ConversionRow = { click_id: string; created_at: string; order_ref: string; total: number; items: number | null; product_id: string | null; cancelled: boolean };
+export function hasProAccess(s: Subscription | null) {
+  const st = subscriptionState(s);
+  return st.kind === "active" || st.kind === "trial" || (st.kind === "none" && process.env.NODE_ENV === "development" && Boolean(process.env.PARAMIN_DEV_PARTNER));
+}
+
+export type ConversionRow = { currency: string; click_id: string; created_at: string; order_ref: string; total: number; items: number | null; product_id: string | null; cancelled: boolean };
 
 export async function conversionStats(supabase: Awaited<ReturnType<typeof supabaseServer>>, shopId: string, pct: number) {
   const since = new Date(Date.now() - 90 * 86400000).toISOString();
-  const { data } = await supabase.from("paramin_conversions").select("click_id, created_at, order_ref, total, items, product_id, cancelled").eq("shop", shopId).gte("created_at", since).order("created_at", { ascending: false }).limit(2000);
+  const data = await metricPages((start, end) => supabase.from("paramin_conversions").select("currency, click_id, created_at, order_ref, total, items, product_id, cancelled").eq("shop", shopId).gte("created_at", since).order("created_at", { ascending: false }).order("order_ref").range(start, end));
   const rows = ((data || []) as ConversionRow[]).map((r) => ({ ...r, total: Number(r.total) }));
-  const monthKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Africa/Tunis" }).slice(0, 7);
-  const months = new Map<string, { month: string; orders: number; revenue: number; commission: number }>();
-  for (const r of rows) {
-    if (r.cancelled) continue;
-    const k = monthKey(new Date(r.created_at));
-    const e = months.get(k) || { month: k, orders: 0, revenue: 0, commission: 0 };
-    e.orders++;
-    e.revenue += r.total;
-    e.commission = Math.round(e.revenue * pct) / 100;
-    months.set(k, e);
-  }
-  const current = monthKey(new Date());
-  return { rows, months: [...months.values()].sort((a, b) => b.month.localeCompare(a.month)), thisMonth: months.get(current) || { month: current, orders: 0, revenue: 0, commission: 0 } };
+  return monthlySales(rows, pct);
 }
 
 
@@ -448,10 +443,19 @@ export async function competitorPromos(supabase: Sb, shopId: string, days = 14) 
 
 export type ChangeRow = { shop: string; old_price: number | null; new_price: number | null; old_in_stock: boolean | null; new_in_stock: boolean | null; changed_at: string };
 
-export async function productChanges(supabase: Sb, productId: string, days = 30) {
+export async function productChanges(supabase: Sb, productId: string, shopId?: string, days = 30) {
   const since = new Date(Date.now() - days * 86400000).toISOString();
-  const { data } = await supabase.from("paramin_price_changes").select("shop, old_price, new_price, old_in_stock, new_in_stock, changed_at").eq("product_id", productId).gte("changed_at", since).order("changed_at", { ascending: false }).limit(200);
-  return (data || []) as ChangeRow[];
+  let query = supabase
+    .from("paramin_price_changes")
+    .select("shop, old_price, new_price, old_in_stock, new_in_stock, changed_at, also_sold_by")
+    .eq("product_id", productId)
+    .gte("changed_at", since)
+    .order("changed_at", { ascending: false })
+    .limit(200);
+  const { data } = await query;
+  const rows = (data || []) as (ChangeRow & { also_sold_by?: string[] })[];
+  if (!shopId) return rows as ChangeRow[];
+  return rows.filter((r) => r.shop === shopId || (Array.isArray(r.also_sold_by) && r.also_sold_by.includes(shopId))) as ChangeRow[];
 }
 
 export type MyRow = { p: Product; mine: number; status: "first" | "behind" | "solo" | "out"; rank: number; of: number; gapPct: number };

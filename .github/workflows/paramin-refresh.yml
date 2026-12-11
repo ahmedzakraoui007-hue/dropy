@@ -69,6 +69,11 @@ jobs:
       - name: Construire le catalogue
         if: steps.config.outputs.ready == 'true'
         run: node scripts/build-catalog.mjs
+      - name: Contrôler le catalogue et les tests
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          npm test
+          node scripts/check-catalog.mjs
       - name: Envoyer le catalogue
         if: steps.config.outputs.ready == 'true'
         run: node scripts/upload-catalog.mjs

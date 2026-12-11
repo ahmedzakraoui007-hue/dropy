@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/api-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-const PARAMINI = (process.env.PARAMINI_URL || "https://paramin.dropy.store").replace(/\/$/, "");
+const PARAMINI = (process.env.PARAMINI_URL || "https://paramini.tn").replace(/\/$/, "");
 
 type Item = { name: string; brand: string | null; gtin: string | null; category: string | null; price: number; images: string[] };
 
@@ -17,7 +17,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   if (body.action === "lookup") {
     const lines = Array.isArray(body.lines) ? body.lines.slice(0, 300) : [];
-    const res = await fetch(`${PARAMINI}/api/lookup`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines }), signal: AbortSignal.timeout(30000) }).catch(() => null);
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (process.env.PARAMINI_LOOKUP_KEY) headers["x-paramini-key"] = process.env.PARAMINI_LOOKUP_KEY;
+    const res = await fetch(`${PARAMINI}/api/lookup`, { method: "POST", headers, body: JSON.stringify({ lines }), signal: AbortSignal.timeout(30000) }).catch(() => null);
     if (!res?.ok) return NextResponse.json({ error: "Catalogue Paramini indisponible" }, { status: 502 });
     return NextResponse.json(await res.json());
   }

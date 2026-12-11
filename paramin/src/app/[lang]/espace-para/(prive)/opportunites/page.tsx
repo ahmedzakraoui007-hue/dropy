@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Download } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getPT } from "@/lib/i18n-partner";
-import { getPartner, opportunities } from "@/lib/partner";
+import { getPartner, getSubscription, hasProAccess, opportunities } from "@/lib/partner";
 import { displayPrice, fmt, type Product } from "@/lib/catalog";
 import { lp, type Lang } from "@/lib/site";
 import ProductImage from "@/components/ProductImage";
@@ -41,6 +41,7 @@ export default async function Opportunities({ params, searchParams }: { params: 
   if (!partner) redirect(lp(lang, "/espace-para/connexion"));
   const shop = partner.shops.find((s) => s.id === sp.shop) || partner.shops[0];
   if (!shop) return null;
+  if (!hasProAccess(await getSubscription(partner.supabase, shop.id))) redirect(`${lp(lang, "/espace-para/abonnement")}?shop=${encodeURIComponent(shop.id)}&locked=1`);
   const opp = opportunities(shop.id);
   return (
     <div className="space-y-10">

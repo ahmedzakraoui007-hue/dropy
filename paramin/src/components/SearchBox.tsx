@@ -203,7 +203,7 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
               {data.products.length ? <p className="px-4 pb-1 pt-1 text-xs text-ink-soft">{labels.products}</p> : null}
               {data.products.map((p) => (
                 <button {...option("p:" + p.slug)} key={p.slug} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(`${prefix}/produit/${p.slug}`)} className={rowCls(`p:${p.slug}`)}>
-                  <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded border border-line bg-paper">{p.image ? <img src={p.image} alt="" referrerPolicy="no-referrer" className="h-full w-full object-contain p-1 mix-blend-multiply" /> : null}</span>
+                  <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded border border-line bg-paper">{p.image ? <img src={p.image} alt="" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = "none"; }} className="h-full w-full object-contain p-1 mix-blend-multiply" /> : null}</span>
                   <span className="min-w-0 flex-1">
                     {p.brand ? <span className="block text-[11px] uppercase text-ink-soft">{p.brand}</span> : null}
                     <span className="block truncate text-sm" dir="auto">{p.title}</span>

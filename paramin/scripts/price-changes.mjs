@@ -68,6 +68,7 @@ async function main() {
   if (dry || !rows.length) return;
   if (!base || !key) throw new Error("SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont requis.");
   for (let i = 0; i < rows.length; i += 1000) await rest("paramin_price_changes", { method: "POST", body: JSON.stringify(rows.slice(i, i + 1000)) });
+  if (process.argv.includes("--keep-history")) return;
   const cutoff = new Date(Date.now() - KEEP_DAYS * 86400000).toISOString();
   await rest(`paramin_price_changes?changed_at=lt.${encodeURIComponent(cutoff)}`, { method: "DELETE" });
   console.log("Changements enregistrés.");

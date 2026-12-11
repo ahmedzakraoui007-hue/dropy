@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import sharp from "sharp";
 import { MARK_PATH } from "@/lib/brand";
 import { fmt, getProduct, getShop, resolveProduct } from "@/lib/catalog";
 import { fullImage } from "@/lib/site";
@@ -8,14 +9,59 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const revalidate = 3600;
 
-async function toDataUrl(url: string) {
+const MAX_BYTES = 1_500_000;
+const PRIVATE_HOST = /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\]|\[f[cd]|\[fe80)/i;
+
+function isSafeImageUrl(raw: string) {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(3500), headers: { "User-Agent": "Mozilla/5.0 (compatible; ParaminBot/0.1)" } });
-    const type = res.headers.get("content-type") || "";
-    if (!res.ok || !/image\/(png|jpe?g)/.test(type)) return null;
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > 1_500_000) return null;
-    return `data:${type};base64,${buf.toString("base64")}`;
+    const u = new URL(raw);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+    if (PRIVATE_HOST.test(u.hostname) || u.hostname.endsWith(".local") || u.hostname.endsWith(".internal")) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function readLimited(body: ReadableStream<Uint8Array> | null) {
+  if (!body) return null;
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  }
+  return Buffer.concat(chunks, total);
+}
+
+async function toDataUrl(url: string) {
+  if (!isSafeImageUrl(url)) return null;
+  try {
+    const res = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(3500), headers: { "User-Agent": "Mozilla/5.0 (compatible; ParaminBot/0.1; +https://paramini.tn/a-propos)" } });
+    if (!res.ok) return null;
+    const len = Number(res.headers.get("content-length") || 0);
+    if (len > MAX_BYTES) return null;
+    const mime = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (mime !== "image/png" && mime !== "image/jpeg" && mime !== "image/jpg" && mime !== "image/webp") return null;
+    const buf = await readLimited(res.body);
+    if (!buf || !buf.length) return null;
+    if (mime === "image/webp") {
+      const png = await sharp(buf).png().toBuffer();
+      return `data:image/png;base64,${png.toString("base64")}`;
+    }
+    const outMime = mime === "image/png" ? "image/png" : "image/jpeg";
+    return `data:${outMime};base64,${buf.toString("base64")}`;
   } catch {
     return null;
   }

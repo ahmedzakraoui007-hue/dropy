@@ -2,7 +2,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { decode, extractEan } from "./crawl.mjs";
 import { htmlShops } from "./shops-html.mjs";
 
-const UA = "Mozilla/5.0 (compatible; ParaminBot/0.1; comparateur de prix parapharmacie Tunisie)";
+const UA = "Mozilla/5.0 (compatible; ParaminBot/0.1; +https://paramini.tn/a-propos; comparateur de prix parapharmacie Tunisie)";
 const DELAY_MS = 1600;
 const MAX_FAILS = 8;
 const SAVE_EVERY = 250;
@@ -30,7 +30,7 @@ function parseRobots(txt) {
       if (current && (key === "allow" || key === "disallow") && value) current.rules.push({ allow: key === "allow", path: value });
     }
   }
-  const own = groups.filter((g) => g.agents.some((a) => a !== "*" && "paraminbot".includes(a)));
+  const own = groups.filter((g) => g.agents.some((a) => a === "paraminbot" || a === "paraminbot/0.1"));
   const chosen = own.length ? own : groups.filter((g) => g.agents.includes("*"));
   return chosen.flatMap((g) => g.rules).map((r) => ({
     ...r,
@@ -116,22 +116,31 @@ function sitemapEntries(xml) {
 }
 
 async function listProducts(shop, client, robotsSitemaps) {
-  const queue = [...new Set([...robotsSitemaps, ...shop.sitemaps])];
+  const shopHost = new URL(shop.url).hostname.replace(/^www\./i, "").toLowerCase();
+  const sameHost = (u) => {
+    try {
+      const h = new URL(u).hostname.replace(/^www\./i, "").toLowerCase();
+      return h === shopHost || h.endsWith("." + shopHost);
+    } catch {
+      return false;
+    }
+  };
+  const queue = [...new Set([...robotsSitemaps, ...shop.sitemaps])].filter(sameHost);
   const seen = new Set();
   const products = new Map();
   while (queue.length) {
     const sm = queue.shift();
-    if (seen.has(sm)) continue;
+    if (seen.has(sm) || !sameHost(sm)) continue;
     seen.add(sm);
     const { body } = await client.get(sm);
     if (!body || !/<(urlset|sitemapindex)/i.test(body)) continue;
     const { isIndex, entries } = sitemapEntries(body);
     if (isIndex) {
-      for (const e of entries) if (!shop.childSitemap || shop.childSitemap.test(e.loc)) queue.push(e.loc);
+      for (const e of entries) if (sameHost(e.loc) && (!shop.childSitemap || shop.childSitemap.test(e.loc))) queue.push(e.loc);
       continue;
     }
     for (const e of entries) {
-      if (!shop.productUrl.test(e.loc)) continue;
+      if (!sameHost(e.loc) || !shop.productUrl.test(e.loc)) continue;
       if (shop.requireImage && !e.image) continue;
       if (!products.has(e.loc)) products.set(e.loc, e);
     }
@@ -513,7 +522,7 @@ async function crawlShop(shop, opts) {
         read++;
       } else {
         failed++;
-        if (res.status === 404 || res.status === 410 || (res.status >= 200 && res.status < 400)) visited.set(entry.loc, null);
+        if (res.status === 404 || res.status === 410) visited.set(entry.loc, null);
       }
     } catch (e) {
       if (e instanceof Blocked) {

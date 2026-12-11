@@ -24,7 +24,6 @@ export type Shop = { id: string; name: string; url: string; offers: number; craw
 type Catalog = { generatedAt: string; shops: Shop[]; products: Product[]; aliases?: Record<string, string> };
 type Indexed = Catalog & {
   hay: string[];
-  base: string[];
   bySlug: Map<string, Product>;
   byId: Map<string, Product>;
   byBase: Map<string, Product[]>;
@@ -47,7 +46,7 @@ const SIZE_WORDS = /\b\d+(?:[.,]\d+)?\s?(?:ml|g|gr|l|cl|mg|caps|capsules|gelules
 const baseKey = (p: Product) => (p.brandSlug ? `${p.brandSlug}|${norm(p.title).replace(SIZE_WORDS, " ").replace(/\s+/g, " ").trim()}` : "");
 
 function empty(): Indexed {
-  return { generatedAt: new Date(0).toISOString(), shops: [], products: [], hay: [], base: [], bySlug: new Map(), byId: new Map(), byBase: new Map(), shopMap: new Map(), mtime: 0 };
+  return { generatedAt: new Date(0).toISOString(), shops: [], products: [], hay: [], bySlug: new Map(), byId: new Map(), byBase: new Map(), shopMap: new Map(), mtime: 0 };
 }
 
 function load(): Indexed {
@@ -59,14 +58,7 @@ function load(): Indexed {
   }
   if (g.__paramin && g.__paramin.mtime === mtime) return g.__paramin;
   const c = JSON.parse(readFileSync(file, "utf8")) as Catalog;
-  const base = c.products.map(baseKey);
-  const byBase = new Map<string, Product[]>();
-  c.products.forEach((p, i) => {
-    if (!base[i]) return;
-    const arr = byBase.get(base[i]) || [];
-    arr.push(p);
-    byBase.set(base[i], arr);
-  });
+  let byBase: Map<string, Product[]> | undefined;
   const byId = new Map(c.products.map((p) => [p.id, p]));
   if (byId.size !== c.products.length) {
     const seen = new Set<string>();
@@ -79,13 +71,24 @@ function load(): Indexed {
     const target = byId.get(to);
     if (target && !byId.has(from)) byId.set(from, target);
   }
+  let hay: string[] | undefined;
   const idx: Indexed = {
     ...c,
-    hay: c.products.map((p) => ` ${indexText(`${p.title} ${p.category} ${p.brand ?? ""} ${p.ean ?? ""} ${(p.eans ?? []).join(" ")}`)} `),
-    base,
+    get hay() { return hay ??= c.products.map((p) => ` ${indexText(`${p.title} ${p.category} ${p.brand ?? ""} ${p.ean ?? ""} ${(p.eans ?? []).join(" ")}`)} `); },
     bySlug: new Map(c.products.map((p) => [p.slug, p])),
     byId,
-    byBase,
+    get byBase() {
+      if (byBase) return byBase;
+      byBase = new Map<string, Product[]>();
+      for (const product of c.products) {
+        const key = baseKey(product);
+        if (!key) continue;
+        const group = byBase.get(key);
+        if (group) group.push(product);
+        else byBase.set(key, [product]);
+      }
+      return byBase;
+    },
     shopMap: new Map(c.shops.map((s) => [s.id, s])),
     mtime,
   };
@@ -211,6 +214,24 @@ function matchScore(h: string, tokens: string[]) {
   return score;
 }
 
+const brandIndexes = new WeakMap<Indexed, Map<string, number[]>>();
+
+function indexesForBrand(c: Indexed, slug: string) {
+  let index = brandIndexes.get(c);
+  if (!index) {
+    index = new Map<string, number[]>();
+    for (let i = 0; i < c.products.length; i++) {
+      const brand = c.products[i].brandSlug;
+      if (!brand) continue;
+      const group = index.get(brand);
+      if (group) group.push(i);
+      else index.set(brand, [i]);
+    }
+    brandIndexes.set(c, index);
+  }
+  return index.get(slug) ?? [];
+}
+
 export function search(f: Filters & { sort?: SortKey; page?: number; perPage?: number; facets?: boolean }) {
   const c = load();
   const tokens = queryTokens(c, f.q || "");
@@ -218,8 +239,11 @@ export function search(f: Filters & { sort?: SortKey; page?: number; perPage?: n
   const facetBrand = new Map<string, { slug: string; name: string; count: number }>();
   const facetCat = new Map<string, number>();
   const facetShop = new Map<string, number>();
-  for (let i = 0; i < c.products.length; i++) {
+  const candidates = !f.facets && f.brand ? indexesForBrand(c, f.brand) : null;
+  for (let j = 0; j < (candidates ?? c.products).length; j++) {
+    const i = candidates ? candidates[j] : j;
     const p = c.products[i];
+    if (!f.facets && ((f.category && p.category !== f.category) || (f.brand && p.brandSlug !== f.brand))) continue;
     let score = p.inStockCount * 2 + p.shopsCount;
     if (tokens.length) {
       const s = matchScore(c.hay[i], tokens);
@@ -296,8 +320,7 @@ export function suggest(q: string, catNames: Record<string, string>) {
 
 export function otherSizes(p: Product, limit = 8) {
   const c = load();
-  const i = c.products.indexOf(p);
-  const key = i >= 0 ? c.base[i] : "";
+  const key = baseKey(p);
   if (!key) return [];
   return (c.byBase.get(key) || []).filter((x) => x.id !== p.id).sort((a, b) => b.inStockCount - a.inStockCount).slice(0, limit);
 }
@@ -339,15 +362,23 @@ export function heroExample() {
   return pick[0] || topDeals(1)[0] || null;
 }
 
+type BrandCount = { slug: string; name: string; count: number };
+const brandCounts = new WeakMap<Indexed, BrandCount[]>();
+
 export function brands() {
-  const m = new Map<string, { slug: string; name: string; count: number }>();
-  for (const p of load().products) {
+  const catalog = load();
+  const cached = brandCounts.get(catalog);
+  if (cached) return cached.slice();
+  const m = new Map<string, BrandCount>();
+  for (const p of catalog.products) {
     if (!p.brand || !p.brandSlug) continue;
     const e = m.get(p.brandSlug) || { slug: p.brandSlug, name: p.brand, count: 0 };
     e.count++;
     m.set(p.brandSlug, e);
   }
-  return [...m.values()].sort((a, b) => b.count - a.count);
+  const sorted = [...m.values()].sort((a, b) => b.count - a.count);
+  brandCounts.set(catalog, sorted);
+  return sorted.slice();
 }
 
 export function listStats(f: { category?: string; brand?: string }) {
@@ -383,7 +414,11 @@ export const BRAND_CAT_MIN = 4;
 
 export function brandCategories(brandSlug: string) {
   const m: Record<string, number> = {};
-  for (const p of load().products) if (p.brandSlug === brandSlug && p.category !== "autres") m[p.category] = (m[p.category] || 0) + 1;
+  const c = load();
+  for (const i of indexesForBrand(c, brandSlug)) {
+    const category = c.products[i].category;
+    if (category !== "autres") m[category] = (m[category] || 0) + 1;
+  }
   return Object.entries(m)
     .filter(([, n]) => n >= BRAND_CAT_MIN)
     .sort((a, b) => b[1] - a[1]);
@@ -402,18 +437,38 @@ export function brandCategoryCombos() {
   return [...m.values()].filter((e) => e.count >= BRAND_CAT_MIN && e.compared >= 2);
 }
 
-export function stats() {
+function summarize(c: Indexed) {
+  const categories: Record<string, number> = {};
+  let compared = 0;
+  let total = 0;
+  for (const p of c.products) {
+    categories[p.category] = (categories[p.category] || 0) + 1;
+    if (p.inStockCount < 2) continue;
+    compared++;
+    total += savings(p);
+  }
+  const gap = compared ? Math.round((total / compared) * 100) : 0;
+  return { categories, stats: { products: c.products.length, compared, shops: c.shops.filter(s => s.offers > 0).length, gap, generatedAt: c.generatedAt } };
+}
+
+const summaries = new WeakMap<Indexed, ReturnType<typeof summarize>>();
+
+function summary() {
   const c = load();
-  const compared = c.products.filter((p) => p.inStockCount >= 2).length;
-  const gaps = c.products.filter((p) => p.inStockCount >= 2).map(savings);
-  const gap = gaps.length ? Math.round((gaps.reduce((a, b) => a + b, 0) / gaps.length) * 100) : 0;
-  return { products: c.products.length, compared, shops: activeShops().length, gap, generatedAt: c.generatedAt };
+  let result = summaries.get(c);
+  if (!result) {
+    result = summarize(c);
+    summaries.set(c, result);
+  }
+  return result;
+}
+
+export function stats() {
+  return { ...summary().stats };
 }
 
 export function categoryCounts() {
-  const m: Record<string, number> = {};
-  for (const p of load().products) m[p.category] = (m[p.category] || 0) + 1;
-  return m;
+  return { ...summary().categories };
 }
 
 export const fmt = (n: number | null | undefined) => (n == null ? "—" : n.toFixed(3).replace(".", ","));

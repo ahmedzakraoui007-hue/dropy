@@ -31,7 +31,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
         <thead className="border-b border-line text-xs text-ink-soft">
           <tr>
             <th className="py-2.5 pe-4 text-start font-medium">{t.colShop}</th>
-            <th className="hidden py-2.5 pe-4 text-start font-medium sm:table-cell">Site</th>
+            <th className="hidden py-2.5 pe-4 text-start font-medium sm:table-cell">{lang === "ar" ? "الموقع" : "Site"}</th>
             <th className="py-2.5 pe-4 text-end font-medium">{t.suggestProducts}</th>
             <th className="hidden py-2.5 pe-4 text-end font-medium md:table-cell">{t.updated}</th>
             <th className="py-2.5" />

@@ -10,7 +10,7 @@ export default function LangSwitch({ lang, label, code }: { lang: "fr" | "ar"; l
   const target = lang === "ar" ? bare : `/ar${bare === "/" ? "" : bare}`;
   const qs = sp?.toString();
   return (
-    <Link href={qs ? `${target}?${qs}` : target} hrefLang={lang === "ar" ? "fr" : "ar"} className="rounded border border-line px-2 py-1 text-sm text-ink-soft hover:border-brand hover:text-brand" aria-label={label}>
+    <Link href={qs ? `${target}?${qs}` : target} hrefLang={lang === "ar" ? "fr" : "ar"} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-line px-2.5 py-1 text-sm text-ink-soft hover:border-brand hover:text-brand sm:min-h-0 sm:min-w-0 sm:px-2" aria-label={label}>
       <span className="hidden sm:inline">{label}</span>
       <span className="sm:hidden">{code}</span>
     </Link>

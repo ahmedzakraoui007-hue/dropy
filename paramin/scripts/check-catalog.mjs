@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createJiti } from "jiti";
 
 const load = createJiti(import.meta.url);
-const { resolveProduct, search, suggest, findByEan, getProductById, getCatalog } = load("../src/lib/catalog.ts");
+const { stats: catalogStats, categoryCounts, savings, brands, resolveProduct, search, suggest, findByEan, getProductById, getCatalog } = load("../src/lib/catalog.ts");
 const { products, generatedAt } = getCatalog();
 assert.ok(products.length);
 const stats = new Map();
@@ -35,6 +35,21 @@ for (const q of ["واقي شمس", "شامبو", "سيرافي", "فيتامي�
 assert.equal(search({ q: "effaclr" }).total, search({ q: "effaclar" }).total);
 assert.equal(suggest("effaclr", {}).products[0].slug, suggest("effaclar", {}).products[0].slug);
 assert.equal(search({ q: "999999999999999999" }).total, 0);
+const compared = products.filter(p => p.inStockCount >= 2);
+assert.equal(catalogStats().compared, compared.length);
+assert.equal(catalogStats().gap, compared.length ? Math.round(compared.reduce((n, p) => n + savings(p), 0) / compared.length * 100) : 0);
+assert.equal(Object.values(categoryCounts()).reduce((a, b) => a + b, 0), products.length);
+const popular = brands();
+const first = popular.shift();
+assert.equal(brands()[0]?.slug, first?.slug);
+const sample = products.find(p => p.brandSlug && p.inStockCount >= 2);
+assert.ok(sample);
+for (const filter of [{ category: sample.category }, { brand: sample.brandSlug }, { category: sample.category, brand: sample.brandSlug, onlyCompared: true }]) {
+  const fast = search(filter);
+  const full = search({ ...filter, facets: true });
+  assert.equal(fast.total, full.total);
+  assert.deepEqual(fast.items.map(p => p.id), full.items.map(p => p.id));
+}
 const scanned = products.find(p => p.ean && p.ean.length === 13);
 assert.ok(findByEan(scanned.ean));
 console.table(Object.fromEntries(stats));

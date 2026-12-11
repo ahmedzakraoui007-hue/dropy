@@ -4,7 +4,7 @@ import { Search } from "lucide-react";
 import { getT, fmtDate } from "@/lib/i18n";
 import { fmt } from "@/lib/catalog";
 import { getPT } from "@/lib/i18n-partner";
-import { getPartner, myProducts, type MyRow } from "@/lib/partner";
+import { getPartner, getSubscription, hasProAccess, myProducts, type MyRow } from "@/lib/partner";
 import { lp, type Lang } from "@/lib/site";
 import ProductImage from "@/components/ProductImage";
 
@@ -21,6 +21,7 @@ export default async function MyProducts({ params, searchParams }: { params: Pro
   if (!partner) redirect(lp(lang, "/espace-para/connexion"));
   const shop = partner.shops.find((s) => s.id === sp.shop) || partner.shops[0];
   if (!shop) return null;
+  if (!hasProAccess(await getSubscription(partner.supabase, shop.id))) redirect(`${lp(lang, "/espace-para/abonnement")}?shop=${encodeURIComponent(shop.id)}&locked=1`);
   const f = (FILTERS as readonly string[]).includes(sp.f || "") ? (sp.f as F) : null;
   const query = (sp.q || "").trim().slice(0, 80);
   let all = myProducts(shop.id);

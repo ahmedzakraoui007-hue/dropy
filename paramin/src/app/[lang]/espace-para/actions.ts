@@ -2,18 +2,26 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@supabase/supabase-js";
+import { getShop } from "@/lib/catalog";
 import { supabaseServer } from "@/lib/supabase";
 import { getPartner, getSettings } from "@/lib/partner";
 import { isLang, lp, SITE_URL, type Lang } from "@/lib/site";
 
 const langOf = (v: FormDataEntryValue | null): Lang => (typeof v === "string" && isLang(v) ? v : "fr");
+const recentOtp = new Map<string, number>();
 
 export async function sendLink(form: FormData) {
   const lang = langOf(form.get("lang"));
   const email = String(form.get("email") || "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) redirect(`${lp(lang, "/espace-para/connexion")}?e=1`);
-  const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!, { auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false } });
+  const now = Date.now();
+  const last = recentOtp.get(email) || 0;
+  if (now - last < 60_000) redirect(`${lp(lang, "/espace-para/connexion")}?sent=1`);
+  recentOtp.set(email, now);
+  if (recentOtp.size > 500) {
+    for (const [k, ts] of recentOtp) if (now - ts > 60_000) recentOtp.delete(k);
+  }
+  const supabase = await supabaseServer();
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: { shouldCreateUser: false, emailRedirectTo: `${SITE_URL}${lp(lang, "/espace-para/auth/callback")}` },
@@ -22,18 +30,10 @@ export async function sendLink(form: FormData) {
   redirect(`${lp(lang, "/espace-para/connexion")}?sent=1`);
 }
 
-export async function startSession(lang: Lang, accessToken: string, refreshToken: string) {
-  const base = lp(lang, "/espace-para");
-  if (typeof accessToken !== "string" || typeof refreshToken !== "string" || accessToken.length > 4000 || refreshToken.length > 500) redirect(`${base}/connexion?expired=1`);
-  const supabase = await supabaseServer();
-  const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
-  redirect(error ? `${base}/connexion?expired=1` : base);
-}
-
 export async function exchangeCode(lang: Lang, code: string) {
   const base = lp(lang, "/espace-para");
   const supabase = await supabaseServer();
-  const { error } = typeof code === "string" && code.length < 500 ? await supabase.auth.exchangeCodeForSession(code) : { error: true };
+  const { error } = typeof code === "string" && code.length > 0 && code.length < 500 ? await supabase.auth.exchangeCodeForSession(code) : { error: true };
   redirect(error ? `${base}/connexion?expired=1` : base);
 }
 
@@ -45,12 +45,9 @@ export async function logout(form: FormData) {
 }
 
 async function writeSettings(supabase: NonNullable<Awaited<ReturnType<typeof getPartner>>>["supabase"], shop: string, values: Record<string, unknown>) {
-  const row = { ...values, updated_at: new Date().toISOString() };
-  const { data, error } = await supabase.from("paramin_shop_settings").update(row).eq("shop", shop).select("shop");
-  if (error) return error;
-  if (data?.length) return null;
-  const { error: insertError } = await supabase.from("paramin_shop_settings").insert({ shop, ...row });
-  return insertError;
+  const row = { shop, ...values, updated_at: new Date().toISOString() };
+  const { error } = await supabase.from("paramin_shop_settings").upsert(row, { onConflict: "shop" });
+  return error;
 }
 
 function isPartnerPath(path: string) {
@@ -99,7 +96,7 @@ export async function toggleFollow(form: FormData) {
   const current = await getSettings(partner.supabase, shop);
   const set = new Set(current.followed);
   if (set.has(target)) set.delete(target);
-  else if (target && target !== shop && set.size < 8) set.add(target);
+  else if (target && target !== shop && getShop(target) && set.size < 8) set.add(target);
   const error = await writeSettings(partner.supabase, shop, { followed: [...set] });
   if (error) console.error("paramin follow", error.message);
   redirect(isPartnerPath(back) ? back : lp(lang, "/espace-para/concurrents"));
@@ -108,14 +105,14 @@ export async function toggleFollow(form: FormData) {
 export async function toggleExclude(form: FormData) {
   const lang = langOf(form.get("lang"));
   const shop = String(form.get("shop") || "");
-  const id = String(form.get("product") || "").slice(0, 40);
+  const id = String(form.get("product") || "").trim().toLowerCase();
   const back = String(form.get("back") || "");
   const partner = await getPartner();
   if (!partner || !partner.shops.some((s) => s.id === shop)) redirect(lp(lang, "/espace-para/connexion"));
   const current = await getSettings(partner.supabase, shop);
   const set = new Set(current.excluded_products);
   if (set.has(id)) set.delete(id);
-  else if (id && set.size < 1000) set.add(id);
+  else if (/^[0-9a-f]{8,16}$/.test(id) && set.size < 1000) set.add(id);
   const error = await writeSettings(partner.supabase, shop, { excluded_products: [...set] });
   if (error) console.error("paramin exclude", error.message);
   revalidatePath("/", "layout");

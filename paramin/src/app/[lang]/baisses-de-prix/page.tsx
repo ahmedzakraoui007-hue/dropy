@@ -9,15 +9,23 @@ import JsonLd from "@/components/JsonLd";
 
 export const revalidate = 3600;
 
-export async function generateMetadata({ params }: { params: Promise<{ lang: Lang }> }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ lang: Lang }>; searchParams: Promise<{ cat?: string }> }): Promise<Metadata> {
   const { lang } = await params;
+  const { cat } = await searchParams;
   const { t } = getT(lang);
   const n = promos(1e9).length;
-  return { title: { absolute: t.dropsMetaTitle(n) }, description: t.dropsMeta(n, activeShops().length), alternates: alternates(lang, "/baisses-de-prix"), openGraph: { title: t.dropsMetaTitle(n), url: lp(lang, "/baisses-de-prix") } };
+  return {
+    title: { absolute: t.dropsMetaTitle(n) },
+    description: t.dropsMeta(n, activeShops().length),
+    alternates: alternates(lang, "/baisses-de-prix"),
+    robots: cat ? { index: false, follow: true } : undefined,
+    openGraph: { title: t.dropsMetaTitle(n), url: lp(lang, "/baisses-de-prix") },
+  };
 }
 
 function Card({ href, images, brand, title, price, was, pct, shop, lang }: { href: string; images: string[]; brand: string | null; title: string; price: number; was: number; pct: number; shop: string; lang: Lang }) {
   const { t } = getT(lang);
+  const cur = lang === "ar" ? "د.ت" : "DT";
   return (
     <Link href={href} className="group flex flex-col rounded-lg border border-line bg-paper p-3 transition hover:border-ink-soft/50 hover:shadow-md">
       <div className="relative aspect-square">
@@ -30,8 +38,8 @@ function Card({ href, images, brand, title, price, was, pct, shop, lang }: { hre
           {title}
         </h3>
         <div className="mt-auto pt-2.5">
-          <span className="text-lg font-semibold leading-tight text-brand num">{fmt(price)} DT</span>{" "}
-          <s className="text-xs text-ink-soft num">{fmt(was)} DT</s>
+          <span className="text-lg font-semibold leading-tight text-brand num">{fmt(price)} {cur}</span>{" "}
+          <s className="text-xs text-ink-soft num">{fmt(was)} {cur}</s>
           <span className="mt-0.5 block text-xs text-ink-soft">{t.atShop(shop)}</span>
         </div>
       </div>

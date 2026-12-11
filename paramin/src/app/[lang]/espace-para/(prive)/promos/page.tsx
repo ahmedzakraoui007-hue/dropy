@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { fmt, getShop, type Product } from "@/lib/catalog";
 import { getPT } from "@/lib/i18n-partner";
-import { competitorPromos, getPartner } from "@/lib/partner";
+import { competitorPromos, getPartner, getSubscription, hasProAccess } from "@/lib/partner";
 import { lp, type Lang } from "@/lib/site";
 import ProductImage from "@/components/ProductImage";
 import ShopAvatar from "@/components/ShopAvatar";
@@ -29,6 +29,7 @@ export default async function Promos({ params, searchParams }: { params: Promise
   if (!partner) redirect(lp(lang, "/espace-para/connexion"));
   const shop = partner.shops.find((s) => s.id === sp.shop) || partner.shops[0];
   if (!shop) return null;
+  if (!hasProAccess(await getSubscription(partner.supabase, shop.id))) redirect(`${lp(lang, "/espace-para/abonnement")}?shop=${encodeURIComponent(shop.id)}&locked=1`);
   const { campaigns, beatsYou } = await competitorPromos(partner.supabase, shop.id);
   const q = partner.shops.length > 1 ? `?shop=${encodeURIComponent(shop.id)}` : "";
   const href = (slug: string) => lp(lang, `/espace-para/produit/${slug}`) + q;

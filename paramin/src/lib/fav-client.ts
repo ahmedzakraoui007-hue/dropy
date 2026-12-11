@@ -8,7 +8,8 @@ export function readFavs(): Fav[] {
 }
 
 export function writeFavs(list: Fav[]) {
-  document.cookie = `${FAV_COOKIE}=${serializeFavs(list)}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
+  const sec = typeof location !== "undefined" && location.protocol === "https:" ? "; secure" : "";
+  document.cookie = `${FAV_COOKIE}=${serializeFavs(list)}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax${sec}`;
   window.dispatchEvent(new Event("pm-fav"));
 }
 

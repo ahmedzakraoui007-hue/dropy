@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getPT } from "@/lib/i18n-partner";
-import { getPartner, trends } from "@/lib/partner";
+import { getPartner, getSubscription, hasProAccess, trends } from "@/lib/partner";
 import { lp, type Lang } from "@/lib/site";
 
 export default async function Trends({ params, searchParams }: { params: Promise<{ lang: Lang }>; searchParams: Promise<{ shop?: string }> }) {
@@ -12,6 +12,7 @@ export default async function Trends({ params, searchParams }: { params: Promise
   if (!partner) redirect(lp(lang, "/espace-para/connexion"));
   const shop = partner.shops.find((s) => s.id === sp.shop) || partner.shops[0];
   if (!shop) return null;
+  if (!hasProAccess(await getSubscription(partner.supabase, shop.id))) redirect(`${lp(lang, "/espace-para/abonnement")}?shop=${encodeURIComponent(shop.id)}&locked=1`);
   const tr = await trends(partner.supabase, shop.id);
   const searchUrl = (q: string, mine = false) => `${lp(lang, "/recherche")}?q=${encodeURIComponent(q)}${mine ? `&shop=${encodeURIComponent(shop.id)}` : ""}`;
   const change = (n: number, prev: number) => (prev ? Math.round(((n - prev) * 100) / prev) : null);

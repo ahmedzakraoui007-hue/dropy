@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-async function refreshSession(req: NextRequest, res: NextResponse) {
+async function refreshSession(req: NextRequest, makeRes: () => NextResponse) {
+  let res = makeRes();
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_ANON_KEY;
   if (!url || !key) return res;
@@ -9,6 +10,8 @@ async function refreshSession(req: NextRequest, res: NextResponse) {
     cookies: {
       getAll: () => req.cookies.getAll(),
       setAll: (list) => {
+        for (const { name, value } of list) req.cookies.set(name, value);
+        res = makeRes();
         for (const { name, value, options } of list) res.cookies.set(name, value, options);
       },
     },
@@ -21,8 +24,8 @@ export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   const partnerArea = /^\/(ar\/)?espace-para(\/|$)/.test(pathname);
   if (pathname === "/ar" || pathname.startsWith("/ar/")) {
-    const res = NextResponse.next();
-    return partnerArea ? refreshSession(req, res) : res;
+    const makeRes = () => NextResponse.next({ request: req });
+    return partnerArea ? refreshSession(req, makeRes) : makeRes();
   }
   if (pathname === "/fr" || pathname.startsWith("/fr/")) {
     if (pathname.includes("opengraph-image")) return NextResponse.next();
@@ -33,8 +36,8 @@ export async function middleware(req: NextRequest) {
   const url = req.nextUrl.clone();
   url.pathname = `/fr${pathname === "/" ? "" : pathname}`;
   url.search = search;
-  const res = NextResponse.rewrite(url);
-  return partnerArea ? refreshSession(req, res) : res;
+  const makeRes = () => NextResponse.rewrite(url, { request: req });
+  return partnerArea ? refreshSession(req, makeRes) : makeRes();
 }
 
 export const config = {
