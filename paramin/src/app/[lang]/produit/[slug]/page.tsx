@@ -59,6 +59,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   const p = { ...r.product, offers: r.product.offers.filter((o) => !settings[o.shop]?.excluded_products?.includes(r.product!.id)) };
   if (!p.offers.length) notFound();
   const { t } = getT(lang);
+  const cur = lang === "ar" ? "د.ت" : "DT";
   const pt = getPT(lang);
   const c = getCatalog();
   const inStock = p.offers.filter((o) => o.inStock);
@@ -106,7 +107,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                   <li key={s.id}>
                     <Link href={lp(lang, `/produit/${s.slug}`)} className="flex items-center justify-between gap-3 px-3 py-2 hover:bg-mist">
                       <span className="truncate" dir="auto">{s.title}</span>
-                      <span className="shrink-0 font-medium num">{fmt(displayPrice(s))} DT</span>
+                      <span className="shrink-0 font-medium num">{fmt(displayPrice(s))} {cur}</span>
                     </Link>
                   </li>
                 ))}
@@ -208,13 +209,13 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
               </p>
               <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <p className="text-[34px] font-semibold leading-none text-brand num">{fmt(cheapest.price)} DT</p>
+                  <p className="text-[34px] font-semibold leading-none text-brand num">{fmt(cheapest.price)} {cur}</p>
                   <p className="mt-2 text-sm text-ink-soft">{ship.get(cheapest.shop)?.total == null ? t.unknownFee : t.shipTotal(fmt(ship.get(cheapest.shop)?.total))}</p>
                   <p className="mt-1 text-xs text-ink-soft">{checked(cheapest.checkedAt)}</p>
                   {atLow && <p className="mt-2 text-sm font-semibold text-brand-deep">{t.recentLow}</p>}
                   {ppu ? (
                     <p className="mt-1.5 text-xs text-ink-soft num">
-                      {fmt(ppu.value)} DT {t.perUnit[ppu.unit]}
+                      {fmt(ppu.value)} {cur} {t.perUnit[ppu.unit]}
                     </p>
                   ) : null}
                 </div>
@@ -227,7 +228,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                   className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-brand-tint p-4 text-brand-deep hover:underline">
                   <span>
                     <span className="block text-sm">{t.knownBest}</span>
-                    <strong>{shopName(bestKnown.shop)} · <bdi>{fmt(bestKnown.total)} DT</bdi></strong>
+                    <strong>{shopName(bestKnown.shop)} · <bdi>{fmt(bestKnown.total)} {cur}</bdi></strong>
                   </span>
                   <ExternalLink className="size-5 shrink-0" aria-hidden />
                 </a>
@@ -275,9 +276,9 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                     </p>
                   </div>
                   <div className="shrink-0 text-end">
-                    <p className={`text-[22px] font-bold leading-none num ${best ? "text-brand" : ""}`}>{fmt(o.price)} DT</p>
-                    {o.regular ? <p className="mt-1 text-xs text-ink-soft line-through num">{fmt(o.regular)} DT</p> : null}
-                    {delta != null && delta > 0 ? <p className="mt-1 text-xs text-ink-soft num">+{fmt(delta)} DT</p> : null}
+                    <p className={`text-[22px] font-bold leading-none num ${best ? "text-brand" : ""}`}>{fmt(o.price)} {cur}</p>
+                    {o.regular ? <p className="mt-1 text-xs text-ink-soft line-through num">{fmt(o.regular)} {cur}</p> : null}
+                    {delta != null && delta > 0 ? <p className="mt-1 text-xs text-ink-soft num">+{fmt(delta)} {cur}</p> : null}
                   </div>
                 </div>
                 {best || fastest || giftDeal?.shop === o.shop ? (
@@ -362,8 +363,8 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                     <span className="block text-xs text-ink-soft">{checked(o.checkedAt)}</span>
                   </td>
                   <td className="py-3.5 pe-4 text-end">
-                    <span className={`text-base font-semibold num ${best ? "text-brand" : ""}`}>{fmt(o.price)} DT</span>
-                    {o.regular ? <span className="block text-xs text-ink-soft line-through num">{fmt(o.regular)} DT</span> : null}
+                    <span className={`text-base font-semibold num ${best ? "text-brand" : ""}`}>{fmt(o.price)} {cur}</span>
+                    {o.regular ? <span className="block text-xs text-ink-soft line-through num">{fmt(o.regular)} {cur}</span> : null}
                     {(() => {
                       const d = ship.get(o.shop);
                       const sh = shippingOf(o.shop, settings[o.shop]);
@@ -379,7 +380,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                       );
                     })()}
                   </td>
-                  <td className="py-3.5 pe-4 text-end text-xs text-ink-soft num">{delta != null && delta > 0 ? `+${fmt(delta)} DT` : ""}</td>
+                  <td className="py-3.5 pe-4 text-end text-xs text-ink-soft num">{delta != null && delta > 0 ? `+${fmt(delta)} ${cur}` : ""}</td>
                   <td className={`py-3.5 text-end ${best ? "pe-3" : ""}`}>
                     <a href={`/go/${p.id}/${o.shop}`} rel="nofollow sponsored noopener" target="_blank" className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3.5 py-2 text-sm font-medium ${best ? "bg-brand text-paper hover:bg-brand-deep" : "border border-brand text-brand hover:bg-brand-tint"}`}>
                       {t.seeOffer} <ExternalLink className="h-3.5 w-3.5" />
@@ -402,7 +403,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                     <span className="font-medium text-ink">{shopName(o.shop)}</span> · <span className="text-alert">{t.outOfStock}</span>
                   </span>
                   <span className="text-xs num">
-                    {t.lastPrice} {fmt(o.price)} DT · {checked(o.checkedAt)}
+                    {t.lastPrice} {fmt(o.price)} {cur} · {checked(o.checkedAt)}
                   </span>
                 </li>
               ))}
@@ -464,7 +465,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
               <p className="truncate text-xs text-ink-soft">
                 {t.bestPrice} · {shopName(cheapest.shop)}
               </p>
-              <p className="text-lg font-semibold leading-tight text-brand num">{fmt(cheapest.price)} DT</p>
+              <p className="text-lg font-semibold leading-tight text-brand num">{fmt(cheapest.price)} {cur}</p>
             </div>
             <a href={`/go/${p.id}/${cheapest.shop}`} rel="nofollow sponsored noopener" target="_blank" className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-brand px-4 py-2.5 text-sm font-medium text-paper">
               {t.seeOffer} <ExternalLink className="h-4 w-4" />

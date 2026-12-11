@@ -7,7 +7,7 @@ import Link from "next/link";
 import StatsIntro from "@/components/StatsIntro";
 import { brandCategories, brands, stats } from "@/lib/catalog";
 import { getT } from "@/lib/i18n";
-import { alternates, lp, type Lang } from "@/lib/site";
+import { alternates, hasCatalogFilter, lp, type Lang } from "@/lib/site";
 import { brandSeo } from "@/content/seo";
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
@@ -23,7 +23,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
     title: { absolute: getT(lang).t.brandTitle(b.name, v.shops, v.year) },
     description: fill(seo.description, v),
     alternates: alternates(lang, `/marque/${slug}`),
-    robots: b.count < 2 || Object.keys(sp).length > 0 ? { index: false, follow: true } : undefined,
+    robots: b.count < 2 || hasCatalogFilter(sp) ? { index: false, follow: true } : undefined,
   };
 }
 
@@ -60,7 +60,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     >
       <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: t.allBrands, path: "/marques" }, { name: b.name, path: `/marque/${slug}` }]} />
     </Results>
-    {Object.keys(sp).length ? null : <BrandInsights slug={slug} name={b.name} lang={lang} t={t} />}
+    {hasCatalogFilter(sp) ? null : <BrandInsights slug={slug} name={b.name} lang={lang} t={t} />}
     </>
   );
 }

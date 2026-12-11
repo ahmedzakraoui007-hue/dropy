@@ -17,3 +17,6 @@ export function alternates(lang: Lang, path: string) {
 }
 
 export const fullImage = (url: string) => url.replace(/-\d{2,4}x\d{2,4}(?=\.(?:jpe?g|png|webp|gif)(?:\?|$))/i, "");
+
+const TRACKING_PARAM = /^(?:utm_[a-z0-9_]+|fbclid|gclid|igshid|mc_cid|mc_eid|fb_action_ids|fb_action_types|ref)$/i;
+export const hasCatalogFilter = (sp: Record<string, unknown>) => Object.keys(sp).some((k) => !TRACKING_PARAM.test(k));

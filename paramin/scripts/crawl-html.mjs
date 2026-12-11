@@ -3,7 +3,7 @@ import { decode, extractEan } from "./crawl.mjs";
 import { htmlShops } from "./shops-html.mjs";
 
 const UA = "Mozilla/5.0 (compatible; ParaminBot/0.1; +https://paramini.tn/a-propos; comparateur de prix parapharmacie Tunisie)";
-const DELAY_MS = 1600;
+const DELAY_MS = 1000;
 const MAX_FAILS = 8;
 const SAVE_EVERY = 250;
 
@@ -22,20 +22,23 @@ function parseRobots(txt) {
     const key = m[1].toLowerCase();
     const value = m[2].trim();
     if (key === "user-agent") {
-      if (!lastWasAgent) groups.push((current = { agents: [], rules: [] }));
+      if (!lastWasAgent) groups.push((current = { agents: [], rules: [], delay: 0 }));
       current.agents.push(value.toLowerCase());
       lastWasAgent = true;
     } else {
       lastWasAgent = false;
       if (current && (key === "allow" || key === "disallow") && value) current.rules.push({ allow: key === "allow", path: value });
+      else if (current && key === "crawl-delay" && Number.isFinite(Number(value))) current.delay = Math.max(current.delay, Math.min(10, Number(value)));
     }
   }
   const own = groups.filter((g) => g.agents.some((a) => a === "paraminbot" || a === "paraminbot/0.1"));
   const chosen = own.length ? own : groups.filter((g) => g.agents.includes("*"));
-  return chosen.flatMap((g) => g.rules).map((r) => ({
+  const rules = chosen.flatMap((g) => g.rules).map((r) => ({
     ...r,
     re: new RegExp("^" + r.path.replace(/[.+?^{}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\\\$$|\$$/, "$")),
   }));
+  const delay = chosen.reduce((max, g) => Math.max(max, g.delay || 0), 0);
+  return { rules, delayMs: Math.max(DELAY_MS, Math.round(delay * 1000)) };
 }
 
 function allowed(rules, url) {
@@ -60,10 +63,11 @@ function makeClient(shop) {
   let fails = 0;
   const client = {
     rules: [],
+    delayMs: DELAY_MS,
     requests: 0,
     async get(url, attempt = 1, hops = 0) {
       if (!allowed(client.rules, url)) return { status: 0, url, body: null, disallowed: true };
-      const wait = last + DELAY_MS - Date.now();
+      const wait = last + client.delayMs - Date.now();
       if (wait > 0) await sleep(wait);
       let res, body;
       try {
@@ -110,7 +114,11 @@ function sitemapEntries(xml) {
   return {
     isIndex,
     entries: blocks
-      .map((b) => ({ loc: clean(b.match(/<loc>([\s\S]*?)<\/loc>/i)?.[1]), image: clean(b.match(/<image:loc>([\s\S]*?)<\/image:loc>/i)?.[1]) || null }))
+      .map((b) => ({
+        loc: clean(b.match(/<loc>([\s\S]*?)<\/loc>/i)?.[1]),
+        image: clean(b.match(/<image:loc>([\s\S]*?)<\/image:loc>/i)?.[1]) || null,
+        lastmod: clean(b.match(/<lastmod>([\s\S]*?)<\/lastmod>/i)?.[1]) || null,
+      }))
       .filter((e) => e.loc),
   };
 }
@@ -471,7 +479,9 @@ async function crawlShop(shop, opts) {
   const client = makeClient(shop);
   const robots = await client.get(`${shop.url}/robots.txt`);
   const robotsTxt = robots.body || "";
-  client.rules = parseRobots(robotsTxt);
+  const parsedRobots = parseRobots(robotsTxt);
+  client.rules = parsedRobots.rules;
+  client.delayMs = parsedRobots.delayMs;
   if (!allowed(client.rules, `${shop.url}/`)) return { skipped: "robots.txt interdit le site" };
   const robotsSitemaps = [...robotsTxt.matchAll(/^\s*sitemap\s*:\s*(\S+)/gim)].map((m) => m[1]);
   const all = await listProducts(shop, client, robotsSitemaps);
@@ -482,7 +492,13 @@ async function crawlShop(shop, opts) {
   const prevByUrl = new Map((prev?.offers || []).map((o) => [o.url, o]));
   const checked = { ...(prev?.checked || {}) };
   for (const o of prev?.offers || []) checked[o.url] ||= prev.crawledAt;
-  const order = [...permitted].sort((a, b) => (checked[a.loc] || "").localeCompare(checked[b.loc] || ""));
+  const priorityOf = (e) => {
+    const c = checked[e.loc] || "";
+    if (!c) return 0;
+    if (e.lastmod && e.lastmod > c) return 1;
+    return 2;
+  };
+  const order = [...permitted].sort((a, b) => priorityOf(a) - priorityOf(b) || (checked[a.loc] || "").localeCompare(checked[b.loc] || ""));
   let targets = opts.limit ? sample(permitted, opts.limit) : order;
   if (opts.maxPerSite) targets = targets.slice(0, opts.maxPerSite);
   console.log(`${shop.id}: ${all.length} fiches dans le sitemap, ${all.length - permitted.length} interdites par robots.txt, ${targets.length} à lire (les moins récentes d'abord), ${prevByUrl.size} produits déjà connus`);

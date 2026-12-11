@@ -6,7 +6,7 @@ import Breadcrumbs from "@/components/Breadcrumbs";
 import StatsIntro from "@/components/StatsIntro";
 import { BRAND_CAT_MIN, brandCategories, brands, CATEGORY_IDS, listStats, stats } from "@/lib/catalog";
 import { getT } from "@/lib/i18n";
-import { alternates, lp, type Lang } from "@/lib/site";
+import { alternates, hasCatalogFilter, lp, type Lang } from "@/lib/site";
 
 export const revalidate = 3600;
 
@@ -30,7 +30,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
     title: { absolute: t.bcTitle(r.b.name, catName) },
     description: t.bcDesc(r.b.name, catName, r.s.count, stats().shops),
     alternates: alternates(lang, `/marque/${slug}/${cat}`),
-    robots: r.s.compared < 2 || Object.keys(sp).length > 0 ? { index: false, follow: true } : undefined,
+    robots: r.s.compared < 2 || hasCatalogFilter(sp) ? { index: false, follow: true } : undefined,
   };
 }
 

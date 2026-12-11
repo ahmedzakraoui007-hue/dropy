@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 const big = (url: string) => url.replace(/-\d{2,4}x\d{2,4}(?=\.(?:jpe?g|png|webp|gif)(?:\?|$))/i, "");
 
-export default function ProductImage({ images, alt, className = "", lazy = true, large = false }: { images: string[]; alt: string; className?: string; lazy?: boolean; large?: boolean }) {
+export default function ProductImage({ images, alt, className = "", lazy = true, large = false, priority = false }: { images: string[]; alt: string; className?: string; lazy?: boolean; large?: boolean; priority?: boolean }) {
   const list = large ? [...new Set(images.flatMap((u) => [big(u), u]))] : images;
   const [i, setI] = useState(0);
   const ref = useRef<HTMLImageElement>(null);
@@ -15,5 +15,5 @@ export default function ProductImage({ images, alt, className = "", lazy = true,
   }, [i]);
 
   if (i >= list.length) return <div className="grid h-full w-full place-items-center bg-mist text-xs text-ink-soft">—</div>;
-  return <img ref={ref} key={list[i]} src={list[i]} alt={alt} loading={lazy ? "lazy" : "eager"} fetchPriority={large ? "high" : undefined} decoding={large ? "sync" : "async"} referrerPolicy="no-referrer" onError={() => setI(i + 1)} className={className} />;
+  return <img ref={ref} key={list[i]} src={list[i]} alt={alt} loading={lazy ? "lazy" : "eager"} fetchPriority={large || priority ? "high" : undefined} decoding={large ? "sync" : "async"} referrerPolicy="no-referrer" onError={() => setI(i + 1)} className={className} />;
 }

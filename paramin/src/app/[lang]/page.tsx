@@ -83,6 +83,7 @@ function Band({ tone, children }: { tone: Tone; children: React.ReactNode }) {
 }
 
 function CompareTable({ items, t, lang }: { items: Product[]; t: Dict; lang: Lang }) {
+  const cur = lang === "ar" ? "د.ت" : "DT";
   return (
     <div className="overflow-hidden rounded-lg border border-line">
       <table className="w-full text-sm">
@@ -108,17 +109,17 @@ function CompareTable({ items, t, lang }: { items: Product[]; t: Dict; lang: Lan
                       <span className="block text-xs uppercase text-ink-soft">{p.brand}</span>
                       <span className="line-clamp-2 hover:text-brand" dir="auto">{p.title}</span>
                       <span className="mt-1 block text-xs text-ink-soft md:hidden">
-                        <b className="font-semibold text-brand num">{fmt(p.minPrice)} DT</b> {t.at} {best ? getShop(best.shop)?.name : ""} · <span className="text-deal num">−{fmt((p.maxPrice ?? 0) - (p.minPrice ?? 0))} DT</span>
+                        <b className="font-semibold text-brand num">{fmt(p.minPrice)} {cur}</b> {t.at} {best ? getShop(best.shop)?.name : ""} · <span className="text-deal num">−{fmt((p.maxPrice ?? 0) - (p.minPrice ?? 0))} {cur}</span>
                       </span>
                     </span>
                   </Link>
                 </td>
                 <td className="hidden px-4 py-3 md:table-cell">
-                  <span className="block font-semibold text-brand num">{fmt(p.minPrice)} DT</span>
+                  <span className="block font-semibold text-brand num">{fmt(p.minPrice)} {cur}</span>
                   <span className="text-xs text-ink-soft">{best ? getShop(best.shop)?.name : ""}</span>
                 </td>
-                <td className="hidden px-4 py-3 text-end text-ink-soft md:table-cell num">{fmt(p.maxPrice)} DT</td>
-                <td className="hidden px-4 py-3 text-end font-semibold text-deal md:table-cell num">−{fmt((p.maxPrice ?? 0) - (p.minPrice ?? 0))} DT</td>
+                <td className="hidden px-4 py-3 text-end text-ink-soft md:table-cell num">{fmt(p.maxPrice)} {cur}</td>
+                <td className="hidden px-4 py-3 text-end font-semibold text-deal md:table-cell num">−{fmt((p.maxPrice ?? 0) - (p.minPrice ?? 0))} {cur}</td>
               </tr>
             );
           })}
@@ -131,6 +132,7 @@ function CompareTable({ items, t, lang }: { items: Product[]; t: Dict; lang: Lan
 export default async function Home({ params }: { params: Promise<{ lang: Lang }> }) {
   const { lang } = await params;
   const { t } = getT(lang);
+  const cur = lang === "ar" ? "د.ت" : "DT";
   const s = stats();
   const sponsor = pickSponsor(await getSponsorships(), "home");
   const demand = demandProducts(DEMAND, 14);
@@ -182,7 +184,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
             <p className="text-xs font-semibold uppercase tracking-wide text-brand">{t.exampleTitle}</p>
             <div className="mt-3 flex items-center gap-4">
               <span className="h-16 w-16 shrink-0 sm:h-24 sm:w-24">
-                <ProductImage images={ex.images} alt={ex.title} lazy={false} className="h-full w-full object-contain" />
+                <ProductImage images={ex.images} alt={ex.title} lazy={false} priority className="h-full w-full object-contain" />
               </span>
               <span className="min-w-0">
                 <span className="block text-xs uppercase text-ink-soft">{ex.brand}</span>
@@ -193,7 +195,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
               {[exStock[0], exStock[Math.floor(exStock.length / 2)], exStock[exStock.length - 1]].filter((o, i, a) => a.indexOf(o) === i).map((o, i) => (
                 <li key={o.shop} className="flex items-center justify-between gap-2 py-1.5 first:font-semibold max-sm:[&:nth-child(2):not(:last-child)]:hidden">
                   <span className={i === 0 ? "font-medium" : "text-ink-soft"}>{getShop(o.shop)?.name}</span>
-                  <span className={`num ${i === 0 ? "font-semibold text-brand" : "text-ink-soft"}`}>{fmt(o.price)} DT</span>
+                  <span className={`num ${i === 0 ? "font-semibold text-brand" : "text-ink-soft"}`}>{fmt(o.price)} {cur}</span>
                 </li>
               ))}
             </ul>

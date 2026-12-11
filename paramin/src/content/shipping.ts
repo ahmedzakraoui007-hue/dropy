@@ -1,4 +1,4 @@
-export const SHIPPING_CHECKED = "2026-12-07";
+export const SHIPPING_CHECKED = "2026-12-11";
 
 export const SHIPPING: Record<string, { fee: number | null; freeFrom: number | null }> = {
   paraexpert: { fee: 7, freeFrom: 99 },
@@ -36,4 +36,7 @@ export const SHIPPING: Record<string, { fee: number | null; freeFrom: number | n
   verttige: { fee: null, freeFrom: 99 },
   paralabel: { fee: null, freeFrom: 99 },
   parapharmacieplus: { fee: null, freeFrom: 150 },
+  parafarabi: { fee: null, freeFrom: 99 },
+  multibio: { fee: null, freeFrom: 200 },
+  paracentre: { fee: null, freeFrom: null },
 };

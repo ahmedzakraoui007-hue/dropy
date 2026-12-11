@@ -11,7 +11,7 @@ import ProductCard from "@/components/ProductCard";
 import StatsIntro from "@/components/StatsIntro";
 import { BRAND_CAT_MIN, CATEGORY_IDS, categoryCounts, search, stats, everydayDeals } from "@/lib/catalog";
 import { getT } from "@/lib/i18n";
-import { alternates, lp, type Lang } from "@/lib/site";
+import { alternates, hasCatalogFilter, lp, type Lang } from "@/lib/site";
 import { categorySeo } from "@/content/seo";
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
@@ -22,7 +22,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const sp = await searchParams;
   const seo = categorySeo[lang][id];
   if (!seo) return {};
-  const hasParams = Object.keys(sp).length > 0;
+  const hasParams = hasCatalogFilter(sp);
   return {
     title: { absolute: fill(seo.title, vars(id)) },
     description: fill(seo.description, vars(id)),
@@ -39,7 +39,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { t } = getT(lang);
   const seo = categorySeo[lang][id];
   const v = vars(id);
-  const deals = Object.keys(sp).length ? [] : everydayDeals(4, id);
+  const filtered = hasCatalogFilter(sp);
+  const deals = filtered ? [] : everydayDeals(4, id);
   const catBrands = search({ category: id, facets: true, perPage: 1 }).facets.brands.filter((b) => b.count >= BRAND_CAT_MIN).slice(0, 24);
 
   const sponsor = pickSponsor(await getSponsorships(), "category", id);
@@ -95,7 +96,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       >
         <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: t.catNames[id], path: `/categorie/${id}` }]} />
       </Results>
-      {seo && !Object.keys(sp).length ? <Faq title={t.faqTitle} items={seo.faq.map((f) => ({ q: fill(f.q, v), a: fill(f.a, v) }))} /> : null}
+      {seo && !filtered ? <Faq title={t.faqTitle} items={seo.faq.map((f) => ({ q: fill(f.q, v), a: fill(f.a, v) }))} /> : null}
     </>
   );
 }

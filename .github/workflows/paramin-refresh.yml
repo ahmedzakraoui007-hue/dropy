@@ -14,18 +14,132 @@ concurrency:
   group: paramin-refresh
   cancel-in-progress: false
 
+env:
+  SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+  SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+  PARAMIN_STORAGE_URL: ${{ secrets.SUPABASE_URL }}/storage/v1/object/public/paramin
+  DEPLOY_HOOK: ${{ secrets.PARAMIN_DEPLOY_HOOK }}
+
 jobs:
-  refresh:
+  crawl-api:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: paramin
-    env:
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      PARAMIN_STORAGE_URL: ${{ secrets.SUPABASE_URL }}/storage/v1/object/public/paramin
-      DEPLOY_HOOK: ${{ secrets.PARAMIN_DEPLOY_HOOK }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Vérifier la configuration
+        id: config
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Restaurer les données de la veille
+        if: steps.config.outputs.ready == 'true'
+        run: node scripts/fetch-catalog.mjs raw
+      - name: Marquer le début de la collecte
+        if: steps.config.outputs.ready == 'true'
+        run: touch data/.crawl-start
+      - name: Lire les paras WooCommerce et Shopify
+        if: steps.config.outputs.ready == 'true'
+        continue-on-error: true
+        run: node scripts/crawl.mjs
+      - name: Lire les boutiques Dropy listées sur Paramini
+        if: steps.config.outputs.ready == 'true'
+        continue-on-error: true
+        env:
+          DROPY_URL: ${{ vars.DROPY_URL }}
+        run: node scripts/crawl-dropy.mjs
+      - name: Préparer les fichiers mis à jour
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          mkdir -p data/out
+          find data/raw -maxdepth 1 -name '*.json' -newer data/.crawl-start -exec cp {} data/out/ \;
+      - name: Publier l'artefact API
+        if: steps.config.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: raw-api
+          path: paramin/data/out/*.json
+          if-no-files-found: ignore
+          retention-days: 1
+
+  crawl-html:
+    if: github.event.inputs.html != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: pharma-shop
+            shops: "pharma-shop"
+          - name: pharmashop
+            shops: "pharmashop"
+          - name: parashop-mlpara
+            shops: "parashop mlpara"
+          - name: other-html
+            shops: "parapharm parastore parapharmacieplus paralabel paraland"
+    defaults:
+      run:
+        working-directory: paramin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Vérifier la configuration
+        id: config
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Restaurer les données de la veille
+        if: steps.config.outputs.ready == 'true'
+        run: node scripts/fetch-catalog.mjs raw
+      - name: Marquer le début de la collecte
+        if: steps.config.outputs.ready == 'true'
+        run: touch data/.crawl-start
+      - name: Lire le lot HTML (${{ matrix.name }})
+        if: steps.config.outputs.ready == 'true'
+        timeout-minutes: 112
+        continue-on-error: true
+        run: |
+          if [ "$(date -u +%u)" = "7" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            node scripts/crawl-html.mjs --minutes 105 ${{ matrix.shops }}
+          else
+            node scripts/crawl-html.mjs --minutes 85 ${{ matrix.shops }}
+          fi
+      - name: Préparer les fichiers mis à jour
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          mkdir -p data/out
+          find data/raw -maxdepth 1 -name '*.json' -newer data/.crawl-start -exec cp {} data/out/ \;
+      - name: Publier l'artefact HTML (${{ matrix.name }})
+        if: steps.config.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: raw-html-${{ matrix.name }}
+          path: paramin/data/out/*.json
+          if-no-files-found: ignore
+          retention-days: 1
+
+  publish:
+    needs: [crawl-api, crawl-html]
+    if: always() && needs.crawl-api.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: paramin
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,25 +161,14 @@ jobs:
         if: steps.config.outputs.ready == 'true'
         continue-on-error: true
         run: node scripts/fetch-catalog.mjs previous
-      - name: Lire les paras WooCommerce et Shopify
-        if: steps.config.outputs.ready == 'true'
-        run: node scripts/crawl.mjs
-      - name: Lire les paras PrestaShop et OpenCart
-        if: steps.config.outputs.ready == 'true' && (github.event.inputs.html != 'false')
-        timeout-minutes: 95
-        continue-on-error: true
-        run: |
-          if [ "$(date -u +%u)" = "7" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
-            node scripts/crawl-html.mjs --minutes 85
-          else
-            node scripts/crawl-html.mjs --minutes 45
-          fi
-      - name: Lire les boutiques Dropy listées sur Paramini
+      - name: Fusionner les nouvelles collectes
         if: steps.config.outputs.ready == 'true'
         continue-on-error: true
-        env:
-          DROPY_URL: ${{ vars.DROPY_URL }}
-        run: node scripts/crawl-dropy.mjs
+        uses: actions/download-artifact@v4
+        with:
+          pattern: raw-*
+          merge-multiple: true
+          path: paramin/data/raw
       - name: Construire le catalogue
         if: steps.config.outputs.ready == 'true'
         run: node scripts/build-catalog.mjs
