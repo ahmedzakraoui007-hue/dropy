@@ -31,15 +31,21 @@ export default function SiteAnalytics() {
       const anchor = event.target instanceof Element ? event.target.closest("a") : null;
       if (!anchor || anchor.origin !== location.origin) return;
       const match = /^\/go\/[^/]+\/([a-z0-9-]+)\/?$/.exec(anchor.pathname);
-      const value = state();
-      if (!match || !value) return;
-      save("2");
-      if (value === "1") track("Meta redirected visit", { shop: match[1] });
-      track("Meta outbound click", { shop: match[1] });
+      if (match) measure(match[1]);
     };
+    const measure = (shop: string) => {
+      const value = state();
+      if (!value) return;
+      save("2");
+      if (value === "1") track("Meta redirected visit", { shop });
+      track("Meta outbound click", { shop });
+    };
+    const basket = (event: Event) => measure((event as CustomEvent<string>).detail);
+    window.addEventListener("pm-basket-outbound", basket);
     document.addEventListener("click", outbound, true);
     document.addEventListener("auxclick", outbound, true);
     return () => {
+      window.removeEventListener("pm-basket-outbound", basket);
       document.removeEventListener("click", outbound, true);
       document.removeEventListener("auxclick", outbound, true);
     };

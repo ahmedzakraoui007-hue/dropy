@@ -1,3 +1,5 @@
+import BuyBasket from "@/components/BuyBasket";
+import { wooBasketShops, shopifyBasketShops } from "@/lib/basket-shops";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -30,9 +32,10 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
   const items = favs.map((f) => ({ f, p: getProductById(f.id) })).filter((x): x is { f: (typeof favs)[number]; p: Product } => Boolean(x.p));
   const products = items.map(({ p, f }) => ({ ...p, quantity: f.quantity ?? 1 }));
   const settings = products.length ? await getShopSettings() : {};
-  const quotes = basketQuotes(products, settings);
+  const complete = items.length === favs.length;
+  const quotes = complete ? basketQuotes(products, settings) : [];
   const singleTotal = quotes[0]?.total ?? null;
-  const split = splitBasket(products, settings, singleTotal);
+  const split = complete ? splitBasket(products, settings, singleTotal) : null;
   const winner = !split && singleTotal != null ? quotes[0] : null;
   const remaining = winner ? quotes.slice(1) : quotes;
 
@@ -41,6 +44,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
     (line.quantity > 1 ? line.quantity + " × " : "") + line.title +
     (Date.parse(line.checkedAt ?? "") >= cutoff ? "" : " · " + t.checkPrice);
 
+  const buy = (q: (typeof quotes)[number]) => (wooBasketShops.has(q.shop) || shopifyBasketShops.has(q.shop)) && <BuyBasket shop={q.shop} name={getShop(q.shop)?.name ?? q.shop} ids={q.lines.map(line => line.id)} lang={lang} />;
   const alternatives = remaining.map(q => (
     <details key={q.shop} className="mt-3 rounded-xl bg-mist p-3">
       <summary className="cursor-pointer">
@@ -48,7 +52,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
         <span className="ms-2 font-semibold text-brand-deep">{q.total == null ? t.unknownFee : t.shipTotal(fmt(q.total))}</span>
         <span className="mt-1 block text-sm">{t.subtotal} · {fmt(q.subtotal)} {cur} · {t.shippingCost} {q.ship == null ? "?" : fmt(q.ship) + " " + cur}</span>
       </summary>
-      {q.lines.map(line => <a key={line.id} className="block py-3 underline" href={"/go/" + line.id + "/" + q.shop} target="_blank" rel="nofollow sponsored noopener">{lineName(line)} · {fmt(line.price)} {cur}</a>)}
+      {buy(q)}{q.lines.map(line => <a key={line.id} className="block py-3 underline" href={"/go/" + line.id + "/" + q.shop} target="_blank" rel="nofollow sponsored noopener">{lineName(line)} · {fmt(line.price)} {cur}</a>)}
     </details>
   ));
 
@@ -79,7 +83,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
             <FavButton id={f.id} price={f.price} add={t.favTitle} remove={t.removeMissing} full />
           </div>
         ))}
-        {items.length > 0 && !quotes.length && <p className="mt-3">{t.missingBasket}</p>}
+        {complete && items.length > 0 && !quotes.length && <p className="mt-3">{t.missingBasket}</p>}
         {products.length > splitLimit && <p className="mt-2 text-sm">{t.splitLimit(splitLimit)}</p>}
         {split && (
           <article className="mt-4 rounded-2xl bg-brand-tint p-4">
@@ -89,6 +93,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
               <section key={parcel.shop} className="mt-3 rounded-xl bg-paper p-3">
                 <strong>{getShop(parcel.shop)?.name ?? parcel.shop} · {fmt(parcel.total)} {cur}</strong>
                 <p className="text-sm">{t.shippingCost} · {fmt(parcel.ship)} {cur}</p>
+                {buy(parcel)}
                 {parcel.lines.map(line => <a key={line.id} className="block py-2 underline" href={"/go/" + line.id + "/" + parcel.shop} target="_blank" rel="nofollow sponsored noopener">{lineName(line)} · {fmt(line.price)} {cur}</a>)}
               </section>
             ))}
@@ -99,6 +104,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
             <h3 className="font-medium text-brand-deep">{t.knownBest} · {getShop(winner.shop)?.name ?? winner.shop}</h3>
             <p className="mt-1 text-3xl font-bold text-brand-deep"><bdi>{fmt(winner.total)} {cur}</bdi></p>
             <p className="mt-1 text-sm">{t.subtotal} · {fmt(winner.subtotal)} {cur} · {t.shippingCost} · {fmt(winner.ship)} {cur}</p>
+            {buy(winner)}
             <ul className="mt-4 divide-y divide-line rounded-xl bg-paper px-4">
               {winner.lines.map(line => (
                 <li key={line.id}>
