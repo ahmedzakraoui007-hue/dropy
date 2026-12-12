@@ -145,6 +145,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: paramin/package-lock.json
       - name: Vérifier la configuration
         id: config
         run: |
@@ -154,6 +156,9 @@ jobs:
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Installer les dépendances
+        if: steps.config.outputs.ready == 'true'
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Restaurer les données de la veille
         if: steps.config.outputs.ready == 'true'
         run: node scripts/fetch-catalog.mjs raw
@@ -203,9 +208,7 @@ jobs:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
           PARAMIN_ALERT_FROM: ${{ vars.PARAMIN_ALERT_FROM }}
           NEXT_PUBLIC_SITE_URL: ${{ vars.PARAMIN_SITE_URL }}
-        run: |
-          if [ -n "$SMTP_HOST" ]; then npm ci --ignore-scripts --no-audit --no-fund; fi
-          node scripts/price-alerts.mjs
+        run: node scripts/price-alerts.mjs
       - name: Redéployer le site
         if: steps.config.outputs.ready == 'true' && env.DEPLOY_HOOK != ''
         run: curl -fsS -X POST "$DEPLOY_HOOK" > /dev/null && echo "Redéploiement demandé."
