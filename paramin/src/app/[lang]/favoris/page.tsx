@@ -44,7 +44,18 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
     (line.quantity > 1 ? line.quantity + " × " : "") + line.title +
     (Date.parse(line.checkedAt ?? "") >= cutoff ? "" : " · " + t.checkPrice);
 
-  const buy = (q: (typeof quotes)[number]) => (wooBasketShops.has(q.shop) || shopifyBasketShops.has(q.shop)) && <BuyBasket shop={q.shop} name={getShop(q.shop)?.name ?? q.shop} ids={q.lines.map(line => line.id)} lang={lang} />;
+  const buy = (q: (typeof quotes)[number]) => {
+    const name = getShop(q.shop)?.name ?? q.shop;
+    if (wooBasketShops.has(q.shop) || shopifyBasketShops.has(q.shop)) {
+      return <BuyBasket shop={q.shop} name={name} ids={q.lines.map(line => line.id)} lang={lang} />;
+    }
+    return <div className="my-3 space-y-2">
+      <p className="text-sm text-ink-soft">{t.manualBasket}</p>
+      {q.lines.map(line => <a key={line.id} href={"/go/" + line.id + "/" + q.shop} target="_blank" rel="nofollow sponsored noopener" className="flex min-h-11 items-center rounded-xl bg-brand px-4 py-2 font-semibold text-white">
+        {q.lines.length === 1 ? t.openAt + " " + name : t.openProduct + " · " + line.title}
+      </a>)}
+    </div>;
+  };
   const alternatives = remaining.map(q => (
     <details key={q.shop} className="mt-3 rounded-xl bg-mist p-3">
       <summary className="cursor-pointer">
