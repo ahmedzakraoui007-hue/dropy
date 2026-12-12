@@ -1,3 +1,4 @@
+import SplitProgress from "@/components/SplitProgress";
 import BuyBasket from "@/components/BuyBasket";
 import { wooBasketShops, shopifyBasketShops } from "@/lib/basket-shops";
 import type { Metadata } from "next";
@@ -36,7 +37,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
   const quotes = complete ? basketQuotes(products, settings) : [];
   const singleTotal = quotes[0]?.total ?? null;
   const split = complete ? splitBasket(products, settings, singleTotal) : null;
-  const winner = !split && singleTotal != null ? quotes[0] : null;
+  const winner = singleTotal != null ? quotes[0] : null;
   const remaining = winner ? quotes.slice(1) : quotes;
 
   const cutoff = Date.now() - 72 * 3600000;
@@ -44,15 +45,16 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
     (line.quantity > 1 ? line.quantity + " × " : "") + line.title +
     (Date.parse(line.checkedAt ?? "") >= cutoff ? "" : " · " + t.checkPrice);
 
+  const automatic = (shop: string) => wooBasketShops.has(shop) || shopifyBasketShops.has(shop);
   const buy = (q: (typeof quotes)[number]) => {
     const name = getShop(q.shop)?.name ?? q.shop;
-    if (wooBasketShops.has(q.shop) || shopifyBasketShops.has(q.shop)) {
+    if (automatic(q.shop)) {
       return <BuyBasket shop={q.shop} name={name} ids={q.lines.map(line => line.id)} lang={lang} />;
     }
     return <div className="my-3 space-y-2">
       <p className="text-sm text-ink-soft">{t.manualBasket}</p>
       {q.lines.map(line => <a key={line.id} href={"/go/" + line.id + "/" + q.shop} target="_blank" rel="nofollow sponsored noopener" className="flex min-h-11 items-center rounded-xl bg-brand px-4 py-2 font-semibold text-white">
-        {q.lines.length === 1 ? t.openAt + " " + name : t.openProduct + " · " + line.title}
+        <span>{line.quantity} × {line.quantity > 1 ? lineName(line).replace(/^\d+ × /, "") : lineName(line)} · {fmt(line.price)} {cur} · {t.openProduct}</span>
       </a>)}
     </div>;
   };
@@ -63,7 +65,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
         <span className="ms-2 font-semibold text-brand-deep">{q.total == null ? t.unknownFee : t.shipTotal(fmt(q.total))}</span>
         <span className="mt-1 block text-sm">{t.subtotal} · {fmt(q.subtotal)} {cur} · {t.shippingCost} {q.ship == null ? "?" : fmt(q.ship) + " " + cur}</span>
       </summary>
-      {buy(q)}{q.lines.map(line => <a key={line.id} className="block py-3 underline" href={"/go/" + line.id + "/" + q.shop} target="_blank" rel="nofollow sponsored noopener">{lineName(line)} · {fmt(line.price)} {cur}</a>)}
+      {buy(q)}{automatic(q.shop) && q.lines.map(line => <a key={line.id} className="block py-3 underline" href={"/go/" + line.id + "/" + q.shop} target="_blank" rel="nofollow sponsored noopener">{lineName(line)} · {fmt(line.price)} {cur}</a>)}
     </details>
   ));
 
@@ -94,30 +96,33 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
             <FavButton id={f.id} price={f.price} add={t.favTitle} remove={t.removeMissing} full />
           </div>
         ))}
-        {complete && items.length > 0 && !quotes.length && <p className="mt-3">{t.missingBasket}</p>}
+        {complete && items.length > 0 && !split && !quotes.length && <p className="mt-3">{t.missingBasket}</p>}
         {products.length > splitLimit && <p className="mt-2 text-sm">{t.splitLimit(splitLimit)}</p>}
         {split && (
           <article className="mt-4 rounded-2xl bg-brand-tint p-4">
             <h3 className="font-semibold text-brand-deep">{t.splitTitle} · {fmt(split.total)} {cur}</h3>
             {singleTotal != null && <p className="text-sm">{t.splitSaving} · {fmt(singleTotal - split.total)} {cur}</p>}
+            {split.parcels.filter(p => !automatic(p.shop)).map(p => <p key={p.shop} className="text-sm">{p.lines.length} {t.splitManual} {getShop(p.shop)?.name ?? p.shop}</p>)}
+            {winner && <a href="#single-basket" className="my-3 block rounded-xl border border-line bg-paper p-3 font-semibold">{t.singleBasket} · {fmt(winner.total)} {cur} · {getShop(winner.shop)?.name} <span className="block text-sm font-normal">{automatic(winner.shop) ? t.autoMode : t.manualBasket}</span></a>}
+            <SplitProgress basket={JSON.stringify(split.parcels.map(p => [p.shop, p.lines.map(l => [l.id, l.quantity])]))} shops={split.parcels.map(p => ({id:p.shop, name:getShop(p.shop)?.name ?? p.shop}))} labels={t.splitProgress} />
             {split.parcels.map(parcel => (
-              <section key={parcel.shop} className="mt-3 rounded-xl bg-paper p-3">
+              <section id={"parcel-" + parcel.shop} data-split-shop={parcel.shop} key={parcel.shop} className="mt-3 rounded-xl bg-paper p-3">
                 <strong>{getShop(parcel.shop)?.name ?? parcel.shop} · {fmt(parcel.total)} {cur}</strong>
                 <p className="text-sm">{t.shippingCost} · {fmt(parcel.ship)} {cur}</p>
                 {buy(parcel)}
-                {parcel.lines.map(line => <a key={line.id} className="block py-2 underline" href={"/go/" + line.id + "/" + parcel.shop} target="_blank" rel="nofollow sponsored noopener">{lineName(line)} · {fmt(line.price)} {cur}</a>)}
+                {automatic(parcel.shop) && parcel.lines.map(line => <a key={line.id} className="block py-2 underline" href={"/go/" + line.id + "/" + parcel.shop} target="_blank" rel="nofollow sponsored noopener">{lineName(line)} · {fmt(line.price)} {cur}</a>)}
               </section>
             ))}
           </article>
         )}
         {winner && (
-          <article className="mt-4 rounded-2xl bg-brand-tint p-4 sm:p-6">
-            <h3 className="font-medium text-brand-deep">{t.knownBest} · {getShop(winner.shop)?.name ?? winner.shop}</h3>
+          <article id="single-basket" className="mt-4 rounded-2xl bg-brand-tint p-4 sm:p-6">
+            <h3 className="font-medium text-brand-deep">{split ? t.singleBasket : t.knownBest} · {getShop(winner.shop)?.name ?? winner.shop}</h3>
             <p className="mt-1 text-3xl font-bold text-brand-deep"><bdi>{fmt(winner.total)} {cur}</bdi></p>
             <p className="mt-1 text-sm">{t.subtotal} · {fmt(winner.subtotal)} {cur} · {t.shippingCost} · {fmt(winner.ship)} {cur}</p>
             {buy(winner)}
             <ul className="mt-4 divide-y divide-line rounded-xl bg-paper px-4">
-              {winner.lines.map(line => (
+              {automatic(winner.shop) && winner.lines.map(line => (
                 <li key={line.id}>
                   <a href={"/go/" + line.id + "/" + winner.shop} target="_blank" rel="nofollow sponsored noopener" className="flex items-center justify-between gap-3 py-4 hover:text-brand">
                     <span dir="auto" className="underline underline-offset-4">{lineName(line)}</span>

@@ -8,13 +8,14 @@ export default function BuyBasket({ shop, name, ids, lang }: { shop: string; nam
   const { t } = getT(lang);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  async function buy() {
+  async function buy(event: React.MouseEvent<HTMLButtonElement>) {
+    const button = event.currentTarget;
     setBusy(true);
     setFailed(false);
     try {
       const url = await prepareBasket(shop, ids);
       if (url) {
-        window.dispatchEvent(new CustomEvent("pm-basket-outbound", { detail: shop }));
+        button.dispatchEvent(new CustomEvent("pm-basket-outbound", { detail: shop, bubbles: true }));
         window.location.assign(url);
         return;
       }
