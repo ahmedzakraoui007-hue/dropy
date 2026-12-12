@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import { track } from "@vercel/analytics";
 import { Analytics, type BeforeSendEvent } from "@vercel/analytics/next";
 
 const KEEP = /^(utm_[a-z]+|source|ref)$/;
@@ -12,5 +14,35 @@ function clean(event: BeforeSendEvent) {
 }
 
 export default function SiteAnalytics() {
+  useEffect(() => {
+    if (/^\/(ar\/)?espace-para(\/|$)/.test(location.pathname)) return;
+    const query = new URLSearchParams(location.search);
+    const meta = /^(facebook|instagram|meta|fb|ig)([_-]ads)?$/i.test(query.get("utm_source") || "") || Boolean(query.get("fbclid"));
+    const state = () => document.cookie.match(/(?:^|; )pm_meta_visit=([12])(?:;|$)/)?.[1];
+    const save = (value: string) => { document.cookie = "pm_meta_visit=" + value + "; Path=/; Max-Age=1800; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : ""); };
+    const current = state();
+    if (current) save(current);
+    else if (meta) {
+      save("1");
+      track("Meta visit");
+    }
+    const outbound = (event: MouseEvent) => {
+      if ((event.type === "click" && event.button !== 0) || (event.type === "auxclick" && event.button !== 1)) return;
+      const anchor = event.target instanceof Element ? event.target.closest("a") : null;
+      if (!anchor || anchor.origin !== location.origin) return;
+      const match = /^\/go\/[^/]+\/([a-z0-9-]+)\/?$/.exec(anchor.pathname);
+      const value = state();
+      if (!match || !value) return;
+      save("2");
+      if (value === "1") track("Meta redirected visit", { shop: match[1] });
+      track("Meta outbound click", { shop: match[1] });
+    };
+    document.addEventListener("click", outbound, true);
+    document.addEventListener("auxclick", outbound, true);
+    return () => {
+      document.removeEventListener("click", outbound, true);
+      document.removeEventListener("auxclick", outbound, true);
+    };
+  }, []);
   return <Analytics beforeSend={clean} />;
 }
