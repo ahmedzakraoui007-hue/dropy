@@ -50,11 +50,14 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
       setData(null);
       return;
     }
+    setData(null);
+    setActive(-1);
     const ctrl = new AbortController();
     const id = setTimeout(() => {
       fetch(`/api/suggest?lang=${lang}&q=${encodeURIComponent(term)}`, { signal: ctrl.signal })
-        .then((r) => r.json())
+        .then((r) => r.ok ? r.json() : null)
         .then((d: Suggest) => {
+          if (ctrl.signal.aborted || !d) return;
           setData(d);
           setActive(-1);
         })

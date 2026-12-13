@@ -293,18 +293,41 @@ export function search(f: Filters & { sort?: SortKey; page?: number; perPage?: n
   };
 }
 
+const suggestions = new WeakMap<Indexed, Map<string, ReturnType<typeof rankSuggestions>>>();
+
+function rankSuggestions(c: Indexed, tokens: string[]) {
+  const scored: { p: Product; s: number }[] = [];
+  const hay = c.hay;
+  for (let i = 0; i < c.products.length; i++) {
+    const score = matchScore(hay[i], tokens);
+    if (score < 0) continue;
+    const p = c.products[i];
+    const s = score + p.inStockCount * 4 + p.shopsCount * 2;
+    if (scored.length === 7 && s <= scored[6].s) continue;
+    const index = scored.findIndex(item => item.s < s);
+    scored.splice(index < 0 ? scored.length : index, 0, { p, s });
+    if (scored.length > 7) scored.pop();
+  }
+  return scored;
+}
+
 export function suggest(q: string, catNames: Record<string, string>) {
   const c = load();
   const tokens = queryTokens(c, q);
   if (!tokens.length) return { products: [], brands: [], categories: [] };
-  const scored: { p: Product; s: number }[] = [];
-  for (let i = 0; i < c.products.length; i++) {
-    const s = matchScore(c.hay[i], tokens);
-    if (s < 0) continue;
-    const p = c.products[i];
-    scored.push({ p, s: s + p.inStockCount * 4 + p.shopsCount * 2 });
+  const key = JSON.stringify(tokens);
+  let cache = suggestions.get(c);
+  if (!cache) {
+    cache = new Map();
+    suggestions.set(c, cache);
   }
-  scored.sort((a, b) => b.s - a.s);
+  let scored = cache.get(key);
+  if (!scored) {
+    scored = rankSuggestions(c, tokens);
+    const oldest = cache.keys().next();
+    if (cache.size >= 256 && !oldest.done) cache.delete(oldest.value);
+    cache.set(key, scored);
+  }
   const nq = tokens.join(" ");
   const brandList = brands().filter((b) => norm(b.name).startsWith(nq) || norm(b.name).includes(` ${nq}`) || (nq.length >= 3 && norm(b.name).includes(nq))).slice(0, 3);
   const categories = Object.entries(catNames)
@@ -312,7 +335,7 @@ export function suggest(q: string, catNames: Record<string, string>) {
     .slice(0, 2)
     .map(([id, name]) => ({ id, name }));
   return {
-    products: scored.slice(0, 7).map(({ p }) => ({ slug: p.slug, title: p.title, brand: p.brand, image: p.images[0] || null, price: displayPrice(p), shops: p.inStockCount || p.shopsCount, inStock: p.inStockCount > 0 })),
+    products: scored.map(({ p }) => ({ slug: p.slug, title: p.title, brand: p.brand, image: p.images[0] || null, price: displayPrice(p), shops: p.inStockCount || p.shopsCount, inStock: p.inStockCount > 0 })),
     brands: brandList.map((b) => ({ slug: b.slug, name: b.name, count: b.count })),
     categories,
   };
