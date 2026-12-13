@@ -1,0 +1,607 @@
+"use client";
+
+import { useState } from "react";
+import {
+  LayoutDashboard,
+  Store,
+  Package,
+  ShoppingBag,
+  Target,
+  Database,
+  Download,
+  RefreshCw,
+  LogOut,
+  ExternalLink,
+  MousePointerClick,
+  Users,
+  ArrowUpRight,
+  Search,
+  ArrowDownUp,
+} from "lucide-react";
+import Logo from "./Logo";
+import Spend from "./Spend";
+
+type Row = {
+  id: string;
+  name: string;
+  n: number;
+  previous?: number;
+  products?: number;
+  offers?: number;
+  stale?: number;
+  href?: string;
+};
+type Point = { point: string; n: number; previous: number };
+type Report = {
+  series: Point[];
+  shops: Row[];
+  top: Row[];
+  products: Row[];
+  asof: string;
+  updated: string;
+  catalog: number;
+  clicks: number;
+  previous: number;
+  sessions: number;
+  added: number;
+  basket: number;
+  outbound: number;
+  meta: number;
+  redirected: number;
+  searches: number;
+  transfers: number;
+  failed: number;
+  bursts: number;
+};
+const card =
+  "rounded-2xl border border-[#e1e8e7] bg-white p-5 shadow-[0_2px_4px_#132b2504]";
+const control =
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-line bg-white px-3 text-sm font-medium hover:bg-emerald-50";
+const icons = [LayoutDashboard, Store, Package, ShoppingBag, Target, Database];
+
+export default function AdminPanel({
+  data: d,
+  period,
+  lang,
+  logout,
+  section,
+}: {
+  data: Report;
+  period: number;
+  section: number;
+  lang: "fr" | "ar";
+  logout: (form: FormData) => Promise<void>;
+}) {
+  const ar = lang === "ar";
+  const t = (fr: string, arabic: string) => (ar ? arabic : fr);
+  const tabs = ar
+    ? ["نظرة عامة", "المتاجر", "المنتجات", "السلّة", "حملات ميتا", "الكتالوج"]
+    : [
+        "Vue d’ensemble",
+        "Boutiques",
+        "Produits",
+        "Panier",
+        "Campagnes Meta",
+        "Catalogue",
+      ];
+  const [tab, setTab] = useState(section);
+  const [query, setQuery] = useState("");
+  const [views, setViews] = useState(false);
+  const [ascending, setAscending] = useState(false);
+  const [limit, setLimit] = useState(12);
+  const [hover, setHover] = useState<number | null>(null);
+  const [compare, setCompare] = useState(true);
+  const locale = ar ? "ar-TN" : "fr-FR";
+  const fmt = (n: number) => n.toLocaleString(locale);
+  const date = (v: string) =>
+    new Date(v).toLocaleString(locale, {
+      timeZone: "Africa/Tunis",
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  const pct = (n: number, total: number) =>
+    total ? ((100 * n) / total).toFixed(1) + " %" : "—";
+  const delta = (n: number, prev: number) =>
+    prev ? (n > prev ? "+" : "") + pct(n - prev, prev) : "—";
+  const totalOffers = d.shops.reduce((sum, s) => sum + (s.offers ?? 0), 0);
+  const stale = d.shops.reduce((sum, s) => sum + (s.stale ?? 0), 0);
+  const shops = d.shops.filter((s) => s.n > 0).sort((a, b) => b.n - a.n);
+  const max = Math.max(
+    1,
+    ...d.series.map((p) => Math.max(p.n, compare ? p.previous : 0)),
+  );
+  const selected = hover === null ? null : d.series[hover];
+  const nav = (index: number) => {
+    history.replaceState(null, "", "?days=" + period + "&section=" + index);
+    setTab(index);
+    setQuery("");
+    setAscending(false);
+    setLimit(12);
+    window.scrollTo(0, 0);
+  };
+  const rows = (tab === 2 ? (views ? d.products : d.top) : d.shops).filter(
+    (r) => r.name.toLowerCase().includes(query.toLowerCase().trim()),
+  );
+  const value = (r: Row) => (tab === 5 ? (r.stale ?? 0) : r.n);
+  rows.sort((a, b) => (ascending ? 1 : -1) * (value(a) - value(b)));
+  const clicks = t("Clics individuels", "النقرات الفردية");
+  const previous = t("Période précédente", "الفترة السابقة");
+  const current = t("Période sélectionnée", "الفترة المختارة");
+  const empty = t(
+    "Aucune donnée pour cette sélection",
+    "لا بيانات لهذه الفترة",
+  );
+  const header =
+    tab === 5
+      ? [tabs[1], t("Offres", "العروض"), t("À vérifier", "للمراجعة")]
+      : [
+          tab === 2 ? tabs[2] : tabs[1],
+          tab === 2 && views ? t("Sessions", "الجلسات") : clicks,
+          ...(tab === 2 && views ? [] : [previous, t("Variation", "التغيّر")]),
+        ];
+  const cells = (r: Row) =>
+    tab === 5
+      ? [r.name, r.offers, r.stale]
+      : [
+          r.name,
+          r.n,
+          ...(tab === 2 && views
+            ? []
+            : [r.previous, delta(r.n, r.previous ?? 0)]),
+        ];
+  function download() {
+    const lines = [header, ...rows.map(cells)].map((row) =>
+      row
+        .map(
+          (v) =>
+            '"' +
+            String(v ?? "")
+              .replace(/^[=+@-]/, "'$&")
+              .replaceAll('"', '""') +
+            '"',
+        )
+        .join(";"),
+    );
+    const url = URL.createObjectURL(
+      new Blob(["\ufeff" + lines.join("\r\n")], {
+        type: "text/csv;charset=utf-8",
+      }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "paramini-" + tab + "-" + period + "j.csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const metrics = [
+    [clicks, fmt(d.clicks), delta(d.clicks, d.previous), MousePointerClick],
+    [
+      t("Boutiques visitées", "متاجر تمت زيارتها"),
+      fmt(shops.length),
+      t("Par lien individuel", "عبر رابط فردي"),
+      Store,
+    ],
+    [
+      t("Sessions", "الجلسات"),
+      fmt(d.sessions),
+      t("Par onglet", "حسب التبويب"),
+      Users,
+    ],
+    [
+      t("Sessions redirigées", "جلسات محوّلة"),
+      fmt(d.outbound),
+      pct(d.outbound, d.sessions),
+      ArrowUpRight,
+    ],
+  ] as const;
+  function ranking(title: string, list: Row[], index: number) {
+    return (
+      <section className={card}>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-semibold">{title}</h2>
+          <button className="text-sm text-brand" onClick={() => nav(index)}>
+            {t("Tout voir", "عرض الكل")} ↗
+          </button>
+        </div>
+        <p className="mb-4 text-xs text-ink-soft">{clicks}</p>
+        {!list.length && empty}
+        {list.slice(0, 5).map((r, i) => (
+          <div key={r.id} className="mb-3 flex items-center gap-3 text-sm">
+            <span className="text-xs text-slate-500">{i + 1}</span>
+            <div className="min-w-0 flex-1">
+              <div className="truncate" title={r.name}>
+                {r.name}
+              </div>
+              <div className="mt-1.5 h-1 rounded bg-mist">
+                <div
+                  className="h-full rounded bg-emerald-600"
+                  style={{ width: (100 * r.n) / list[0].n + "%" }}
+                />
+              </div>
+            </div>
+            <strong>{fmt(r.n)}</strong>
+          </div>
+        ))}
+      </section>
+    );
+  }
+  const basket = [
+    t("Recherches", "عمليات البحث"),
+    t("Sessions avec ajout", "جلسات الإضافة"),
+    t("Sessions avec panier ouvert", "جلسات فتح السلّة"),
+    t("Transferts lancés", "نقل السلّة"),
+    t("Transferts indisponibles", "تعذّر النقل"),
+  ];
+  return (
+    <div className="min-h-screen bg-[#f4f7f6] text-[#19332e] lg:flex">
+      <aside className="border-e border-line bg-white p-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col lg:p-6">
+        <div className="flex items-center justify-between">
+          <Logo />
+          <span className="rounded-md bg-brand-tint px-2 py-1 text-[10px] font-semibold text-brand">
+            ADMIN
+          </span>
+        </div>
+        <nav className="mt-5 flex gap-1 overflow-auto lg:mt-12 lg:flex-col">
+          {tabs.map((label, i) => {
+            const Icon = icons[i];
+            return (
+              <button
+                key={label}
+                aria-pressed={tab === i}
+                onClick={() => nav(i)}
+                className={
+                  "flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium " +
+                  (tab === i ? "bg-[#103f35] text-white" : "hover:bg-mist")
+                }
+              >
+                <Icon size={18} />
+                {label}
+              </button>
+            );
+          })}
+        </nav>
+        <div className="mt-3 flex flex-wrap gap-4 text-sm lg:mt-auto lg:flex-col">
+          <a href={ar ? "/ar" : "/"} className="flex items-center gap-2">
+            <ExternalLink size={16} />
+            {t("Voir le site", "عرض الموقع")}
+          </a>
+          <a
+            href={
+              (ar ? "" : "/ar") + "/espace-para/statistiques?days=" + period
+            }
+          >
+            {t("العربية", "Français")}
+          </a>
+          <form action={logout}>
+            <input type="hidden" name="lang" value={lang} />
+            <button className="flex items-center gap-2">
+              <LogOut size={16} />
+              {t("Déconnexion", "خروج")}
+            </button>
+          </form>
+        </div>
+      </aside>
+      <div className="mx-auto min-w-0 max-w-[1440px] flex-1 space-y-5 p-4 md:p-8">
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
+              {tabs[tab]}
+            </h1>
+            <p className="mt-1 text-xs text-ink-soft">Tunis · {date(d.asof)}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <div className="flex rounded-xl border border-line bg-white p-1">
+              {[1, 7, 30].map((n) => (
+                <a
+                  key={n}
+                  href={"?days=" + n + "&section=" + tab}
+                  className={
+                    "rounded-lg px-3 py-2 text-sm " +
+                    (period === n
+                      ? "bg-brand-tint font-semibold text-brand-deep"
+                      : "")
+                  }
+                >
+                  {n === 1 ? t("24 h", "24 ساعة") : n + t(" jours", " يوم")}
+                </a>
+              ))}
+            </div>
+            <button
+              className={control}
+              onClick={() => location.reload()}
+              aria-label={t("Actualiser", "تحديث")}
+            >
+              <RefreshCw size={16} />
+            </button>
+          </div>
+        </header>
+        {tab === 0 && (
+          <>
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+              {metrics.map(([label, n, sub, Icon], i) => (
+                <section key={label} className={card + " !p-4"}>
+                  <div className="flex items-center justify-between gap-1 text-sm">
+                    <span>{label}</span>
+                    <Icon size={18} className="shrink-0 text-brand" />
+                  </div>
+                  <p className="my-2 text-3xl font-semibold">{n}</p>
+                  <p className="text-xs text-ink-soft">
+                    {sub}{" "}
+                    {i === 0 && t("vs période précédente", "مقارنة بالسابق")}
+                  </p>
+                </section>
+              ))}
+            </div>
+            <section className={card}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold">
+                  {t("Évolution des clics", "تطوّر النقرات")}
+                </h2>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="accent-emerald-700"
+                    checked={compare}
+                    onChange={(e) => setCompare(e.target.checked)}
+                  />
+                  {previous}
+                </label>
+              </div>
+              <p className="my-3 min-h-6 text-sm">
+                {selected ? date(selected.point) : current} ·{" "}
+                <strong className="text-brand">
+                  {selected?.n ?? d.clicks}
+                </strong>{" "}
+                {compare && (
+                  <span className="text-slate-500">
+                    {" "}
+                    / {selected?.previous ?? d.previous}
+                  </span>
+                )}
+              </p>
+              <div
+                dir="ltr"
+                className="flex h-56 items-end gap-1 border-b border-line bg-[linear-gradient(to_top,#edf0ef_1px,transparent_1px)] bg-[size:100%_25%]"
+                onMouseLeave={() => setHover(null)}
+              >
+                {d.series.map((p, i) => (
+                  <button
+                    key={p.point}
+                    onFocus={() => setHover(i)}
+                    onMouseEnter={() => setHover(i)}
+                    onClick={() => setHover(i)}
+                    aria-label={
+                      date(p.point) + " · " + p.n + " / " + p.previous
+                    }
+                    className="flex h-full min-w-0 flex-1 items-end justify-center gap-px hover:bg-emerald-50"
+                  >
+                    <span
+                      style={{ height: (100 * p.n) / max + "%" }}
+                      className="w-2/5 max-w-10 rounded-t bg-emerald-700"
+                    />
+                    {compare && (
+                      <span
+                        className="w-2/5 max-w-10 rounded-t bg-slate-300"
+                        style={{ height: (100 * p.previous) / max + "%" }}
+                      />
+                    )}
+                  </button>
+                ))}
+              </div>
+              <div
+                dir="ltr"
+                className="mt-2 flex justify-between text-xs text-ink-soft"
+              >
+                {[0, Math.floor(d.series.length / 2), d.series.length - 1].map(
+                  (i) => (
+                    <span key={i}>{date(d.series[i].point)}</span>
+                  ),
+                )}
+              </div>
+            </section>
+            <div className="grid gap-4 xl:grid-cols-2">
+              {ranking(tabs[1], shops, 1)}
+              {ranking(tabs[2], d.top, 2)}
+            </div>
+            <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-950">
+              {fmt(d.bursts)} / {fmt(d.clicks)} ·{" "}
+              {t(
+                "Clics vers au moins cinq boutiques pour un même produit dans la même minute. Inclus dans le total.",
+                "نقرات على خمسة متاجر أو أكثر لنفس المنتج في نفس الدقيقة. محسوبة في المجموع.",
+              )}
+            </p>
+          </>
+        )}
+        {tab === 3 && (
+          <section className={card}>
+            <h2 className="font-semibold">
+              {t("Activité du panier", "نشاط السلّة")}
+            </h2>
+            {[d.searches, d.added, d.basket, d.transfers, d.failed].map(
+              (n, i) => (
+                <div
+                  key={i}
+                  className="flex justify-between border-b border-line py-5"
+                >
+                  <span>{basket[i]}</span>
+                  <strong>{fmt(n)}</strong>
+                </div>
+              ),
+            )}
+            <p className="mt-4 text-sm">
+              {t(
+                "Les transferts indiquent un départ vers le marchand. Seul le marchand confirme la vente.",
+                "نقل السلّة يعني الانتقال إلى المتجر. البائع وحده يؤكد البيع.",
+              )}
+            </p>
+          </section>
+        )}
+        {tab === 4 && (
+          <section className={card}>
+            <h2 className="font-semibold">Facebook & Instagram</h2>
+            <p className="my-4 text-4xl font-semibold text-brand">
+              {pct(d.redirected, d.meta)}
+            </p>
+            <p>
+              {d.redirected} / {d.meta} ·{" "}
+              {t("Sessions Meta avec redirection", "جلسات ميتا المحوّلة")}
+            </p>
+            <Spend
+              key={period}
+              count={d.redirected}
+              label={t("Dépense sur la période ($)", "تكلفة الفترة ($)")}
+              unit={t(
+                "Coût estimé par session redirigée",
+                "الكلفة المقدّرة لكل جلسة محوّلة",
+              )}
+            />
+            <p className="mt-5 text-sm text-ink-soft">
+              {t(
+                "Les liens Meta incluent le trafic organique. La dépense saisie reste dans cette page.",
+                "تشمل روابط ميتا الزيارات المجانية. المبلغ المدخل خاص بهذه الصفحة.",
+              )}
+            </p>
+          </section>
+        )}
+        {[1, 2, 5].includes(tab) && (
+          <>
+            {tab === 5 && (
+              <div className={card}>
+                <h2 className="text-lg font-semibold">
+                  {fmt(d.catalog)} {t("produits", "منتج")} · {fmt(totalOffers)}{" "}
+                  {t("offres", "عرض")}
+                </h2>
+                <p className="my-2">
+                  {t("Catalogue du", "تحديث")} {date(d.updated)} · {fmt(stale)}{" "}
+                  {t(
+                    "offres de plus de 72 h ou sans date",
+                    "عرض أقدم من 72 ساعة أو بدون تاريخ",
+                  )}
+                </p>
+                <div className="h-2 overflow-hidden rounded bg-amber-300">
+                  <div
+                    className="h-full bg-brand"
+                    style={{
+                      width: 100 * (1 - stale / Math.max(1, totalOffers)) + "%",
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+            <section className={card}>
+              {tab === 2 && (
+                <div className="mb-4 flex flex-wrap gap-2">
+                  {[clicks, t("Sessions avec vue", "جلسات المشاهدة")].map(
+                    (label, i) => (
+                      <button
+                        key={i}
+                        className={
+                          control +
+                          (views === Boolean(i) ? " !bg-brand-tint" : "")
+                        }
+                        onClick={() => setViews(Boolean(i))}
+                      >
+                        {label}
+                      </button>
+                    ),
+                  )}
+                  <span className="self-center text-xs">Top 200</span>
+                </div>
+              )}
+              <div className="flex flex-wrap justify-between gap-3">
+                <label className={control + " min-w-0"}>
+                  <Search size={16} />
+                  <input
+                    className="min-w-0 max-w-full"
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={t("Rechercher…", "بحث…")}
+                  />
+                </label>
+                <button className={control} onClick={download}>
+                  <Download size={16} />
+                  CSV
+                </button>
+              </div>
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full text-start text-sm">
+                  <thead>
+                    <tr>
+                      {header.map((title, i) => (
+                        <th
+                          key={i}
+                          className="bg-mist px-3 py-4 text-start font-medium"
+                        >
+                          {i === (tab === 5 ? 2 : 1) ? (
+                            <button
+                              onClick={() => setAscending(!ascending)}
+                              className="flex items-center gap-2"
+                            >
+                              {title}
+                              <ArrowDownUp size={14} />
+                            </button>
+                          ) : (
+                            title
+                          )}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.slice(0, limit).map((row) => (
+                      <tr
+                        key={row.id}
+                        className="border-b border-line hover:bg-mist"
+                      >
+                        {cells(row).map((v, i) => (
+                          <td
+                            key={i}
+                            className={
+                              "p-3 " +
+                              (i === 0
+                                ? "min-w-40"
+                                : "whitespace-nowrap tabular-nums")
+                            }
+                          >
+                            {i === 0 && row.href ? (
+                              <a
+                                className="text-brand hover:underline"
+                                href={row.href}
+                              >
+                                {v}
+                              </a>
+                            ) : (
+                              v
+                            )}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {!rows.length && <p className="p-6 text-center">{empty}</p>}
+              {limit < rows.length && (
+                <button
+                  onClick={() => setLimit(limit + 20)}
+                  className={control + " mt-4"}
+                >
+                  {t("Afficher plus", "عرض المزيد")} · {rows.length - limit}
+                </button>
+              )}
+            </section>
+          </>
+        )}
+        <footer className="text-xs leading-5 text-ink-soft">
+          {t(
+            "Sessions par onglet depuis le 13 décembre 2026 · expiration après 30 min d’inactivité. Les clics individuels incluent l’historique. Les périodes sont glissantes et le catalogue présente le dernier relevé.",
+            "جلسات لكل تبويب منذ 13 ديسمبر 2026 تنتهي بعد 30 دقيقة من الخمول. النقرات تشمل السجل السابق. الفترات متحركة والكتالوج يعرض آخر تحديث.",
+          )}
+        </footer>
+      </div>
+    </div>
+  );
+}
