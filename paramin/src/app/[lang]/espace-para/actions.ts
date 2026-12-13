@@ -34,6 +34,7 @@ export async function exchangeCode(lang: Lang, code: string) {
   const base = lp(lang, "/espace-para");
   const supabase = await supabaseServer();
   const { error } = typeof code === "string" && code.length > 0 && code.length < 500 ? await supabase.auth.exchangeCodeForSession(code) : { error: true };
+  if (!error && (await supabase.rpc("is_admin")).data === true) redirect(base + "/statistiques");
   redirect(error ? `${base}/connexion?expired=1` : base);
 }
 

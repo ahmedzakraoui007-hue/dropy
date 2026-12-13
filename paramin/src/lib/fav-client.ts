@@ -1,5 +1,6 @@
 "use client";
 
+import { journey } from "./journey";
 import { FAV_COOKIE, parseFavs, serializeFavs, type Fav } from "./fav";
 
 export function readFavs(): Fav[] {
@@ -17,5 +18,6 @@ export function toggleFav(id: string, price: number | null) {
   const list = readFavs();
   const next = list.some((f) => f.id === id) ? list.filter((f) => f.id !== id) : [{ id, price }, ...list];
   writeFavs(next);
+  if (next.length > list.length) journey("add", id);
   return next.some((f) => f.id === id);
 }

@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { journey } from "@/lib/journey";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useEffect } from "react";
 import { track } from "@vercel/analytics";
 import { Analytics, type BeforeSendEvent } from "@vercel/analytics/next";
 
@@ -11,6 +13,19 @@ function clean(event: BeforeSendEvent) {
   if (/^\/(ar\/)?espace-para(\/|$)/.test(url.pathname)) return null;
   for (const key of [...url.searchParams.keys()]) if (!KEEP.test(key)) url.searchParams.delete(key);
   return { ...event, url: url.toString() };
+}
+
+function JourneyPage() {
+  const path = usePathname();
+  const query = useSearchParams().get("q");
+  useEffect(() => {
+    const id = path.match(/\/produit\/[^/]+-([0-9a-f]{8}(?:[0-9a-f]{8})?)$/)?.[1];
+    if (id) journey("view", id);
+    else if (path.endsWith("/favoris")) journey("basket");
+    else if (path.endsWith("/recherche") && query?.trim()) journey("search");
+    else journey("visit");
+  }, [path, query]);
+  return null;
 }
 
 export default function SiteAnalytics() {
@@ -26,6 +41,7 @@ export default function SiteAnalytics() {
       save("1");
       track("Meta visit");
     }
+    journey("visit");
     const outbound = (event: MouseEvent) => {
       if ((event.type === "click" && event.button !== 0) || (event.type === "auxclick" && event.button !== 1)) return;
       const anchor = event.target instanceof Element ? event.target.closest("a") : null;
@@ -34,6 +50,7 @@ export default function SiteAnalytics() {
       if (match) measure(match[1], location.pathname.endsWith("/favoris") ? "basket" : "product");
     };
     const measure = (shop: string, source: string) => {
+      journey(source === "transfer" ? "transfer" : "click", undefined, shop);
       if (source === "transfer") track("Basket transfer started", { shop });
       const value = state();
       if (!value) return;
@@ -51,5 +68,5 @@ export default function SiteAnalytics() {
       document.removeEventListener("auxclick", outbound, true);
     };
   }, []);
-  return <Analytics beforeSend={clean} />;
+  return <><Analytics beforeSend={clean} /><Suspense fallback={null}><JourneyPage /></Suspense></>;
 }
