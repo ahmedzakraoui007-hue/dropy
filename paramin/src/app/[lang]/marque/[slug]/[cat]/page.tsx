@@ -8,7 +8,7 @@ import { BRAND_CAT_MIN, brandCategories, brands, CATEGORY_IDS, listStats, stats 
 import { getT } from "@/lib/i18n";
 import { alternates, hasCatalogFilter, lp, type Lang } from "@/lib/site";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 function resolve(slug: string, cat: string) {
   if (!(CATEGORY_IDS as readonly string[]).includes(cat) || cat === "autres") return null;

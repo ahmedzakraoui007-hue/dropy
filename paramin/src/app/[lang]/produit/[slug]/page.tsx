@@ -26,7 +26,7 @@ import { getShopSettings } from "@/lib/shop-settings";
 import { delivered, shippingOf } from "@/lib/shipping";
 import { getPT } from "@/lib/i18n-partner";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const generateStaticParams = () => [];
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: Lang; slug: string }> }): Promise<Metadata> {
