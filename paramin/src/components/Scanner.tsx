@@ -14,6 +14,8 @@ const valid = (code: string) => /^\d{8,14}$/.test(code);
 
 export default function Scanner({ productBase, searchBase, labels, query = "" }: { productBase: string; searchBase: string; labels: Labels; query?: string }) {
   const router = useRouter();
+  const [ready,setReady]=useState(false);
+  useEffect(()=>setReady(true),[]);
   const video = useRef<HTMLVideoElement>(null);
   const stopRef = useRef<() => void>(() => {});
   const busy = useRef(false);
@@ -153,7 +155,7 @@ export default function Scanner({ productBase, searchBase, labels, query = "" }:
   const scanning = status === "scanning";
 
   return (
-    <div className="mt-5">
+    <div aria-busy={!ready} className="mt-5 aria-busy:opacity-60">
       <div className={`relative overflow-hidden rounded-3xl bg-ink ${scanning ? "aspect-[3/4] sm:aspect-video" : "hidden"}`}>
         <video ref={video} muted playsInline className="h-full w-full object-cover" />
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
@@ -168,7 +170,7 @@ export default function Scanner({ productBase, searchBase, labels, query = "" }:
       </div>
 
       {!scanning ? (
-        <button type="button" onClick={() => { setPhotoError(false); setLabel(null); void start(); }} disabled={status === "looking"} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand px-5 py-4 text-lg font-semibold text-white shadow-[0_8px_20px_-8px_rgba(6,122,52,0.6)] hover:bg-brand-deep disabled:opacity-60">
+        <button type="button" onClick={() => { setPhotoError(false); setLabel(null); void start(); }} disabled={!ready || status === "looking"} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand px-5 py-4 text-lg font-semibold text-white shadow-[0_8px_20px_-8px_rgba(6,122,52,0.6)] hover:bg-brand-deep disabled:opacity-60">
           <Camera className="h-6 w-6" aria-hidden />
           {reading ? (ar?"نقرا اسم المنتج…":"Lecture du nom sur l’emballage…") : status === "looking" ? labels.looking : labels.start}
         </button>
@@ -178,7 +180,7 @@ export default function Scanner({ productBase, searchBase, labels, query = "" }:
         <label className="mt-3 flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-brand py-3 font-semibold text-brand focus-within:ring-2">
           <ImagePlus aria-hidden className="size-5" />
           {allowLabel ? (ar?"صورة المنتج أو الباركود":"Photo du produit ou du code-barres") : ar ? "صورة الباركود" : "Importer une photo du code-barres"}
-          <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" onChange={event => {
+          <input type="file" disabled={!ready} className="sr-only" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" onChange={event => {
             const file=event.target.files?.[0];
             event.target.value="";
             if(file) void photo(file);
@@ -218,7 +220,7 @@ export default function Scanner({ productBase, searchBase, labels, query = "" }:
         <label htmlFor="ean" className="text-sm font-medium">{labels.manual}</label>
         <div className="mt-1.5 flex gap-2">
           <input id="ean" inputMode="numeric" autoComplete="off" dir="ltr" value={manual} onChange={(e) => setManual(e.target.value.replace(/[^\d\s]/g, ""))} placeholder={labels.placeholder} className="min-w-0 flex-1 rounded-xl border border-line px-3 py-2.5 num focus:border-brand focus:outline-none" />
-          <button type="submit" disabled={status==="looking" || !valid(manual.replace(/\D/g, ""))} className="rounded-xl bg-ink px-4 py-2.5 font-semibold text-white disabled:opacity-40">
+          <button type="submit" disabled={!ready || status==="looking" || !valid(manual.replace(/\D/g, ""))} className="rounded-xl bg-ink px-4 py-2.5 font-semibold text-white disabled:opacity-40">
             {labels.go}
           </button>
         </div>

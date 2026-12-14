@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Check, ShoppingBasket } from "lucide-react";
 import { readFavs, toggleFav } from "@/lib/fav-client";
 
-export default function FavButton({ id, price, add, remove, full = false, className = "" }: { id: string; price: number | null; add: string; remove: string; full?: boolean; className?: string }) {
+export default function FavButton({ id, price, add, remove, disabled=false, full = false, className = "" }: { id: string; price: number | null; add: string; remove: string; disabled?:boolean; full?: boolean; className?: string }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
     const sync = () => setOn(readFavs().some((f) => f.id === id));
@@ -17,6 +17,7 @@ export default function FavButton({ id, price, add, remove, full = false, classN
   return (
     <button
       type="button"
+      disabled={disabled}
       aria-pressed={on}
       aria-label={full ? undefined : label}
       title={label}

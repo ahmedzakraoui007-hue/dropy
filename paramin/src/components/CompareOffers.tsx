@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowUpRight, ChevronDown, Tag, Truck } from "lucide-react";
 import { lp, type Lang } from "@/lib/site";
 import FavButton from "./FavButton";
@@ -32,6 +32,8 @@ export default function CompareOffers({
   add: string;
   remove: string;
 }) {
+  const [ready,setReady]=useState(false);
+  useEffect(()=>setReady(true),[]);
   const [shipping, setShipping] = useState(false);
   const [opened, setOpened] = useState("");
   const ar = lang === "ar";
@@ -40,12 +42,12 @@ export default function CompareOffers({
     n.toFixed(3).replace(".", ",") + t(" DT", " د.ت");
   return (
     <>
-      <div className="mb-4 grid grid-cols-2 rounded-2xl bg-mist p-1 text-sm font-semibold">
+      <div aria-busy={!ready} className="mb-4 grid aria-busy:opacity-60 grid-cols-2 rounded-2xl bg-mist p-1 text-sm font-semibold">
         {[false, true].map((mode) => {
           const Icon = mode ? Truck : Tag;
           return (
             <button
-              type="button"
+              type="button" disabled={!ready}
               key={String(mode)}
               aria-pressed={shipping === mode}
               onClick={() => {
@@ -126,7 +128,7 @@ export default function CompareOffers({
                     </span>
                   </div>
                 </Link>
-                <FavButton
+                <FavButton disabled={!ready}
                   id={p.id}
                   price={p.offers[0].price}
                   add={add}
@@ -136,7 +138,7 @@ export default function CompareOffers({
               </div>
               <div className="mt-3.5 grid grid-cols-2 gap-2 text-sm font-semibold">
                 <button
-                  type="button"
+                  type="button" disabled={!ready}
                   aria-expanded={open}
                   aria-controls={"shops-" + p.id}
                   onClick={() => setOpened(open ? "" : p.id)}

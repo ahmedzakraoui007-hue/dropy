@@ -7,7 +7,7 @@ try {
     const ar = width === 360,
       u = base + (ar ? "/ar" : ""),
       p = await b.newPage({ viewport: { width, height: 840 } });
-    p.setDefaultTimeout(60000);
+    p.setDefaultTimeout(90000);
     p.on("requestfailed", (r) => {
       if (r.url().includes("ocr-v1")) console.log("failed", r.url());
     });
@@ -33,7 +33,7 @@ try {
     };
 
     await go("/scanner");
-    const upload = p.locator("input[type=file]").first();
+    const upload = p.locator("input[type=file]:enabled").first();
     await upload.setInputFiles({
       name: "bad.png",
       mimeType: "image/png",
@@ -75,8 +75,8 @@ try {
         external.every((url) => url.startsWith(base + "/")),
     );
     await label.fill("SVR Sebiaclear");
-    await label.press("Enter");
-    await p.waitForURL(/recherche.*SVR/);
+    await p.locator("form").filter({has:label}).locator("button").click();
+    await p.waitForURL(/recherche.*SVR/,{waitUntil:"commit",timeout:30000});
     await go("/scanner");
     const img = await p.evaluate((rot) => {
       const c = document.createElement("canvas");

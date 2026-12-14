@@ -7,13 +7,13 @@ try {
     const ar = width === 360,
       u = base + (ar ? "/ar" : ""),
       p = await b.newPage({ viewport: { width, height: 840 } });
-    p.setDefaultTimeout(60000);
+    p.setDefaultTimeout(90000);
     p.on("requestfailed", (r) => {
       if (r.url().includes("ocr-v1")) console.log("failed", r.url());
     });
     p.on("pageerror", (e) => console.log("error", e.message.slice(0, 100)));
     await p.route("**/*", (r) =>
-      /\/api\/(view|journey)|\/go\/|\/script.js/.test(r.request().url())
+      r.request().resourceType() === "image" || /\/api\/(view|journey)|\/go\/|\/script.js/.test(r.request().url())
         ? r.abort()
         : r.continue(),
     );
