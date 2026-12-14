@@ -158,3 +158,11 @@ test("recherche bilingue et import de panier avec quantités", async () => {
   assert.deepEqual(await previewList("test\n".repeat(11),false),[]);
   assert.deepEqual(await previewList("invalide",true),[]);
 });
+
+test("offres récentes disponibles, triées et autorisées", () => {
+  const { currentOffers } = load("../src/lib/current-offers.ts");
+  const now = Date.now();
+  const offer = { inStock:true, checkedAt:new Date(now).toISOString(), price:20, shop:"a" };
+  const p = {id:"1234abcd",offers:[offer,{...offer,price:18,shop:"b"},{...offer,price:1,shop:"c"},{...offer,inStock:false},{...offer,checkedAt:""},{...offer,checkedAt:new Date(now-73*3600000).toISOString()}]};
+  assert.deepEqual(currentOffers(p,{c:{excluded_products:[p.id]}},now).map(o=>o.price),[18,20]);
+});

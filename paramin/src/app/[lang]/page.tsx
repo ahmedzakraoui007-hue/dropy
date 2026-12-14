@@ -1,3 +1,4 @@
+import BasketReturn from "@/components/BasketReturn";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import SponsoredBlock from "@/components/SponsoredBlock";
 import { getSponsorships, pickSponsor, sponsorProducts } from "@/lib/sponsors";
@@ -205,6 +206,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
         ) : null}
       </section>
 
+      <BasketReturn lang={lang}/>
       <RecentlyViewed lang={lang}/>
       <nav className="pt-8" aria-label={t.categories}>
         <ul className="scrollbar-none -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-6">

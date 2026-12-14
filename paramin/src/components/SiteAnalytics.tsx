@@ -48,7 +48,7 @@ export default function SiteAnalytics() {
       const anchor = event.target instanceof Element ? event.target.closest("a") : null;
       if (!anchor || anchor.origin !== location.origin) return;
       const match = /^\/go\/[^/]+\/([a-z0-9-]+)\/?$/.exec(anchor.pathname);
-      if (match) measure(match[1], location.pathname.endsWith("/favoris") ? "basket" : "product");
+      if (match) measure(match[1], location.pathname.endsWith("/favoris") ? "basket" : location.pathname.endsWith("/comparer") ? "compare" : "product");
     };
     const measure = (shop: string, source: string) => {
       journey(source === "transfer" ? "transfer" : "click", undefined, shop);

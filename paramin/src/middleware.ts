@@ -22,6 +22,14 @@ async function refreshSession(req: NextRequest, makeRes: () => NextResponse) {
 
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+  const query = req.nextUrl.searchParams;
+  if (req.method === "GET" && (pathname === "/" || pathname === "/ar") &&
+      /^(facebook|instagram|meta|fb|ig)([_-]ads)?$/i.test(query.get("utm_source") || "") &&
+      !query.has("q") && !query.has("code")) {
+    const landing = req.nextUrl.clone();
+    landing.pathname = pathname === "/" ? "/comparer" : "/ar/comparer";
+    return NextResponse.redirect(landing, { status: 307, headers: { "Cache-Control": "private, no-store" } });
+  }
   const partnerArea = /^\/(ar\/)?espace-para(\/|$)/.test(pathname);
   if (pathname === "/ar" || pathname.startsWith("/ar/")) {
     const makeRes = () => NextResponse.next({ request: req });
