@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, ChevronDown, Tag, Truck } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Share2, Tag, Truck } from "lucide-react";
 import { lp, type Lang } from "@/lib/site";
 import { journey } from "@/lib/journey";
 import FavButton from "./FavButton";
@@ -23,6 +23,8 @@ type Item = {
   offers: Offer[];
 };
 
+const limits = [30, 50, 80, 100, 150];
+
 export default function CompareOffers({
   items,
   lang,
@@ -37,6 +39,10 @@ export default function CompareOffers({
   const [variant, setVariant] = useState<"a" | "b" | null>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
+    const query = new URLSearchParams(location.search);
+    const limit = Number(query.get("budget"));
+    if (limits.includes(limit)) setBudget(limit);
+    setShipping(query.get("livraison") === "1");
     setReady(true);
     setVariant(journey("compare") ?? null);
   }, []);
@@ -44,9 +50,47 @@ export default function CompareOffers({
     if (variant) journey("cta_" + variant);
   }, [variant]);
   const [shipping, setShipping] = useState(false);
+  const [budget, setBudget] = useState(0);
+  const [feedback, setFeedback] = useState("");
   const [opened, setOpened] = useState("");
   const ar = lang === "ar";
   const t = (fr: string, arabic: string) => (ar ? arabic : fr);
+  const visible = budget ? items.map(item => ({
+    ...item,
+    offers: item.offers.filter(o => {
+      const amount = shipping ? o.total : o.price;
+      return amount != null && amount <= budget;
+    })
+  })).filter(item => item.offers.length) : items;
+
+  function selection(clean: boolean, limit: number, mode: boolean) {
+    const url = new URL(clean ? location.pathname : location.href, location.origin);
+    if (limit) url.searchParams.set("budget", String(limit));
+    else url.searchParams.delete("budget");
+    if (mode) url.searchParams.set("livraison", "1");
+    else url.searchParams.delete("livraison");
+    return url.href;
+  }
+
+  function update(limit: number, mode: boolean) {
+    setBudget(limit);
+    setShipping(mode);
+    setOpened("");
+    setFeedback("");
+    history.replaceState(null, "", selection(false, limit, mode));
+  }
+
+  async function share() {
+    const url = selection(true, budget, shipping);
+    try {
+      if (navigator.share) return await navigator.share({url});
+      await navigator.clipboard.writeText(url);
+      setFeedback(t("Lien copié", "تم نسخ الرابط"));
+    } catch (error) {
+      if (!(error instanceof Error && error.name === "AbortError")) setFeedback(url);
+    }
+  }
+
   const money = (n: number) =>
     n.toFixed(3).replace(".", ",") + t(" DT", " د.ت");
   return (
@@ -65,8 +109,7 @@ export default function CompareOffers({
               aria-pressed={shipping === mode}
               onClick={() => {
                 if (mode && !shipping) journey("shipping");
-                setShipping(mode);
-                setOpened("");
+                update(budget, mode);
               }}
               className="flex min-h-11 items-center justify-center gap-2 rounded-xl text-ink-soft aria-pressed:bg-paper aria-pressed:text-brand-deep aria-pressed:shadow-sm"
             >
@@ -78,6 +121,19 @@ export default function CompareOffers({
           );
         })}
       </div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
+        <select aria-label={t("Budget par produit", "ميزانية المنتج")} disabled={!ready}
+          className="min-h-11 rounded-xl border border-line bg-paper px-3 text-ink"
+          value={budget} onChange={e => update(Number(e.target.value), shipping)}>
+          <option value={0}>{t("Tous les prix", "كل الأسعار")}</option>
+          {limits.map(n => <option key={n} value={n}>{t("Jusqu’à " + n + " DT", "حتى " + n + " د.ت")}</option>)}
+        </select>
+        <button type="button" disabled={!ready} onClick={share}
+          className="flex min-h-11 items-center gap-2 rounded-xl px-2 text-brand-deep hover:bg-mist">
+          <Share2 aria-hidden className="size-4"/>{t("Partager", "مشاركة")}
+        </button>
+      </div>
+      <p role="status" className="break-all text-sm text-brand-deep">{feedback}</p>
       {shipping && (
         <p role="status" className="mb-3 text-sm text-ink-soft">
           {t(
@@ -86,8 +142,16 @@ export default function CompareOffers({
           )}
         </p>
       )}
+      {!visible.length && (
+        <div className="rounded-2xl bg-mist p-5 text-center">
+          <p>{t("Aucune offre de cette sélection dans ce budget.", "لا يوجد عرض من هذه المجموعة ضمن الميزانية.")}</p>
+          <button type="button" className="min-h-11 font-semibold text-brand-deep underline" onClick={() => update(0, shipping)}>
+            {t("Voir tous les prix", "عرض كل الأسعار")}
+          </button>
+        </div>
+      )}
       <ul className="grid items-start gap-4 md:grid-cols-2">
-        {items.map((p, i) => {
+        {visible.map((p, i) => {
           const known = shipping
             ? p.offers
                 .filter((o) => o.total != null)

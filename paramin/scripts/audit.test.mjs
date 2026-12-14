@@ -219,3 +219,18 @@ test("signalement des offres suspectes et des tailles incompatibles",()=>{
  assert.equal(assess(p,{},now).offers.length,3);
  assert.equal(assess(p,{"0":{excluded_products:[p.id]}},now).conflict,false);
 });
+
+test("Meta payé uniquement avec source et support compatibles", () => {
+  const {metaSource} = load("../src/lib/campaign.ts");
+  for (const [query, meta, paid] of [
+    ["fbclid=a",true,false],
+    ["utm_source=ig&utm_medium=paid_social",true,true],
+    ["utm_source=Facebook&utm_medium=CPC",true,true],
+    ["utm_source=google&fbclid=a&utm_medium=paid",false,false],
+    ["utm_source=meta&utm_medium=organic_social",true,false]
+  ]) {
+    const result = metaSource(new URLSearchParams(query));
+    assert.equal(result.meta,meta);
+    assert.equal(result.paid,paid);
+  }
+});

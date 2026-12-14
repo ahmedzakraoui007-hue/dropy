@@ -1,5 +1,6 @@
 "use client";
 
+import {metaSource} from "@/lib/campaign";
 import { journey } from "@/lib/journey";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
@@ -33,7 +34,8 @@ export default function SiteAnalytics() {
   useEffect(() => {
     if (/^\/(ar\/)?espace-para(\/|$)/.test(location.pathname)) return;
     const query = new URLSearchParams(location.search);
-    const meta = /^(facebook|instagram|meta|fb|ig)([_-]ads)?$/i.test(query.get("utm_source") || "") || Boolean(query.get("fbclid"));
+    const {meta}=metaSource(query);
+    if(!meta && query.get("utm_source"))document.cookie="pm_meta_visit=; Path=/; Max-Age=0; SameSite=Lax";
     const state = () => document.cookie.match(/(?:^|; )pm_meta_visit=([12])(?:;|$)/)?.[1];
     const save = (value: string) => { document.cookie = "pm_meta_visit=" + value + "; Path=/; Max-Age=1800; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : ""); };
     const current = state();

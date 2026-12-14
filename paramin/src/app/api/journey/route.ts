@@ -29,7 +29,7 @@ export async function POST(req: Request) {
   const headers = req.headers;
   if (headers.get("sec-fetch-site") !== "same-origin" || isBot(headers.get("user-agent")) || Number(headers.get("content-length")) > 512) return new Response(null, { status: 204 });
   const data = await req.json().catch(() => null);
-  if (!data || typeof data.v !== "string" || !/^[a-f0-9-]{36}$/.test(data.v) || !["visit","view","basket","add","search","click","transfer","failed","compare","expand","shipping","cta_a","cta_b"].includes(data.k)) return new Response(null, { status: 400 });
+  if (!data || typeof data.v !== "string" || !/^[a-f0-9-]{36}$/.test(data.v) || !["visit","view","basket","add","search","click","transfer","failed","compare","expand","shipping","cta_a","cta_b","meta_paid"].includes(data.k)) return new Response(null, { status: 400 });
   const ip = headers.get("x-real-ip") || headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "";
   if (ip && !allowed(ip, data.v)) return new Response(null, { status: 204 });
   await rpc("paramin_event", { v: data.v, k: data.k, m: data.m === true, p: data.p ?? null, s: data.s ?? null });

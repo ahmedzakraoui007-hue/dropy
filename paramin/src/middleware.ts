@@ -1,4 +1,4 @@
-import { campaignCategory } from "./lib/campaign";
+import { campaignCategory, metaSource } from "./lib/campaign";
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
@@ -25,8 +25,7 @@ export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   const query = req.nextUrl.searchParams;
   if (req.method === "GET" && (pathname === "/" || pathname === "/ar") &&
-      (/^(facebook|instagram|meta|fb|ig)([_-]ads)?$/i.test(query.get("utm_source") || "") ||
-        (!query.has("utm_source") && Boolean(query.get("fbclid")))) &&
+      metaSource(query).meta &&
       !query.has("q") && !query.has("code")) {
     const landing = req.nextUrl.clone();
     const category=campaignCategory(query.get("utm_campaign"));

@@ -12,6 +12,7 @@ try {
     p.setDefaultTimeout(90000);
     await p.addInitScript(() => {
       window.events = [];
+      Object.defineProperty(navigator,"share",{value:({url})=>{window.shared=url}});
       Object.defineProperty(navigator, "sendBeacon", {
         value: (url, data) => {
           if (url === "/api/journey") window.events.push(JSON.parse(data));
@@ -36,7 +37,7 @@ try {
       );
     };
     await go(
-      (ar ? "" : "/") + "?utm_source=facebook&utm_campaign=qa_solaire_test",
+      (ar ? "" : "/") + "?utm_source=facebook&utm_campaign=qa_solaire_test&utm_medium=paid_social&fbclid=test",
     );
     assert(p.url().includes("/comparer/solaire?"));
     await p.locator("main li button[aria-expanded]:enabled").first().click();
@@ -44,11 +45,19 @@ try {
     const events = await p.evaluate(() => window.events);
     const arm = events.find((e) => e.k.startsWith("cta_"));
     assert(arm && arm.m);
+    assert.equal(events.filter(e=>e.k==="meta_paid").length,1);
     assert.equal(arm.k, parseInt(arm.v[0], 16) < 8 ? "cta_a" : "cta_b");
     await p.locator('main li a[href^="/go/"]:visible').first().waitFor();
     console.log(width, "Meta", arm.k);
     if (!process.argv[2])
       await p.screenshot({ path: ".next/solar" + width + ".png" });
+    const budget = p.locator("main select").first();
+    await budget.selectOption("30");
+    assert((await p.locator("main ul>li").count()) < 12);
+    await p.getByRole("button",{name:ar?"مشاركة":"Partager"}).first().click();
+    assert.equal(await p.evaluate(()=>window.shared),u+"/comparer/solaire?budget=30");
+    await budget.selectOption("0");
+    assert.equal(await p.locator("main ul>li").count(),12);
     await go(ar ? "" : "/");
     if (!process.argv[2])
       await p.screenshot({ path: ".next/home" + width + ".png" });

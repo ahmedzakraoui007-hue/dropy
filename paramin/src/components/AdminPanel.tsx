@@ -43,6 +43,8 @@ type Report = {
     added: number;
     exits: number;
     compared: number;
+    paid_sessions:number;
+    paid_exits:number;
     a_seen: number;
     a_exits: number;
     b_seen: number;
@@ -682,9 +684,13 @@ export default function AdminPanel({
               {d.redirected} / {d.meta} ·{" "}
               {t("Sessions Meta avec redirection", "جلسات ميتا المحوّلة")}
             </p>
+            <div className="mt-4 rounded-xl bg-mist p-3 text-sm">
+              <p>{t("Trafic identifié comme payant","زيارات مدفوعة محدّدة")} · <bdi>{metaCompare?.paid_exits??0} / {metaCompare?.paid_sessions??0}</bdi> {t("sessions redirigées","جلسات محوّلة")}</p>
+              <p className="mt-1">{t("Autres sessions Meta ou origine non précisée","جلسات ميتا أخرى أو غير مصنّفة")} · {Math.max(0,d.meta-(metaCompare?.paid_sessions??0))}</p>
+            </div>
             <Spend
               key={period}
-              count={d.redirected}
+              count={metaCompare?.paid_exits??0}
               label={t("Dépense sur la période ($)", "تكلفة الفترة ($)")}
               unit={t(
                 "Coût estimé par session redirigée",
@@ -693,8 +699,8 @@ export default function AdminPanel({
             />
             <p className="mt-5 text-sm text-ink-soft">
               {t(
-                "Les liens Meta incluent le trafic organique. La dépense saisie reste dans cette page.",
-                "تشمل روابط ميتا الزيارات المجانية. المبلغ المدخل خاص بهذه الصفحة.",
+                "Le coût utilise uniquement les redirections des liens Meta marqués payants (par exemple utm_medium=paid_social). Un lien sans marquage peut aussi être publicitaire. La dépense reste dans cette page.",
+                "نحسب الكلفة فقط للتحويلات من روابط ميتا الموسومة كمدفوعة مثل utm_medium=paid_social. قد تكون بعض الروابط الأخرى إعلانات أيضا. المبلغ يبقى هنا.",
               )}
             </p>
           </section>

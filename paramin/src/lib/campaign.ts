@@ -16,3 +16,10 @@ export function campaignCategory(value: string | null) {
     (c) => words.includes(c) || words.includes(c.split("-")[0]),
   );
 }
+
+export function metaSource(query:URLSearchParams){
+ const source=query.get("utm_source")?.trim();
+ const meta=source ? /^(facebook|instagram|meta|fb|ig)([_-]ads)?$/i.test(source) : Boolean(query.get("fbclid"));
+ const paid=meta && /^(paid([_-]social)?|cpc|ppc|cpm|social[_-]paid)$/i.test(query.get("utm_medium")?.trim()||"");
+ return {meta,paid};
+}
