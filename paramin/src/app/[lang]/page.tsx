@@ -1,3 +1,5 @@
+import { assess } from "@/lib/quality";
+import { getShopSettings } from "@/lib/shop-settings";
 import BasketReturn from "@/components/BasketReturn";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import SponsoredBlock from "@/components/SponsoredBlock";
@@ -136,7 +138,8 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
   const { t } = getT(lang);
   const cur = lang === "ar" ? "د.ت" : "DT";
   const s = stats();
-  const sponsor = pickSponsor(await getSponsorships(), "home");
+  const [sponsorships,settings]=await Promise.all([getSponsorships(),getShopSettings()]);
+  const sponsor = pickSponsor(sponsorships, "home");
   const demand = demandProducts(DEMAND, 14);
   const used = new Set(demand.map((p) => p.id));
   const deals = everydayDeals(30).filter((p) => !used.has(p.id));
@@ -145,7 +148,8 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
   deals.forEach((p) => used.add(p.id));
   const promoList = promos(80).filter((x) => !used.has(x.p.id)).slice(0, 10);
   const ex = heroExample();
-  const exStock = ex ? ex.offers.filter((o) => o.inStock && Date.parse(o.checkedAt ?? "") >= Date.now()-72*3600000) : [];
+  const check=ex?assess(ex,settings):null;
+  const exStock = check && !check.conflict && !check.unusual ? check.offers : [];
   const rows = ROWS.map((c) => {
     const items = popularIn(c, 10, used);
     items.forEach((p) => used.add(p.id));
@@ -160,18 +164,19 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
   return (
     <>
     <div className="mx-auto max-w-7xl px-4">
-      <section className="relative mt-3 grid items-center gap-6 rounded-[1.75rem] border border-[#cde7d9] bg-[linear-gradient(115deg,#f0faf4,#ddf4e8)] px-4 py-6 sm:p-8 lg:grid-cols-[1.35fr_1fr] lg:gap-14 lg:px-12 lg:py-10 [&>*]:min-w-0">
+      <section className="relative mt-3 grid items-center gap-6 rounded-[1.75rem] border border-[#cde7d9] bg-[radial-gradient(ellipse_at_top_right,#c2efd9,transparent_57%),linear-gradient(135deg,#f6fcf9,#e6f5ef)] px-4 py-6 sm:p-8 lg:grid-cols-[1.35fr_1fr] lg:gap-14 lg:px-12 lg:py-10 [&>*]:min-w-0">
         <div className="relative z-10">
-          <h1 className="max-w-xl text-balance text-[1.7rem] font-bold leading-[1.12] tracking-tight text-[#103d30] md:text-5xl">{t.heroTitle}</h1>
-          <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-soft md:text-base">{t.heroLead(s.shops)}</p>
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-brand/15 bg-white/80 px-3 py-1 text-xs font-semibold text-brand-deep"><span className="size-2 rounded-full bg-brand" aria-hidden/>{s.shops} {lang==="ar"?"بارافارماسي في تونس":"parapharmacies en Tunisie"}</div>
+          <h1 className="max-w-xl text-balance text-[1.85rem] font-bold leading-[1.12] tracking-tight text-[#103d30] md:text-5xl">{t.heroTitle}</h1>
+          <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-soft md:text-base">{lang==="ar"?"اكتب اسم المنتج وميزانيّتك، مثلاً «واقي شمس أقل من 40 دينار».":"Essayez « écran solaire moins de 50 DT » ou scannez un produit."}</p>
           <div className="mt-5 max-w-xl">
             <SearchBox lang={lang} labels={searchLabels(t, true)} size="lg" />
-            <div className="mt-3 grid grid-cols-2 gap-2 text-sm font-semibold">
+            <div className="mt-3 hidden sm:grid grid-cols-2 gap-2 text-sm font-semibold">
               <Link className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand/30 bg-paper px-2 py-2 text-center text-brand-deep hover:bg-brand-tint" href={lp(lang, "/scanner")}><ScanBarcode aria-hidden className="size-5 shrink-0" />{t.shortScan}</Link>
               <Link className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand/30 bg-paper px-2 py-2 text-center text-brand-deep hover:bg-brand-tint" href={lp(lang, "/favoris")}><ShoppingBasket aria-hidden className="size-5 shrink-0" />{t.shortBasket}</Link>
             </div>
           </div>
-          <p className="mt-3 flex flex-wrap items-center gap-2 text-sm justify-start">
+          <p className="mt-3 hidden sm:flex flex-wrap items-center gap-2 text-sm justify-start">
             <span className="hidden text-ink-soft sm:inline">{t.frequent}</span>
             {POPULAR_QUERIES.slice(0, 3).map((q) => (
               <Link key={q} href={`${lp(lang, "/recherche")}?q=${encodeURIComponent(q)}`} dir="ltr" className="rounded-full border border-line bg-paper px-3 py-2 hover:border-brand hover:text-brand">

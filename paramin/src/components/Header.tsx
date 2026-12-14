@@ -32,6 +32,7 @@ export default function Header({ lang }: { lang: Lang }) {
           <Link href={lp(lang, "/baisses-de-prix")} className="hidden font-medium text-deal hover:underline md:inline">
             {t.dropsNav}
           </Link>
+          <Link href={lp(lang,"/suivi")} prefetch={false} className="hidden font-medium text-brand lg:inline">{lang==="ar"?"متابعة":"Suivi"}</Link>
           <Link href={lp(lang, "/guides")} className="hidden text-ink-soft hover:text-ink lg:inline">
             {t.guidesNav}
           </Link>
@@ -59,6 +60,7 @@ export default function Header({ lang }: { lang: Lang }) {
               <Link href={lp(lang, "/guides")} prefetch={false} className="block rounded-lg px-3 py-2.5 text-ink hover:bg-mist">
                 {t.guidesNav}
               </Link>
+              <Link href={lp(lang, "/suivi")} prefetch={false} className="block rounded-lg px-3 py-2.5 text-ink hover:bg-mist">{lang==="ar"?"الأسعار المتابَعة":"Mes prix suivis"}</Link>
               <Link href={lp(lang, "/marques")} prefetch={false} className="block rounded-lg px-3 py-2.5 text-ink hover:bg-mist">
                 {t.allBrands}
               </Link>

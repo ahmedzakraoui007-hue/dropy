@@ -13,6 +13,7 @@ type Offer = {
   name: string;
   price: number;
   total: number | null;
+  checked?: string;
 };
 type Item = {
   id: string;
@@ -33,11 +34,15 @@ export default function CompareOffers({
   add: string;
   remove: string;
 }) {
+  const [variant, setVariant] = useState<"a" | "b" | null>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
     setReady(true);
-    journey("compare");
+    setVariant(journey("compare") ?? null);
   }, []);
+  useEffect(() => {
+    if (variant) journey("cta_" + variant);
+  }, [variant]);
   const [shipping, setShipping] = useState(false);
   const [opened, setOpened] = useState("");
   const ar = lang === "ar";
@@ -176,14 +181,18 @@ export default function CompareOffers({
                   target="_blank"
                   rel="nofollow sponsored noopener"
                   aria-label={
-                    t("Voir l’offre chez ", "شوف العرض في ") +
+                    (variant === "b"
+                      ? t("Aller au site de ", "امشي لموقع ")
+                      : t("Voir l’offre chez ", "شوف العرض في ")) +
                     best.name +
                     " · " +
                     p.title
                   }
                   className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-brand text-white hover:bg-brand-deep"
                 >
-                  {t("Voir l’offre", "شوف العرض")}
+                  {variant === "b"
+                    ? t("Aller au site", "امشي للموقع")
+                    : t("Voir l’offre", "شوف العرض")}
                   <ArrowUpRight
                     className="size-4 rtl:-scale-x-100"
                     aria-hidden
@@ -195,6 +204,12 @@ export default function CompareOffers({
                 hidden={!open}
                 className="mt-3 border-t border-line"
               >
+                {best.checked && (
+                  <p className="pt-3 text-xs text-ink-soft">
+                    {t("Offre en tête relevée le ", "تاريخ رصد العرض الأول ")}
+                    <bdi>{best.checked}</bdi>
+                  </p>
+                )}
                 {list.slice(0, 4).map((o) => (
                   <a
                     key={o.shop}

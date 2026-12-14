@@ -191,3 +191,31 @@ test("les alertes utilisent le bon produit et la bonne langue sans HTML injecté
    assert.ok(m.unsub.endsWith("/alerte/supprimer?t=test"));
  }
 });
+
+test("budget bilingue sans confusion avec une contenance",()=>{
+ const {searchIntent}=load("../src/lib/intent.ts");
+ assert.deepEqual(searchIntent("écran solaire moins de 50 DT"),{q:"écran solaire",max:49.999,ascending:false});
+ assert.equal(searchIntent("واقي شمس أقل من ٤٠ دينار").max,39.999);
+ assert.equal(searchIntent("gel budget 15,500 TND").max,15.5);
+ assert.equal(searchIntent("SPF 50 150 ml").max,undefined);
+ assert.equal(searchIntent("shampoing Vichy pas cher").ascending,true);
+});
+test("campagnes reconnues et génériques",()=>{
+ const {campaignCategory}=load("../src/lib/campaign.ts");
+ assert.equal(campaignCategory("Promo_SOLAIRE-hiver"),"solaire");
+ assert.equal(campaignCategory("bébé_maman"),"bebe-maman");
+ assert.equal(campaignCategory("notrevisage"),undefined);
+ assert.equal(campaignCategory(null),undefined);
+});
+test("signalement des offres suspectes et des tailles incompatibles",()=>{
+ const {assess,volume}=load("../src/lib/quality.ts");
+ const now=Date.now();
+ const p={id:"abcd1234",title:"Lait 250 ml",offers:[4,20,21,25].map((price,i)=>({price,shop:String(i),name:"Lait 25 cl",inStock:true,checkedAt:new Date(now).toISOString()}))};
+ assert.equal(volume("Lait 0,25 L"),250);
+ assert.equal(assess(p,{},now).unusual,true);
+ assert.equal(assess(p,{},now).conflict,false);
+ p.offers[0].name="Lait 50 ml";
+ assert.equal(assess(p,{},now).conflict,true);
+ assert.equal(assess(p,{},now).offers.length,3);
+ assert.equal(assess(p,{"0":{excluded_products:[p.id]}},now).conflict,false);
+});

@@ -1,3 +1,4 @@
+import MobileNav from "@/components/MobileNav";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import "@fontsource-variable/rubik";
@@ -50,6 +51,7 @@ export default async function LangLayout({ children, params }: { children: React
         </main>
         <SiteChrome>
           <Footer lang={lang} />
+          <MobileNav lang={lang}/>
         </SiteChrome>
         <JsonLd
           data={{

@@ -1,3 +1,4 @@
+import { campaignCategory } from "./lib/campaign";
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
@@ -28,7 +29,8 @@ export async function middleware(req: NextRequest) {
         (!query.has("utm_source") && Boolean(query.get("fbclid")))) &&
       !query.has("q") && !query.has("code")) {
     const landing = req.nextUrl.clone();
-    landing.pathname = pathname === "/" ? "/comparer" : "/ar/comparer";
+    const category=campaignCategory(query.get("utm_campaign"));
+    landing.pathname = (pathname === "/" ? "/comparer" : "/ar/comparer")+(category?"/"+category:"");
     return NextResponse.redirect(landing, { status: 307, headers: { "Cache-Control": "private, no-store" } });
   }
   const partnerArea = /^\/(ar\/)?espace-para(\/|$)/.test(pathname);

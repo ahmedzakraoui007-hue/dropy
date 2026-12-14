@@ -33,6 +33,8 @@ type Row = {
 };
 type Point = { point: string; n: number; previous: number };
 type Report = {
+  flags: number;
+  review: { name: string; href: string; volume: boolean }[];
   channels?: {
     meta: boolean;
     visits: number;
@@ -41,6 +43,10 @@ type Report = {
     added: number;
     exits: number;
     compared: number;
+    a_seen: number;
+    a_exits: number;
+    b_seen: number;
+    b_exits: number;
     expanded: number;
     shipping: number;
     compare_adds: number;
@@ -338,6 +344,49 @@ export default function AdminPanel({
         </header>
         {tab === 0 && (
           <>
+            <section className={card}>
+              <h2 className="font-semibold">
+                {t("Priorités du jour", "أولويات اليوم")}
+              </h2>
+              <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                {(
+                  [
+                    [
+                      5,
+                      t("Offres à actualiser", "عروض تحتاج تحديث"),
+                      fmt(stale) + " / " + fmt(totalOffers),
+                    ],
+                    [
+                      5,
+                      t("Fiches à vérifier", "منتجات للمراجعة"),
+                      fmt(d.flags),
+                    ],
+                    [
+                      3,
+                      t(
+                        "Échecs de transfert sur la période",
+                        "تحويلات فاشلة خلال الفترة",
+                      ),
+                      fmt(d.failed),
+                    ],
+                  ] as const
+                ).map(([i, name, n]) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => nav(i)}
+                    className="rounded-xl bg-mist p-3 text-start hover:bg-brand-tint"
+                  >
+                    <span className="block text-xs text-ink-soft">
+                      {name} ↗
+                    </span>
+                    <strong className="mt-1 block text-lg">
+                      <bdi>{n}</bdi>
+                    </strong>
+                  </button>
+                ))}
+              </div>
+            </section>
             <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
               {metrics.map(([label, n, sub, Icon], i) => (
                 <section key={label} className={card + " !p-4"}>
@@ -533,6 +582,49 @@ export default function AdminPanel({
             )}
           </section>
         )}
+        {tab === 4 && metaCompare && (
+          <section className={card}>
+            <h2 className="font-semibold">
+              {t("Meta · Test du bouton marchand", "ميتا · اختبار زر المتجر")}
+            </h2>
+            {(
+              [
+                [
+                  "A",
+                  t("Voir l’offre", "شوف العرض"),
+                  metaCompare.a_seen,
+                  metaCompare.a_exits,
+                ],
+                [
+                  "B",
+                  t("Aller au site", "امشي للموقع"),
+                  metaCompare.b_seen,
+                  metaCompare.b_exits,
+                ],
+              ] as const
+            ).map(([id, name, n, out]) => (
+              <div
+                key={id}
+                className="mt-3 flex flex-wrap justify-between gap-2 rounded-xl bg-mist p-3 text-sm"
+              >
+                <span>
+                  {id} · {name}
+                </span>
+                <strong>
+                  <bdi>
+                    {out ?? 0} / {n ?? 0} · {pct(out, n)}
+                  </bdi>
+                </strong>
+              </div>
+            ))}
+            <p className="mt-3 text-xs text-ink-soft">
+              {t(
+                "Sessions redirigées après affichage de chaque version, tous liens marchands confondus. Répartition aléatoire par session.",
+                "الجلسات التي انتقلت إلى متجر بعد عرض كل نسخة، عبر جميع الروابط. توزيع عشوائي حسب الجلسة.",
+              )}
+            </p>
+          </section>
+        )}
         {tab === 4 && d.channels && (
           <section className={card}>
             <h2 className="font-semibold">
@@ -609,6 +701,33 @@ export default function AdminPanel({
         )}
         {[1, 2, 5].includes(tab) && (
           <>
+            {tab === 5 && d.flags > 0 && (
+              <section className={card}>
+                <h2 className="font-semibold">
+                  {t("Fiches à vérifier", "منتجات للمراجعة")} · {fmt(d.flags)}
+                </h2>
+                <p className="my-2 text-xs text-ink-soft">
+                  {t(
+                    "Exemples à contrôler. Le prix minimal est inférieur à 40 % de la médiane observée, ou les offres présentent des volumes différents ou un vendeur en double.",
+                    "أمثلة للمراجعة. السعر الأدنى أقل من 40٪ من السعر الوسيط أو يوجد اختلاف في الحجم أو تكرار المتجر.",
+                  )}
+                </p>
+                {d.review.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    className="flex items-center justify-between gap-3 border-t border-line py-3 text-sm hover:text-brand"
+                  >
+                    <span dir="auto">{item.name}</span>
+                    <span className="shrink-0 text-deal">
+                      {item.volume
+                        ? t("Volume ou doublon", "حجم أو تكرار")
+                        : t("Prix atypique", "سعر غير عادي")}
+                    </span>
+                  </a>
+                ))}
+              </section>
+            )}
             {tab === 5 && (
               <div className={card}>
                 <h2 className="text-lg font-semibold">

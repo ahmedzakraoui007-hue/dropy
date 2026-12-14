@@ -1,3 +1,4 @@
+import {assess} from "@/lib/quality";
 import { convertedClicks } from "@/lib/market";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -44,6 +45,15 @@ export default async function Overview({ params, searchParams }: { params: Promi
   ]);
   const { t } = getT(lang);
   const q = partner.shops.length > 1 ? `?shop=${encodeURIComponent(shop.id)}` : "";
+  const attention=clicks.top.flatMap(row=>{
+    const p=getProductById(row.id);
+    if(!p)return [];
+    const {offers,conflict,unusual}=assess(p,{});
+    const mine=offers.find(o=>o.shop===shop.id);
+    if(!mine || conflict || unusual || offers.length<2)return [];
+    const gap=mine.price-offers[0].price;
+    return gap>0?[{p,gap,clicks:row.n}]:[];
+  }).sort((a,b)=>b.clicks-a.clicks||a.gap-b.gap).slice(0,3);
   const quick = pos.losses.filter((l) => ((l.mine - l.other) * 100) / l.other < 3).length;
   const drop = vis.categories.filter((c) => c.prevClicks >= 3 && c.clicks < c.prevClicks).map((c) => ({ key: c.key, pct: Math.round(((c.clicks - c.prevClicks) * 100) / c.prevClicks) })).sort((a, b) => a.pct - b.pct)[0];
   const summary = [pt.sClicks(clicks.last7, clicks.prev7), drop ? pt.sCatDrop(t.catNames[drop.key] || drop.key, drop.pct) : null, al.undercut.length ? pt.sUndercut(al.undercut.length) : null, score.n ? pt.sScore(score.score, score.n) : null, quick ? pt.sQuick(quick) : null].filter(Boolean) as string[];
@@ -248,6 +258,11 @@ export default async function Overview({ params, searchParams }: { params: Promi
         <p className="mt-2 text-xs text-ink-soft">{pt.utmNote}</p>
       </section>
 
+      {attention.length>0 && <section className="rounded-2xl border border-line bg-brand-tint p-4">
+        <h3 className="font-semibold">{lang==="ar"?"أسعار للمراجعة حسب النقرات":"Prix à revoir sur les produits les plus cliqués"}</h3>
+        <p className="mt-1 text-xs text-ink-soft">{lang==="ar"?"الفارق عن أقل سعر متوفر دون توصيل خلال 72 ساعة.":"Écart au prix disponible le plus bas, hors livraison. Relevés des dernières 72 h."}</p>
+        {attention.map(({p,gap,clicks:n})=><Link key={p.id} href={lp(lang,"/espace-para/produit/"+p.slug)+q} className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-paper p-3 text-sm"><span dir="auto">{p.title}</span><strong className="shrink-0"><bdi>+{fmt(gap)} DT</bdi><span className="block text-xs text-ink-soft">{n} {pt.clicks}</span></strong></Link>)}
+      </section>}
       {clicks.top.length ? (
         <section className="rounded-lg border border-line p-4">
           <h3 className="mb-2 font-semibold">{pt.topClicked}</h3>

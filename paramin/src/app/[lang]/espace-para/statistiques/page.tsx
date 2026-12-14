@@ -1,3 +1,5 @@
+import { getShopSettings } from "@/lib/shop-settings";
+import { assess } from "@/lib/quality";
 import { redirect, notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase";
 import { getCatalog, getProductById, getShop } from "@/lib/catalog";
@@ -39,6 +41,7 @@ export default async function Dashboard({
           : "Rapport temporairement indisponible"}
       </p>
     );
+  const settings=await getShopSettings();
   const catalog = getCatalog();
   const cutoff = Date.now() - 72 * 3600000;
   const shops = new Map(
@@ -66,13 +69,29 @@ export default async function Dashboard({
         stale: 0,
       });
   }
-  for (const product of catalog.products)
+  const review: { name: string; href: string; volume: boolean }[] = [];
+  let flags = 0;
+  const now = Date.now();
+  for (const product of catalog.products) {
+    if (product.inStockCount >= 2) {
+      const result = assess(product, settings, now);
+      if (result.conflict || result.unusual) {
+        flags++;
+        if (review.length < 12)
+          review.push({
+            name: product.title,
+            href: lp(lang, "/produit/" + product.slug),
+            volume: result.conflict,
+          });
+      }
+    }
     for (const offer of product.offers) {
       const shop = shops.get(offer.shop);
       if (!shop) continue;
       shop.offers++;
       if (!(Date.parse(offer.checkedAt ?? "") >= cutoff)) shop.stale++;
     }
+  }
   const products = (rows: Row[] | null) =>
     (rows ?? []).map((row) => {
       const item = getProductById(row.id);
@@ -84,6 +103,8 @@ export default async function Dashboard({
     });
   const data = {
     ...d,
+    flags,
+    review,
     shops: [...shops.values()],
     top: products(d.top),
     products: products(d.products),

@@ -12,5 +12,6 @@ export function journey(kind: string, product?: string, shop?: string) {
     sessionStorage.setItem("pm-visit", JSON.stringify(visit));
     if (!fresh && kind === "visit") return;
     navigator.sendBeacon("/api/journey", JSON.stringify({ v: visit.id, k: kind, m: visit.meta, p: product, s: shop }));
+    return visit.meta ? (parseInt(visit.id[0],16)<8 ? "a" : "b") : null;
   } catch {}
 }

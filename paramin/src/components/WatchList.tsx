@@ -1,0 +1,206 @@
+"use client";
+import { useState, useEffect } from "react";
+import { Bookmark, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { lp, type Lang } from "@/lib/site";
+import { parseFavs, serializeFavs, type Fav } from "@/lib/fav";
+import { watchPrices } from "@/lib/watch-prices";
+
+const key = "pm-watch-v1";
+function read() {
+  return parseFavs(localStorage.getItem(key)).slice(0, 24);
+}
+function write(items: Fav[]) {
+  localStorage.setItem(key, serializeFavs(items));
+}
+export function WatchButton({
+  id,
+  price,
+  lang,
+}: {
+  id: string;
+  price: number | null;
+  lang: Lang;
+}) {
+  const [ready, setReady] = useState(false);
+  const [on, setOn] = useState(false);
+  const [error, setError] = useState("");
+  const ar = lang === "ar";
+  useEffect(() => {
+    try {
+      setOn(read().some((f) => f.id === id));
+    } catch {}
+    setReady(true);
+  }, [id]);
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <button
+        type="button"
+        disabled={!ready}
+        aria-pressed={on}
+        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line px-3 font-semibold text-brand-deep aria-pressed:bg-brand-tint"
+        onClick={() => {
+          try {
+            const list = read(),
+              exists = list.some((f) => f.id === id);
+            if (!exists && list.length >= 24) {
+              setError(
+                ar ? "القائمة كاملة · 24" : "Liste pleine · 24 produits",
+              );
+              return;
+            }
+            write(
+              exists
+                ? list.filter((f) => f.id !== id)
+                : [{ id, price }, ...list],
+            );
+            setOn(!exists);
+            setError("");
+          } catch {
+            setError(ar ? "التخزين غير متاح" : "Stockage indisponible");
+          }
+        }}
+      >
+        <Bookmark
+          className="size-4"
+          fill={on ? "currentColor" : "none"}
+          aria-hidden
+        />
+        {on
+          ? ar
+            ? "في المتابعة"
+            : "Suivi activé"
+          : ar
+            ? "تابع السعر"
+            : "Suivre le prix"}
+      </button>
+      {(on || error) && (
+        <Link href={lp(lang, "/suivi")} className="py-2 underline">
+          {ar ? "قائمتي" : "Ma liste"}
+        </Link>
+      )}
+      {error && <span role="alert">{error}</span>}
+    </div>
+  );
+}
+
+export function WatchList({ lang }: { lang: Lang }) {
+  const [rows, setRows] = useState<Awaited<
+    ReturnType<typeof watchPrices>
+  > | null>(null);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const ar = lang === "ar";
+  const fmt = (n: number) =>
+    n.toFixed(3).replace(".", ",") + (ar ? " د.ت" : " DT");
+  useEffect(() => {
+    let active = true;
+    async function update() {
+      try {
+        const data = await watchPrices(serializeFavs(read()));
+        if (active) setRows(data);
+      } catch {
+        if (active) setError(true);
+      }
+    }
+    void update();
+    return () => {
+      active = false;
+    };
+  }, [retry]);
+  if (error)
+    return (
+      <button
+        onClick={() => {
+          setError(false);
+          setRetry((r) => r + 1);
+        }}
+        className="p-4 underline"
+      >
+        {ar ? "تعذّر التحميل. عاود" : "Chargement impossible · Réessayer"}
+      </button>
+    );
+  if (!rows)
+    return (
+      <p role="status">{ar ? "نراجع الأسعار…" : "Vérification des prix…"}</p>
+    );
+  if (!rows.length)
+    return (
+      <div className="rounded-3xl bg-brand-tint p-6">
+        <p>
+          {ar
+            ? "اضغط على «تابع السعر» في صفحة المنتج."
+            : "Sur une fiche produit, touchez « Suivre le prix » pour le retrouver ici."}
+        </p>
+        <Link
+          href={lp(lang, "/comparer")}
+          className="mt-4 inline-block rounded-xl bg-brand px-4 py-3 font-semibold text-white"
+        >
+          {ar ? "قارن الأسعار" : "Comparer les prix"}
+        </Link>
+      </div>
+    );
+  return (
+    <ul className="divide-y divide-line">
+      {rows.map((r) => {
+        const delta =
+          r.was != null && r.now != null
+            ? Math.round((r.was - r.now) * 1000) / 1000
+            : null;
+        return (
+          <li key={r.id} className="flex items-center gap-3 py-4">
+            <Link
+              href={lp(lang, r.slug ? "/produit/" + r.slug : "/comparer")}
+              className="min-w-0 flex-1"
+            >
+              <h2 className="font-semibold" dir="auto">
+                {r.title || (ar ? "منتج غير متاح" : "Produit indisponible")}
+              </h2>
+              <span className="mt-1 block text-brand-deep">
+                {r.now == null
+                  ? ar
+                    ? "لا عرض حديث"
+                    : "Aucune offre récente"
+                  : fmt(r.now)}
+              </span>
+              {r.was == null && r.now != null && (
+                <span className="rounded-full bg-brand-tint px-2 py-1 text-xs font-semibold text-brand-deep">
+                  {ar ? "رجع متوفّر" : "De nouveau disponible"}
+                </span>
+              )}
+              {delta != null && (
+                <span className="text-sm text-ink-soft">
+                  {delta === 0
+                    ? ar
+                      ? "نفس السعر"
+                      : "Prix inchangé"
+                    : (delta > 0
+                        ? ar
+                          ? "نقص بـ "
+                          : "Baisse de "
+                        : ar
+                          ? "زاد بـ "
+                          : "Hausse de ") + fmt(Math.abs(delta))}
+                </span>
+              )}
+            </Link>
+            <button
+              className="grid size-11 place-items-center rounded-full border border-line"
+              aria-label={(ar ? "انزع " : "Retirer ") + (r.title || r.id)}
+              onClick={() => {
+                try {
+                  write(read().filter((f) => f.id !== r.id));
+                  setRows(rows.filter((f) => f.id !== r.id));
+                } catch {
+                  setError(true);
+                }
+              }}
+            >
+              <Trash2 className="size-4" />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

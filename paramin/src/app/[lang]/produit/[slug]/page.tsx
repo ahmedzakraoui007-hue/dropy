@@ -1,3 +1,5 @@
+import { WatchButton } from "@/components/WatchList";
+import { CONTACT_EMAIL } from "@/lib/site";
 import { Remember } from "@/components/RecentlyViewed";
 import { OfferOrder, OrderedRows } from "@/components/OfferOrder";
 import SponsoredBlock from "@/components/SponsoredBlock";
@@ -201,6 +203,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
 
           <div className="col-span-full order-1 mt-3 flex flex-wrap items-center gap-x-4">
             <FavButton id={p.id} price={cheapest?.price ?? null} add={t.favAdd} remove={t.favRemove} full />
+            <WatchButton id={p.id} price={cheapest?.price??null} lang={lang}/>
             <Link href={lp(lang, "/favoris")} className="py-3 text-sm font-semibold text-brand underline underline-offset-4">{t.basket}</Link>
             {process.env.PARAMIN_ALERTS !== "0" && cheapest && <a href="#price-alert" className="py-3 text-sm font-semibold text-brand underline underline-offset-4">{t.alertTitle}</a>}
           </div>
@@ -419,6 +422,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
       </section>
       <div className="max-w-2xl">{extras}</div>
 
+      <a href={"mailto:"+CONTACT_EMAIL+"?subject="+encodeURIComponent((lang==="ar"?"تثبّت من السعر · ":"Prix à vérifier · ")+p.title)+"&body="+encodeURIComponent(url+"\n"+(lang==="ar"?"المتجر والسعر المعروض":"Boutique et prix constaté"))} className="my-3 inline-flex min-h-11 items-center text-sm text-ink-soft underline">{lang==="ar"?"بلّغ عن سعر غالط":"Signaler un prix incorrect par e-mail"}</a>
       <PriceHistory {...history} now={cheapest?.price ?? null} t={t} lang={lang} />
       {process.env.PARAMIN_ALERTS !== "0" && cheapest ? (
         <PriceAlertForm price={cheapest.price} product={p.id} lang={lang} labels={{ title: t.alertTitle, sub: t.alertSub, email: t.alertEmail, target: t.alertTarget, btn: t.alertBtn, ok: t.alertOk, err: t.alertErr, tooMany: t.alertTooMany, fail: t.alertFail, consent: t.alertConsent }} />

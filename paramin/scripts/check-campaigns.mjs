@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import { chromium } from "@playwright/test";
+const base = process.argv[2] || "http://localhost:3272";
+const b = await chromium.launch({ channel: "chrome" });
+try {
+  for (const width of [390, 360, 1366]) {
+    const ar = width === 360;
+    const p = await b.newPage({ viewport: { width, height: 844 } });
+    const u = base + (ar ? "/ar" : "");
+    const errors = [];
+    p.on("pageerror", (e) => errors.push(e.message.slice(0, 120)));
+    p.setDefaultTimeout(90000);
+    await p.addInitScript(() => {
+      window.events = [];
+      Object.defineProperty(navigator, "sendBeacon", {
+        value: (url, data) => {
+          if (url === "/api/journey") window.events.push(JSON.parse(data));
+          return true;
+        },
+      });
+    });
+    await p.route("**/*", (r) =>
+      /\/api\/(view|journey)|\/go\/|\/script.js/.test(r.request().url())
+        ? r.abort()
+        : r.continue(),
+    );
+    const go = async (path) => {
+      const r = await p.goto(u + path, { waitUntil: "domcontentloaded" });
+      assert(r.ok(), path + " " + r.status());
+      await p.waitForTimeout(600);
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        path + " overflow",
+      );
+    };
+    await go(
+      (ar ? "" : "/") + "?utm_source=facebook&utm_campaign=qa_solaire_test",
+    );
+    assert(p.url().includes("/comparer/solaire?"));
+    await p.locator("main li button[aria-expanded]:enabled").first().click();
+    assert.equal(await p.locator("main ul>li").count(), 12);
+    const events = await p.evaluate(() => window.events);
+    const arm = events.find((e) => e.k.startsWith("cta_"));
+    assert(arm && arm.m);
+    assert.equal(arm.k, parseInt(arm.v[0], 16) < 8 ? "cta_a" : "cta_b");
+    await p.locator('main li a[href^="/go/"]:visible').first().waitFor();
+    console.log(width, "Meta", arm.k);
+    if (!process.argv[2])
+      await p.screenshot({ path: ".next/solar" + width + ".png" });
+    await go(ar ? "" : "/");
+    if (!process.argv[2])
+      await p.screenshot({ path: ".next/home" + width + ".png" });
+    await go(
+      "/recherche?q=" +
+        encodeURIComponent(
+          ar ? "واقي شمس أقل من ٤٠ دينار" : "écran solaire moins de 50 DT",
+        ),
+    );
+    assert((await p.locator("main h3").count()) > 0);
+    await go("/produit/svr-sebiaclear-micro-peel-150ml-e0986ff7");
+    const watch = p.getByRole("button", {
+      name: ar ? "تابع السعر" : "Suivre le prix",
+      exact: true,
+    });
+    await watch.waitFor();
+    await p.waitForLoadState("load");
+    await watch.click();
+    await p.locator('main a[href$="/suivi"]').first().waitFor();
+    await go("/suivi");
+    await p.locator('main a[href*="e0986ff7"]').waitFor();
+    await p.locator("main li button").first().click();
+    await p.locator('main a[href$="/comparer"]').waitFor();
+    assert.deepEqual(errors, []);
+    console.log(width, "budget + watch OK");
+    await p.close();
+  }
+} finally {
+  await b.close();
+}

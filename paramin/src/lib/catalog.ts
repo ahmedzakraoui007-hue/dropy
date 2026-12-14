@@ -1,3 +1,4 @@
+import { searchIntent } from "./intent";
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
@@ -237,7 +238,9 @@ function indexesForBrand(c: Indexed, slug: string) {
 
 export function search(f: Filters & { sort?: SortKey; page?: number; perPage?: number; facets?: boolean }) {
   const c = load();
-  const tokens = queryTokens(c, f.q || "");
+  const intent=searchIntent(f.q||"");
+  const tokens = queryTokens(c, intent.q);
+  const ceiling=Math.min(f.max??Infinity,intent.max??Infinity);
   const results: { p: Product; score: number }[] = [];
   const facetBrand = new Map<string, { slug: string; name: string; count: number }>();
   const facetCat = new Map<string, number>();
@@ -254,10 +257,10 @@ export function search(f: Filters & { sort?: SortKey; page?: number; perPage?: n
       score += s;
     }
     if (f.onlyCompared && p.inStockCount < 2) continue;
-    if (f.inStock && p.inStockCount === 0) continue;
+    if ((f.inStock || intent.max!=null || intent.ascending) && p.inStockCount === 0) continue;
     const price = displayPrice(p) ?? 0;
     if (f.min != null && price < f.min) continue;
-    if (f.max != null && price > f.max) continue;
+    if (price > ceiling) continue;
     const okCat = !f.category || p.category === f.category;
     const okBrand = !f.brand || p.brandSlug === f.brand;
     const okShop = !f.shop || p.offers.some((o) => o.shop === f.shop);
@@ -274,7 +277,7 @@ export function search(f: Filters & { sort?: SortKey; page?: number; perPage?: n
     results.push({ p, score });
   }
   const price = (p: Product) => displayPrice(p) ?? Infinity;
-  const sort = f.sort || "pertinence";
+  const sort = f.sort || (intent.ascending?"prix-asc":"pertinence");
   if (sort === "prix-asc") results.sort((a, b) => price(a.p) - price(b.p));
   else if (sort === "prix-desc") results.sort((a, b) => price(b.p) - price(a.p));
   else if (sort === "economie") results.sort((a, b) => savings(b.p) - savings(a.p));
@@ -298,14 +301,15 @@ export function search(f: Filters & { sort?: SortKey; page?: number; perPage?: n
 
 const suggestions = new WeakMap<Indexed, Map<string, ReturnType<typeof rankSuggestions>>>();
 
-function rankSuggestions(c: Indexed, tokens: string[]) {
+function rankSuggestions(c: Indexed, tokens: string[], max?:number, ascending=false) {
   const scored: { p: Product; s: number }[] = [];
   const hay = c.hay;
   for (let i = 0; i < c.products.length; i++) {
     const score = matchScore(hay[i], tokens);
     if (score < 0) continue;
     const p = c.products[i];
-    const s = score + p.inStockCount * 4 + p.shopsCount * 2;
+    if((max!=null||ascending) && (p.minPrice==null || p.inStockCount<1 || p.minPrice>(max??Infinity)))continue;
+    const s = ascending? -(p.minPrice??Infinity) : score + p.inStockCount * 4 + p.shopsCount * 2;
     if (scored.length === 7 && s <= scored[6].s) continue;
     const index = scored.findIndex(item => item.s < s);
     scored.splice(index < 0 ? scored.length : index, 0, { p, s });
@@ -316,9 +320,10 @@ function rankSuggestions(c: Indexed, tokens: string[]) {
 
 export function suggest(q: string, catNames: Record<string, string>) {
   const c = load();
-  const tokens = queryTokens(c, q);
+  const intent=searchIntent(q);
+  const tokens = queryTokens(c, intent.q);
   if (!tokens.length) return { products: [], brands: [], categories: [] };
-  const key = JSON.stringify(tokens);
+  const key = JSON.stringify([tokens,intent.max,intent.ascending]);
   let cache = suggestions.get(c);
   if (!cache) {
     cache = new Map();
@@ -326,7 +331,7 @@ export function suggest(q: string, catNames: Record<string, string>) {
   }
   let scored = cache.get(key);
   if (!scored) {
-    scored = rankSuggestions(c, tokens);
+    scored = rankSuggestions(c, tokens,intent.max,intent.ascending);
     const oldest = cache.keys().next();
     if (cache.size >= 256 && !oldest.done) cache.delete(oldest.value);
     cache.set(key, scored);

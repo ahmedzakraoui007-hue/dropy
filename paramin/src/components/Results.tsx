@@ -1,3 +1,4 @@
+import { searchIntent } from "@/lib/intent";
 import Collapsible from "./Collapsible";
 import Link from "next/link";
 import { SlidersHorizontal, X } from "lucide-react";
@@ -35,6 +36,8 @@ export default function Results({
   schema?: boolean;
 }) {
   const { t } = getT(lang);
+  const intent=searchIntent(typeof params.q==="string"?params.q:"");
+  if(intent.max!=null || intent.ascending) params={...params,q:intent.q,stock:"1",sort:params.sort||(intent.ascending?"prix-asc":undefined),max:intent.max==null?params.max:String(Math.min(intent.max,num(params.max)??Infinity))};
   const sort = (SORTS.includes(params.sort as SortKey) ? params.sort : "pertinence") as SortKey;
   const category = fixed.category || params.cat || undefined;
   const brand = fixed.brand || params.brand || undefined;
@@ -67,7 +70,8 @@ export default function Results({
   if (params.brand && !fixed.brand) active.push({ label: r.facets.brands.find((b) => b.slug === params.brand)?.name || params.brand, clear: { brand: undefined } });
   if (params.shop && !fixed.shop) active.push({ label: getShop(params.shop)?.name || params.shop, clear: { shop: undefined } });
   const cur = lang === "ar" ? "د.ت" : "DT";
-  if (params.min || params.max) active.push({ label: `${params.min || 0} – ${params.max || "∞"} ${cur}`, clear: { min: undefined, max: undefined } });
+  if(intent.max!=null && !params.min && Number(params.max)===intent.max) active.push({label:(lang==="ar"?"حتى ":"Jusqu’à ")+intent.max.toFixed(3).replace(".",",")+" "+cur,clear:{max:undefined}});
+  else if (params.min || params.max) active.push({ label: `${params.min || 0} – ${params.max || "∞"} ${cur}`, clear: { min: undefined, max: undefined } });
   if (params.stock === "1") active.push({ label: t.inStockOnly, clear: { stock: undefined } });
   if (params.compare === "1") active.push({ label: t.onlyCompared, clear: { compare: undefined } });
 
