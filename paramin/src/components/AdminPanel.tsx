@@ -40,6 +40,12 @@ type Report = {
     searched: number;
     added: number;
     exits: number;
+    compared: number;
+    expanded: number;
+    shipping: number;
+    compare_adds: number;
+    compare_exits: number;
+    first_compare: string | null;
   }[];
   series: Point[];
   shops: Row[];
@@ -113,6 +119,7 @@ export default function AdminPanel({
     total ? ((100 * n) / total).toFixed(1) + " %" : "—";
   const delta = (n: number, prev: number) =>
     prev ? (n > prev ? "+" : "") + pct(n - prev, prev) : "—";
+  const metaCompare = d.channels?.find((c) => c.meta);
   const totalOffers = d.shops.reduce((sum, s) => sum + (s.offers ?? 0), 0);
   const stale = d.shops.reduce((sum, s) => sum + (s.stale ?? 0), 0);
   const shops = d.shops.filter((s) => s.n > 0).sort((a, b) => b.n - a.n);
@@ -448,6 +455,82 @@ export default function AdminPanel({
                 "نقل السلّة يعني الانتقال إلى المتجر. البائع وحده يؤكد البيع.",
               )}
             </p>
+          </section>
+        )}
+        {tab === 4 && (
+          <section className={card}>
+            <h2 className="font-semibold">
+              {t("Meta · Comparateur", "ميتا · مقارنة الأسعار")}
+            </h2>
+            {metaCompare?.compared ? (
+              <>
+                <p className="mt-2 text-sm text-ink-soft">
+                  {fmt(metaCompare.compared)}{" "}
+                  {t(
+                    "sessions avec ouverture du comparateur",
+                    "جلسات فتحت المقارنة",
+                  )}
+                  {metaCompare.first_compare &&
+                    " · " +
+                      t("Depuis le ", "منذ ") +
+                      date(metaCompare.first_compare)}
+                </p>
+                <div className="mt-4 space-y-4">
+                  {(
+                    [
+                      [
+                        t("Détail des offres", "تفاصيل العروض"),
+                        metaCompare.expanded,
+                      ],
+                      [
+                        t("Prix avec livraison", "السعر بالتوصيل"),
+                        metaCompare.shipping,
+                      ],
+                      [
+                        t("Ajout au panier", "إضافة للسلّة"),
+                        metaCompare.compare_adds,
+                      ],
+                      [
+                        t("Départ vers une boutique", "الانتقال إلى متجر"),
+                        metaCompare.compare_exits,
+                      ],
+                    ] as const
+                  ).map(([name, n]) => (
+                    <div key={name}>
+                      <div className="flex justify-between gap-2 text-sm">
+                        <span>{name}</span>
+                        <strong>
+                          <bdi>
+                            {fmt(n)} · {pct(n, metaCompare.compared)}
+                          </bdi>
+                        </strong>
+                      </div>
+                      <div className="mt-1.5 h-2 rounded-full bg-mist">
+                        <div
+                          className="h-full rounded-full bg-brand"
+                          style={{
+                            width: (100 * n) / metaCompare.compared + "%",
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-4 text-xs text-ink-soft">
+                  {t(
+                    "Chaque action compte une fois par session après ouverture, même sur une autre page. Une redirection ne confirme pas un achat.",
+                    "كل إجراء يُحسب مرة واحدة في الجلسة بعد فتح المقارنة حتى في صفحة أخرى. الانتقال لا يؤكّد الشراء.",
+                  )}
+                </p>
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-ink-soft">
+                {t(
+                  "Aucune ouverture du comparateur mesurée pour Meta sur cette période.",
+                  "لم نسجّل فتح المقارنة من ميتا في هذه الفترة.",
+                )}
+              </p>
+            )}
           </section>
         )}
         {tab === 4 && d.channels && (

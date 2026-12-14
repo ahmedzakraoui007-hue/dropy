@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, ChevronDown, Tag, Truck } from "lucide-react";
 import { lp, type Lang } from "@/lib/site";
+import { journey } from "@/lib/journey";
 import FavButton from "./FavButton";
 import ProductImage from "./ProductImage";
 
@@ -32,8 +33,11 @@ export default function CompareOffers({
   add: string;
   remove: string;
 }) {
-  const [ready,setReady]=useState(false);
-  useEffect(()=>setReady(true),[]);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setReady(true);
+    journey("compare");
+  }, []);
   const [shipping, setShipping] = useState(false);
   const [opened, setOpened] = useState("");
   const ar = lang === "ar";
@@ -42,15 +46,20 @@ export default function CompareOffers({
     n.toFixed(3).replace(".", ",") + t(" DT", " د.ت");
   return (
     <>
-      <div aria-busy={!ready} className="mb-4 grid aria-busy:opacity-60 grid-cols-2 rounded-2xl bg-mist p-1 text-sm font-semibold">
+      <div
+        aria-busy={!ready}
+        className="mb-4 grid aria-busy:opacity-60 grid-cols-2 rounded-2xl bg-mist p-1 text-sm font-semibold"
+      >
         {[false, true].map((mode) => {
           const Icon = mode ? Truck : Tag;
           return (
             <button
-              type="button" disabled={!ready}
+              type="button"
+              disabled={!ready}
               key={String(mode)}
               aria-pressed={shipping === mode}
               onClick={() => {
+                if (mode && !shipping) journey("shipping");
                 setShipping(mode);
                 setOpened("");
               }}
@@ -123,12 +132,18 @@ export default function CompareOffers({
                       {delivered
                         ? t("Livraison incluse", "التوصيل مشمول")
                         : best.total == null
-                          ? shipping ? t("Hors livraison · frais inconnus","دون التوصيل · المصاريف غير معروفة") : t("Livraison à confirmer", "التوصيل غير مؤكّد")
+                          ? shipping
+                            ? t(
+                                "Hors livraison · frais inconnus",
+                                "دون التوصيل · المصاريف غير معروفة",
+                              )
+                            : t("Livraison à confirmer", "التوصيل غير مؤكّد")
                           : money(best.total) + t(" livré", " بالتوصيل")}
                     </span>
                   </div>
                 </Link>
-                <FavButton disabled={!ready}
+                <FavButton
+                  disabled={!ready}
                   id={p.id}
                   price={p.offers[0].price}
                   add={add}
@@ -138,10 +153,14 @@ export default function CompareOffers({
               </div>
               <div className="mt-3.5 grid grid-cols-2 gap-2 text-sm font-semibold">
                 <button
-                  type="button" disabled={!ready}
+                  type="button"
+                  disabled={!ready}
                   aria-expanded={open}
                   aria-controls={"shops-" + p.id}
-                  onClick={() => setOpened(open ? "" : p.id)}
+                  onClick={() => {
+                    if (!open) journey("expand", p.id);
+                    setOpened(open ? "" : p.id);
+                  }}
                   className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-brand-tint text-brand-deep"
                 >
                   {open
@@ -184,7 +203,24 @@ export default function CompareOffers({
                     rel="nofollow sponsored noopener"
                     className="flex min-h-12 items-center gap-2 border-b border-line py-2 text-sm hover:text-brand"
                   >
-                    <span className="flex-1">{o.name}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">{o.name}</span>
+                      <span className="block text-xs text-ink-soft">
+                        {o.total == null ? (
+                          t("Livraison à confirmer", "التوصيل غير مؤكّد")
+                        ) : o.total === o.price ? (
+                          t("Livraison gratuite", "توصيل مجاني")
+                        ) : delivered ? (
+                          <bdi>
+                            {money(o.price)} + {money(o.total - o.price)}
+                          </bdi>
+                        ) : (
+                          <bdi>
+                            {money(o.total)} {t("livré", "بالتوصيل")}
+                          </bdi>
+                        )}
+                      </span>
+                    </span>
                     <bdi className="font-semibold">{money(price(o))}</bdi>
                     <ArrowUpRight
                       className="size-4 rtl:-scale-x-100"

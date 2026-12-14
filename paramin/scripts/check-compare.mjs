@@ -8,6 +8,15 @@ try {
       u = base + (ar ? "/ar" : ""),
       p = await b.newPage({ viewport: { width, height: 840 } });
     p.setDefaultTimeout(90000);
+    await p.addInitScript(() => {
+      window.events = [];
+      Object.defineProperty(navigator, "sendBeacon", {
+        value: (url, data) => {
+          if (url === "/api/journey") window.events.push(JSON.parse(data));
+          return true;
+        },
+      });
+    });
     p.on("requestfailed", (r) => {
       if (r.url().includes("ocr-v1")) console.log("failed", r.url());
     });
@@ -46,7 +55,19 @@ try {
       .locator("main li")
       .first()
       .locator('div[id^=shops] a[href^="/go/"]');
-    const prices = await rows.locator("bdi").allTextContents();
+    const events = await p.evaluate(() => window.events);
+    const compare = events.find(e => e.k === "compare");
+    assert(compare?.m);
+    for (const k of ["shipping", "expand"]) assert(events.some(e => e.k === k && e.v === compare.v && e.m));
+    const prices = await rows.locator(":scope > bdi").allTextContents();
+    assert.equal(prices.length,await rows.count());
+    for (let i=0;i<prices.length;i++) {
+      const breakdown = await rows.nth(i).locator("span bdi").allTextContents();
+      if(!breakdown.length) continue;
+      const amount=(v)=>Math.round(1000*parseFloat(v.replace(",",".")));
+      const [price,fee]=breakdown[0].split(" + ").map(amount);
+      assert.equal(price+fee,amount(prices[i]));
+    }
     assert(prices.length > 0);
     const nums = prices.map((t) => parseFloat(t.replace(",", ".")));
     assert.deepEqual(
