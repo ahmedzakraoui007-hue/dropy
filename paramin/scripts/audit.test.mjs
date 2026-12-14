@@ -180,3 +180,14 @@ test("nom photographié court et modifiable sans URL, e-mail ou code long",()=>{
   assert.equal(labelText("SVR\nSEBIACLEAR SVR 3662361001590 contact@example.com www.exemple.fr 150ml"),"SVR SEBIACLEAR 150ml");
   assert.equal(labelText("12 # *"),"");
 });
+
+test("les alertes utilisent le bon produit et la bonne langue sans HTML injecté", async ()=>{
+ const {mail}=await import("./alert-template.mjs");
+ for(const lang of ["ar","fr"]){
+   const m=mail({lang,token:"test",start_price:30},{title:"<test>",slug:"demo",minPrice:25},"A&B","https://paramini.tn");
+   assert.ok(m.html.includes((lang==="ar"?"/ar":"")+"/produit/demo?utm_source=paramin"));
+   assert.ok(m.html.includes("25,000"));
+   assert.ok(!m.html.includes("<test>"));
+   assert.ok(m.unsub.endsWith("/alerte/supprimer?t=test"));
+ }
+});

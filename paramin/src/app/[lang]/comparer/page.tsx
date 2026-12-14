@@ -1,3 +1,5 @@
+import FavButton from "@/components/FavButton";
+import { delivered, shippingOf } from "@/lib/shipping";
 import SearchBox from "@/components/SearchBox";
 import BasketReturn from "@/components/BasketReturn";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
@@ -31,16 +33,18 @@ export default async function Compare({
     .slice(0, 12);
   return (
     <div className="mx-auto max-w-5xl px-4 py-5">
-      <section className="rounded-3xl bg-brand-tint p-5 sm:p-8">
+      <section className="rounded-3xl bg-brand-tint p-4 sm:p-8">
         <h1 className="mb-4 text-2xl font-bold tracking-tight text-brand-deep md:text-4xl">
-          {t.heroTitle}
+          {ar
+            ? "قارن الأسعار واختار منين تشري"
+            : "Comparez les prix avant d’acheter"}
         </h1>
         <SearchBox lang={lang} labels={searchLabels(t, true)} size="lg" />
       </section>
       <BasketReturn lang={lang} />
       <div className="mb-3 mt-5 flex items-center justify-between gap-2">
         <h2 className="font-semibold">
-          {ar ? "أسعار قبل التوصيل" : "Prix hors livraison"}
+          {ar ? "أقل الأسعار قبل التوصيل" : "Meilleurs prix hors livraison"}
         </h2>
         <Link
           href={lp(lang, "/baisses-de-prix")}
@@ -53,39 +57,60 @@ export default async function Compare({
         {products.map(({ p, offers }, i) => {
           const best = offers[0];
           const shop = getShop(best.shop)?.name ?? best.shop;
+          const { total } = delivered(
+            best.price,
+            shippingOf(best.shop, settings[best.shop]),
+          );
           const href = lp(lang, "/produit/" + p.slug);
           return (
             <li
               key={p.id}
               className="flex flex-col justify-between rounded-2xl border border-line bg-paper p-3 shadow-sm"
             >
-              <Link
-                prefetch={false}
-                href={href}
-                className="flex items-center gap-3"
-              >
-                <div className="size-20 shrink-0 rounded-xl bg-white p-1">
-                  <ProductImage
-                    images={p.images}
-                    alt=""
-                    lazy={i >= 2}
-                    className="size-full object-contain"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <h3 dir="auto" className="line-clamp-2 text-sm font-semibold">
-                    {p.title}
-                  </h3>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-2">
-                    <strong className="text-lg text-brand-deep">
-                      <bdi>
-                        {fmt(best.price)} {ar ? "د.ت" : "DT"}
-                      </bdi>
-                    </strong>
-                    <span className="text-xs text-ink-soft">{shop}</span>
+              <div className="flex items-start gap-1">
+                <Link
+                  prefetch={false}
+                  href={href}
+                  className="flex min-w-0 flex-1 items-center gap-3"
+                >
+                  <div className="size-20 shrink-0 rounded-xl bg-white p-1">
+                    <ProductImage
+                      images={p.images}
+                      alt=""
+                      lazy={i >= 2}
+                      className="size-full object-contain"
+                    />
                   </div>
-                </div>
-              </Link>
+                  <div className="min-w-0">
+                    <h3
+                      dir="auto"
+                      className="line-clamp-2 text-sm font-semibold"
+                    >
+                      {p.title}
+                    </h3>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2">
+                      <strong className="text-lg text-brand-deep">
+                        <bdi>
+                          {fmt(best.price)} {ar ? "د.ت" : "DT"}
+                        </bdi>
+                      </strong>
+                      <span className="text-xs text-ink-soft">{shop}</span>
+                    </div>
+                    {total != null && (
+                      <span className="block text-xs text-ink-soft">
+                        {t.shipTotal(fmt(total))}
+                      </span>
+                    )}
+                  </div>
+                </Link>
+                <FavButton
+                  className="shrink-0"
+                  id={p.id}
+                  price={best.price}
+                  add={t.favAdd}
+                  remove={t.favRemove}
+                />
+              </div>
               <div className="mt-3 grid grid-cols-2 items-center gap-2 text-center text-sm font-semibold">
                 <Link
                   prefetch={false}
