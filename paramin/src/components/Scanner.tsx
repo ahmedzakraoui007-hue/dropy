@@ -111,8 +111,12 @@ export default function Scanner({ productBase, searchBase, labels, query = "" }:
 
   const ar = productBase.startsWith("/ar/");
   const [photoError, setPhotoError] = useState(false);
+  const [reading,setReading]=useState(false);
+  const [label,setLabel]=useState<string|null>(null);
+  const allowLabel=searchBase.endsWith("/recherche");
   async function photo(file: File) {
     setPhotoError(false);
+    setLabel(null);
     setStatus("looking");
     try {
       if (file.size > 12 * 1024 * 1024 || !/^image\/(jpeg|webp|png|heic|heif)$/i.test(file.type)) throw Error();
@@ -136,8 +140,13 @@ export default function Scanner({ productBase, searchBase, labels, query = "" }:
             if (valid(value)) return await lookup(value);
           } catch {}
         }
-        throw Error();
-      } finally { bitmap.close(); }
+        if(!allowLabel) throw Error();
+        setReading(true);
+        const {readLabel}=await import("@/lib/read-label");
+        const text=await readLabel(bitmap);
+        setLabel(text);
+        setStatus("idle");
+      } finally { bitmap.close();setReading(false); }
     } catch { setStatus("idle"); setPhotoError(true); }
   }
 
@@ -159,16 +168,16 @@ export default function Scanner({ productBase, searchBase, labels, query = "" }:
       </div>
 
       {!scanning ? (
-        <button type="button" onClick={() => { setPhotoError(false); void start(); }} disabled={status === "looking"} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand px-5 py-4 text-lg font-semibold text-white shadow-[0_8px_20px_-8px_rgba(6,122,52,0.6)] hover:bg-brand-deep disabled:opacity-60">
+        <button type="button" onClick={() => { setPhotoError(false); setLabel(null); void start(); }} disabled={status === "looking"} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand px-5 py-4 text-lg font-semibold text-white shadow-[0_8px_20px_-8px_rgba(6,122,52,0.6)] hover:bg-brand-deep disabled:opacity-60">
           <Camera className="h-6 w-6" aria-hidden />
-          {status === "looking" ? labels.looking : labels.start}
+          {reading ? (ar?"نقرا اسم المنتج…":"Lecture du nom sur l’emballage…") : status === "looking" ? labels.looking : labels.start}
         </button>
       ) : null}
 
       {status !== "looking" && !scanning && <>
         <label className="mt-3 flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-brand py-3 font-semibold text-brand focus-within:ring-2">
           <ImagePlus aria-hidden className="size-5" />
-          {ar ? "صورة الباركود" : "Importer une photo du code-barres"}
+          {allowLabel ? (ar?"صورة المنتج أو الباركود":"Photo du produit ou du code-barres") : ar ? "صورة الباركود" : "Importer une photo du code-barres"}
           <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" onChange={event => {
             const file=event.target.files?.[0];
             event.target.value="";
@@ -177,6 +186,14 @@ export default function Scanner({ productBase, searchBase, labels, query = "" }:
         </label>
         <p className="mt-2 text-center text-xs text-ink-soft">{ar ? "الصورة تبقى في جهازك · 12 ميغا كحد أقصى" : "La photo reste sur votre appareil · 12 Mo maximum"}</p>
       </>}
+      {label!==null && <form className="mt-4 rounded-2xl bg-brand-tint p-4" onSubmit={event=>{
+        event.preventDefault();
+        if(label.trim().length>=2) router.push(searchBase+"?q="+encodeURIComponent(label.trim()));
+      }}>
+        <label htmlFor="scan-label" className="text-sm font-semibold">{ar?"ثبّت في اسم المنتج قبل البحث":"Vérifiez le nom avant la recherche"}</label>
+        <input id="scan-label" dir="auto" className="mt-2 w-full rounded-xl border border-line bg-paper p-3" maxLength={80} value={label} onChange={e=>setLabel(e.target.value)} placeholder={ar?"اكتب الماركة واسم المنتج":"Saisissez la marque et le produit"}/>
+        <button disabled={label.trim().length<2} className="mt-2 min-h-11 w-full rounded-xl bg-brand p-2 font-semibold text-white disabled:opacity-50">{ar?"قارن الأسعار":"Comparer les prix"}</button>
+      </form>}
       <div aria-live="polite">
         {photoError && <p role="alert" className="mt-3 text-sm text-deal">{ar ? "صوّر الباركود بوضوح أو اكتب الرقم." : "Photo illisible. Cadrez le code-barres en entier ou saisissez son numéro."}</p>}
         {status === "error" ? <p className="mt-3 rounded-xl bg-deal-tint px-4 py-3 text-sm text-deal">{labels.noCamera}</p> : null}
@@ -201,7 +218,7 @@ export default function Scanner({ productBase, searchBase, labels, query = "" }:
         <label htmlFor="ean" className="text-sm font-medium">{labels.manual}</label>
         <div className="mt-1.5 flex gap-2">
           <input id="ean" inputMode="numeric" autoComplete="off" dir="ltr" value={manual} onChange={(e) => setManual(e.target.value.replace(/[^\d\s]/g, ""))} placeholder={labels.placeholder} className="min-w-0 flex-1 rounded-xl border border-line px-3 py-2.5 num focus:border-brand focus:outline-none" />
-          <button type="submit" disabled={!valid(manual.replace(/\D/g, ""))} className="rounded-xl bg-ink px-4 py-2.5 font-semibold text-white disabled:opacity-40">
+          <button type="submit" disabled={status==="looking" || !valid(manual.replace(/\D/g, ""))} className="rounded-xl bg-ink px-4 py-2.5 font-semibold text-white disabled:opacity-40">
             {labels.go}
           </button>
         </div>

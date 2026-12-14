@@ -174,3 +174,9 @@ test("paniers partenaires complets, quantités et refus des doublons", () => {
   for(const lines of [[],["12:0"],["12:1","12:2"],["12:100"],["1:2&x"]]) assert.equal(partnerCartPath("parahealth",lines),null);
   assert.equal(partnerCartPath("unknown",["12:1"]),null);
 });
+
+test("nom photographié court et modifiable sans URL, e-mail ou code long",()=>{
+  const {labelText}=load("../src/lib/label-text.ts");
+  assert.equal(labelText("SVR\nSEBIACLEAR SVR 3662361001590 contact@example.com www.exemple.fr 150ml"),"SVR SEBIACLEAR 150ml");
+  assert.equal(labelText("12 # *"),"");
+});

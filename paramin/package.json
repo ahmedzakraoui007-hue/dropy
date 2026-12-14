@@ -5,13 +5,14 @@
   "scripts": {
     "test": "node --test scripts/audit.test.mjs",
     "audit:catalog": "node scripts/check-catalog.mjs",
+    "predev": "node scripts/ocr-assets.mjs",
     "dev": "next dev -p 3100",
     "build": "next build",
     "start": "next start -p 3100",
     "crawl": "node scripts/crawl.mjs",
     "catalog": "node scripts/build-catalog.mjs",
     "refresh": "node scripts/crawl.mjs && node scripts/build-catalog.mjs",
-    "prebuild": "node scripts/fetch-catalog.mjs catalog && node scripts/fetch-catalog.mjs history",
+    "prebuild": "node scripts/ocr-assets.mjs && node scripts/fetch-catalog.mjs catalog && node scripts/fetch-catalog.mjs history",
     "crawl:html": "node scripts/crawl-html.mjs",
     "upload": "node scripts/upload-catalog.mjs"
   },
@@ -20,6 +21,7 @@
     "@fontsource/rubik": "^5.3.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "@tesseract.js-data/eng": "1.0.0",
     "@vercel/analytics": "^2.0.1",
     "@zxing/browser": "^0.2.1",
     "@zxing/library": "^0.23.0",
@@ -27,7 +29,8 @@
     "next": "^15.5.25",
     "nodemailer": "10.6.0",
     "react": "19.0.0",
-    "react-dom": "19.0.0"
+    "react-dom": "19.0.0",
+    "tesseract.js": "6.0.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

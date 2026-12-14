@@ -11,3 +11,5 @@ data/*.log
 .env*
 data/catalog-prev.json
 data/history.json
+
+/public/ocr-v1/
