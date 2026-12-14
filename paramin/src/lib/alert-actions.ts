@@ -1,11 +1,13 @@
 "use server";
 
+import { getShopSettings } from "./shop-settings";
+import { currentOffers } from "./current-offers";
 import { getProductById } from "./catalog";
 
-export type AlertState = { status: "idle" | "ok" | "bad_email" | "too_many" | "error" };
+export type AlertState = { status: "idle" | "ok" | "bad_target" | "bad_email" | "too_many" | "error" };
 
 export async function addAlert(_: AlertState, form: FormData): Promise<AlertState> {
-  if (process.env.PARAMIN_ALERTS !== "1") return { status: "error" };
+  if (process.env.PARAMIN_ALERTS === "0") return { status: "error" };
   if (String(form.get("website") || "")) return { status: "ok" };
   const email = String(form.get("email") || "").trim().slice(0, 200);
   const id = String(form.get("product") || "").slice(0, 16);
@@ -14,6 +16,9 @@ export async function addAlert(_: AlertState, form: FormData): Promise<AlertStat
   const lang = form.get("lang") === "ar" ? "ar" : "fr";
   const p = getProductById(id);
   if (!p) return { status: "error" };
+  const start = currentOffers(p,await getShopSettings())[0]?.price;
+  if(!start) return {status:"error"};
+  if(raw && (!/^\d{1,5}(?:\.\d{1,3})?$/.test(raw) || !target || target >= start)) return { status:"bad_target" };
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { status: "bad_email" };
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_ANON_KEY;
@@ -21,7 +26,7 @@ export async function addAlert(_: AlertState, form: FormData): Promise<AlertStat
   const res = await fetch(`${url.replace(/\/$/, "")}/rest/v1/rpc/paramin_add_alert`, {
     method: "POST",
     headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_email: email, p_product: p.id, p_target: target != null && Number.isFinite(target) ? target : null, p_start: p.minPrice, p_lang: lang }),
+    body: JSON.stringify({ p_email: email, p_product: p.id, p_target: target != null && Number.isFinite(target) ? target : null, p_start: start, p_lang: lang }),
     signal: AbortSignal.timeout(5000),
   }).catch(() => null);
   if (!res?.ok) return { status: "error" };

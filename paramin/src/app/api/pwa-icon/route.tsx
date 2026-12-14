@@ -7,7 +7,7 @@ export async function GET(req: Request) {
     (
       <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: BRAND_GREEN }}>
         <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24">
-          <path d={MARK_PATH} fill="#ffffff" stroke="#ffffff" strokeWidth="1.2" strokeLinejoin="round" />
+          <path d={MARK_PATH} fill="#ffffff" fillRule="evenodd" />
         </svg>
       </div>
     ),

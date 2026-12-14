@@ -11,9 +11,9 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#067a34",
     lang: "fr-TN",
     icons: [
-      { src: "/api/pwa-icon?size=192", sizes: "192x192", type: "image/png" },
-      { src: "/api/pwa-icon?size=512", sizes: "512x512", type: "image/png" },
-      { src: "/api/pwa-icon?size=512", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/api/pwa-icon?size=192&v=2", sizes: "192x192", type: "image/png" },
+      { src: "/api/pwa-icon?size=512&v=2", sizes: "512x512", type: "image/png" },
+      { src: "/api/pwa-icon?size=512&v=2", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [{ name: "Scanner un produit", short_name: "Scanner", url: "/scanner?source=pwa" }],
   };

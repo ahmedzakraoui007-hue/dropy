@@ -82,7 +82,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         </div>
         <div style={{ display: "flex", flexDirection: "column", flex: 1, paddingLeft: 48, justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <svg width="52" height="52" viewBox="0 0 24 24"><path d={MARK_PATH} fill="#067a34" stroke="#067a34" strokeWidth="1.2" strokeLinejoin="round" /></svg>
+            <svg width="52" height="52" viewBox="0 0 24 24"><path d={MARK_PATH} fill="#067a34" fillRule="evenodd" /></svg>
             <div style={{ fontSize: 40, fontWeight: 800, color: "#1d2328", display: "flex" }}>
               para<span style={{ color: "#067a34" }}>mini</span>
             </div>

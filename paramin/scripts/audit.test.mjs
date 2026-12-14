@@ -166,3 +166,11 @@ test("offres récentes disponibles, triées et autorisées", () => {
   const p = {id:"1234abcd",offers:[offer,{...offer,price:18,shop:"b"},{...offer,price:1,shop:"c"},{...offer,inStock:false},{...offer,checkedAt:""},{...offer,checkedAt:new Date(now-73*3600000).toISOString()}]};
   assert.deepEqual(currentOffers(p,{c:{excluded_products:[p.id]}},now).map(o=>o.price),[18,20]);
 });
+
+test("paniers partenaires complets, quantités et refus des doublons", () => {
+  const { partnerCartPath } = load("../src/lib/basket-shops.ts");
+  assert.equal(partnerCartPath("parahealth",["12:1","18:3"]),"/checkout-link/?products=12:1,18:3");
+  assert.equal(partnerCartPath("laparadulac",["12:2","18:1"]),"/cart/12:2,18:1");
+  for(const lines of [[],["12:0"],["12:1","12:2"],["12:100"],["1:2&x"]]) assert.equal(partnerCartPath("parahealth",lines),null);
+  assert.equal(partnerCartPath("unknown",["12:1"]),null);
+});

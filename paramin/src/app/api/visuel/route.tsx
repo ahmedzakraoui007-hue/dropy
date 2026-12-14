@@ -46,7 +46,7 @@ export async function GET(req: Request) {
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "linear-gradient(160deg, #04602a 0%, #067a34 38%, #0f766e 100%)", fontFamily: "Rubik", color: "#1d2328", padding: 56 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", color: "#ffffff" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <svg width="54" height="54" viewBox="0 0 24 24"><path d={MARK_PATH} fill="#ffffff" stroke="#ffffff" strokeWidth="1.2" strokeLinejoin="round" /></svg>
+            <svg width="54" height="54" viewBox="0 0 24 24"><path d={MARK_PATH} fill="#ffffff" fillRule="evenodd" /></svg>
             <div style={{ display: "flex", fontSize: 46, fontWeight: 800, letterSpacing: -1.5 }}>
               para<span style={{ color: "#9ff0bd" }}>mini</span>
             </div>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, Search, X } from "lucide-react";
+import { Camera, ImagePlus, Search, X } from "lucide-react";
 
 type Labels = { start: string; stop: string; hint: string; looking: string; notFound: string; searchInstead: string; noCamera: string; manual: string; placeholder: string; go: string };
 type Detector = { detect: (src: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
@@ -109,6 +109,38 @@ export default function Scanner({ productBase, searchBase, labels, query = "" }:
     }
   }, [lookup, stop]);
 
+  const ar = productBase.startsWith("/ar/");
+  const [photoError, setPhotoError] = useState(false);
+  async function photo(file: File) {
+    setPhotoError(false);
+    setStatus("looking");
+    try {
+      if (file.size > 12 * 1024 * 1024 || !/^image\/(jpeg|webp|png|heic|heif)$/i.test(file.type)) throw Error();
+      const bitmap = await createImageBitmap(file);
+      try {
+        const [{ BrowserMultiFormatReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([import("@zxing/browser"), import("@zxing/library")]);
+        const hints = new Map();
+        hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E]);
+        hints.set(DecodeHintType.TRY_HARDER, true);
+        const reader = new BrowserMultiFormatReader(hints);
+        const canvas = document.createElement("canvas");
+        const scale = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height));
+        for (const rotate of [false, true]) {
+          canvas.width = (rotate ? bitmap.height : bitmap.width) * scale;
+          canvas.height = (rotate ? bitmap.width : bitmap.height) * scale;
+          const ctx = canvas.getContext("2d")!;
+          if (rotate) { ctx.translate(canvas.width,0); ctx.rotate(Math.PI / 2); }
+          ctx.drawImage(bitmap,0,0,bitmap.width*scale,bitmap.height*scale);
+          try {
+            const value = reader.decodeFromCanvas(canvas).getText();
+            if (valid(value)) return await lookup(value);
+          } catch {}
+        }
+        throw Error();
+      } finally { bitmap.close(); }
+    } catch { setStatus("idle"); setPhotoError(true); }
+  }
+
   const scanning = status === "scanning";
 
   return (
@@ -127,13 +159,26 @@ export default function Scanner({ productBase, searchBase, labels, query = "" }:
       </div>
 
       {!scanning ? (
-        <button type="button" onClick={start} disabled={status === "looking"} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand px-5 py-4 text-lg font-semibold text-white shadow-[0_8px_20px_-8px_rgba(6,122,52,0.6)] hover:bg-brand-deep disabled:opacity-60">
+        <button type="button" onClick={() => { setPhotoError(false); void start(); }} disabled={status === "looking"} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand px-5 py-4 text-lg font-semibold text-white shadow-[0_8px_20px_-8px_rgba(6,122,52,0.6)] hover:bg-brand-deep disabled:opacity-60">
           <Camera className="h-6 w-6" aria-hidden />
           {status === "looking" ? labels.looking : labels.start}
         </button>
       ) : null}
 
+      {status !== "looking" && !scanning && <>
+        <label className="mt-3 flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-brand py-3 font-semibold text-brand focus-within:ring-2">
+          <ImagePlus aria-hidden className="size-5" />
+          {ar ? "صورة الباركود" : "Importer une photo du code-barres"}
+          <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" onChange={event => {
+            const file=event.target.files?.[0];
+            event.target.value="";
+            if(file) void photo(file);
+          }}/>
+        </label>
+        <p className="mt-2 text-center text-xs text-ink-soft">{ar ? "الصورة تبقى في جهازك · 12 ميغا كحد أقصى" : "La photo reste sur votre appareil · 12 Mo maximum"}</p>
+      </>}
       <div aria-live="polite">
+        {photoError && <p role="alert" className="mt-3 text-sm text-deal">{ar ? "صوّر الباركود بوضوح أو اكتب الرقم." : "Photo illisible. Cadrez le code-barres en entier ou saisissez son numéro."}</p>}
         {status === "error" ? <p className="mt-3 rounded-xl bg-deal-tint px-4 py-3 text-sm text-deal">{labels.noCamera}</p> : null}
         {status === "missing" ? (
           <div className="mt-3 rounded-xl border border-line px-4 py-3 text-sm">

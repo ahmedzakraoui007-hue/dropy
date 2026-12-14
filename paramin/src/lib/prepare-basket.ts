@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { getProductById, getShop } from "@/lib/catalog";
 import { FAV_COOKIE, parseFavs } from "@/lib/fav";
 import { getShopSettings } from "@/lib/shop-settings";
-import { wooBasketShops, shopifyBasketShops } from "@/lib/basket-shops";
+import { partnerCartPath, wooBasketShops, shopifyBasketShops } from "@/lib/basket-shops";
 
 export async function prepareBasket(shop: string, ids: string[]) {
   if (!wooBasketShops.has(shop) && !shopifyBasketShops.has(shop)) return null;
@@ -15,6 +15,7 @@ export async function prepareBasket(shop: string, ids: string[]) {
   const favs = parseFavs((await cookies()).get(FAV_COOKIE)?.value);
   const settings = await getShopSettings();
   const lines: string[] = [];
+  const deadline = AbortSignal.timeout(12000);
   const shopify = shopifyBasketShops.has(shop);
   async function resolve(id: string) {
     const item = favs.find(f => f.id === id);
@@ -25,7 +26,7 @@ export async function prepareBasket(shop: string, ids: string[]) {
     const slug = decodeURIComponent(url.pathname.split("/").filter(Boolean).pop() || "");
     if (!slug) throw Error();
     const endpoint = shopify ? root + "/products/" + encodeURIComponent(slug) + ".js" : root + "/wp-json/wc/store/v1/products?slug=" + encodeURIComponent(slug);
-    const res = await fetch(endpoint, { next: { revalidate: 300 }, redirect: "error", signal: AbortSignal.timeout(8000) });
+    const res = await fetch(endpoint, { next: { revalidate: 300 }, redirect: "error", signal: deadline });
     if (!res.ok) throw Error();
     const data = await res.json();
     const quantity = item.quantity ?? 1;
@@ -43,7 +44,8 @@ export async function prepareBasket(shop: string, ids: string[]) {
   }
   try {
     for (let i = 0; i < ids.length; i += 5) lines.push(...await Promise.all(ids.slice(i, i + 5).map(resolve)));
-    return root + (shopify ? "/cart/" : "/checkout-link/?products=") + lines.join(",");
+    const path = partnerCartPath(shop,lines);
+    return path ? root + path : null;
   } catch {
     return null;
   }

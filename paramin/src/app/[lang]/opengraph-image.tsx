@@ -13,7 +13,7 @@ export default async function Image() {
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#ffffff", color: "#1d2328", fontFamily: "sans-serif", padding: 64 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <svg width="64" height="64" viewBox="0 0 24 24"><path d={MARK_PATH} fill="#067a34" stroke="#067a34" strokeWidth="1.2" strokeLinejoin="round" /></svg>
+          <svg width="64" height="64" viewBox="0 0 24 24"><path d={MARK_PATH} fill="#067a34" fillRule="evenodd" /></svg>
           <div style={{ fontSize: 48, fontWeight: 600, letterSpacing: -1.5, display: "flex" }}>
             para<span style={{ color: "#067a34" }}>mini</span>
           </div>

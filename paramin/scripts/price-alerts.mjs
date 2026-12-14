@@ -36,6 +36,8 @@ async function main() {
   const byId = new Map(catalog.products.map((p) => [p.id, p]));
   for (const [a, b] of Object.entries(catalog.aliases || {})) if (!byId.has(a) && byId.has(b)) byId.set(a, byId.get(b));
   const shops = new Map(catalog.shops.map((s) => [s.id, s.name]));
+  const settings = await rest("paramin_shop_settings?select=shop,excluded_products");
+  const excluded = new Map(settings.map(s => [s.shop,new Set(s.excluded_products || [])]));
   const alerts = await rest("paramin_price_alerts?active=eq.true&select=id,email,product_id,target,start_price,lang,token,created_at&limit=10000");
   const yearAgo = Date.now() - 365 * 86400000;
   const due = [];
@@ -45,10 +47,14 @@ async function main() {
       expired.push(a.id);
       continue;
     }
-    const p = byId.get(a.product_id);
-    if (!p || p.minPrice == null || p.minPrice < 0.5 || p.inStockCount < 1) continue;
-    const best = p.offers.find((o) => o.inStock);
-    if (best?.checkedAt && Date.now() - Date.parse(best.checkedAt) > 72 * 3600000) continue;
+    const product = byId.get(a.product_id);
+    if (!product) continue;
+    const offers = product.offers.filter(o => {
+      const age = Date.now() - Date.parse(o.checkedAt || "");
+      return o.inStock && o.price >= 0.5 && age >= 0 && age <= 72 * 3600000 && !excluded.get(o.shop)?.has(product.id);
+    }).sort((a,b)=>a.price-b.price);
+    if (!offers.length) continue;
+    const p = {...product, offers, minPrice:offers[0].price};
     const limit = a.target != null ? Number(a.target) : Number(a.start_price) * 0.99;
     if (p.minPrice <= limit && p.minPrice < Number(a.start_price)) due.push({ a, p });
   }

@@ -3,7 +3,7 @@ import { BRAND_GREEN, MARK_PATH } from "@/lib/brand";
 export function LogoMark({ className = "h-7 w-7", color = BRAND_GREEN }: { className?: string; color?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden>
-      <path d={MARK_PATH} fill={color} stroke={color} strokeWidth="1.2" strokeLinejoin="round" />
+      <path d={MARK_PATH} fill={color} fillRule="evenodd" />
     </svg>
   );
 }

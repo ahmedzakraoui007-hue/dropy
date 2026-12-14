@@ -56,7 +56,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   const r = resolveProduct(slug);
   if (r.redirect) permanentRedirect(lp(lang, `/produit/${r.redirect}`));
   if (!r.product) notFound();
-  const settings = await getShopSettings();
+  const [settings, sponsorships] = await Promise.all([getShopSettings(), getSponsorships()]);
   const p = { ...r.product, offers: r.product.offers.filter((o) => !settings[o.shop]?.excluded_products?.includes(r.product!.id)) };
   if (!p.offers.length) notFound();
   const { t } = getT(lang);
@@ -92,7 +92,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   const today = fmtDate(c.generatedAt, lang);
   const shopName = (id: string) => getShop(id)?.name ?? id;
   const url = abs(lang, `/produit/${p.slug}`);
-  const sponsor = pickSponsor(await getSponsorships(), "product", p.category, p.brandSlug);
+  const sponsor = pickSponsor(sponsorships, "product", p.category, p.brandSlug);
 
   const extras = (
     <>
@@ -165,7 +165,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
 
       <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-2 md:gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-10 [&>*]:min-w-0">
         <div className="mx-auto aspect-square w-full max-w-[240px] rounded-xl border border-line bg-paper p-1 md:max-w-none md:p-6">
-          <ProductImage images={p.images} alt={p.title} lazy={false} large className="h-full w-full object-contain" />
+          <ProductImage images={p.images} alt={p.title} lazy={false} priority className="h-full w-full object-contain" />
         </div>
 
         <div className="contents md:block">
@@ -202,6 +202,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
           <div className="col-span-full order-1 mt-3 flex flex-wrap items-center gap-x-4">
             <FavButton id={p.id} price={cheapest?.price ?? null} add={t.favAdd} remove={t.favRemove} full />
             <Link href={lp(lang, "/favoris")} className="py-3 text-sm font-semibold text-brand underline underline-offset-4">{t.basket}</Link>
+            {process.env.PARAMIN_ALERTS !== "0" && cheapest && <a href="#price-alert" className="py-3 text-sm font-semibold text-brand underline underline-offset-4">{t.alertTitle}</a>}
           </div>
 
           {cheapest ? (
@@ -419,8 +420,8 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
       <div className="max-w-2xl">{extras}</div>
 
       <PriceHistory {...history} now={cheapest?.price ?? null} t={t} lang={lang} />
-      {process.env.PARAMIN_ALERTS === "1" && cheapest ? (
-        <PriceAlertForm product={p.id} lang={lang} labels={{ title: t.alertTitle, sub: t.alertSub, email: t.alertEmail, target: t.alertTarget, btn: t.alertBtn, ok: t.alertOk, err: t.alertErr, tooMany: t.alertTooMany, fail: t.alertFail, consent: t.alertConsent }} />
+      {process.env.PARAMIN_ALERTS !== "0" && cheapest ? (
+        <PriceAlertForm price={cheapest.price} product={p.id} lang={lang} labels={{ title: t.alertTitle, sub: t.alertSub, email: t.alertEmail, target: t.alertTarget, btn: t.alertBtn, ok: t.alertOk, err: t.alertErr, tooMany: t.alertTooMany, fail: t.alertFail, consent: t.alertConsent }} />
       ) : null}
 
       <section className="mt-10 max-w-4xl">
