@@ -72,6 +72,9 @@ export default async function Drops({ params, searchParams }: { params: Promise<
         ))}
       </nav>
 
+      <Link href={lp(lang, "/petits-prix")} className="mt-4 inline-flex rounded-xl bg-brand-tint px-4 py-3 text-sm font-semibold text-brand-deep">
+        {lang === "ar" ? "اختيارات حتى 50 د.ت" : "La sélection à 50 DT maximum"}
+      </Link>
       <section className="pt-8">
         <h2 className="text-lg font-semibold md:text-xl">{t.dropsWeek}</h2>
         <p className="mb-4 text-sm text-ink-soft">{t.dropsWeekSub}</p>

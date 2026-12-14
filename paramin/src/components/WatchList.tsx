@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import PriceAlertForm, { type Labels } from "./PriceAlertForm";
 import { Bookmark, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { lp, type Lang } from "@/lib/site";
@@ -84,7 +85,7 @@ export function WatchButton({
   );
 }
 
-export function WatchList({ lang }: { lang: Lang }) {
+export function WatchList({ lang, labels }: { lang: Lang; labels?: Labels }) {
   const [rows, setRows] = useState<Awaited<
     ReturnType<typeof watchPrices>
   > | null>(null);
@@ -148,7 +149,8 @@ export function WatchList({ lang }: { lang: Lang }) {
             ? Math.round((r.was - r.now) * 1000) / 1000
             : null;
         return (
-          <li key={r.id} className="flex items-center gap-3 py-4">
+          <li key={r.id} className="py-4">
+            <div className="flex items-center gap-3">
             <Link
               href={lp(lang, r.slug ? "/produit/" + r.slug : "/comparer")}
               className="min-w-0 flex-1"
@@ -198,6 +200,17 @@ export function WatchList({ lang }: { lang: Lang }) {
             >
               <Trash2 className="size-4" />
             </button>
+            </div>
+            {labels && r.now != null && (
+              <details className="mt-2 rounded-2xl bg-mist px-3">
+                <summary className="cursor-pointer py-3 text-sm font-semibold text-brand-deep">
+                  {ar ? "تنبيه بانخفاض السعر عبر البريد" : "Recevoir une alerte par e-mail"}
+                </summary>
+                <div className="pb-3 [&>form]:mt-0 [&>form]:bg-paper">
+                  <PriceAlertForm inline product={r.id} price={r.now} lang={lang} labels={labels} />
+                </div>
+              </details>
+            )}
           </li>
         );
       })}

@@ -86,6 +86,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             ))}
           </div>
         ) : null}
+        <Link prefetch={false} href={lp(lang, "/petits-prix") + (campaigns.some(c => c === id) ? "#" + id : "")} className="mb-4 inline-flex items-center py-3 text-sm font-semibold text-brand-deep underline">
+          {lang === "ar" ? "اختيارات حتى 50 د.ت في كل الفئات" : "Sélection à 50 DT maximum par catégorie"}
+        </Link>
         {deals.length ? (
           <div className="mb-2">
             <p className="mb-3 border-b border-line pb-2 font-semibold">{t.deals}</p>

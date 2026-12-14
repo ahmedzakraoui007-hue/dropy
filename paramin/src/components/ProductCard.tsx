@@ -32,7 +32,7 @@ export default function ProductCard({ p, t, lang, priority = false, offer }: { p
         </div>
       </div>
     </Link>
-    <FavButton id={p.id} price={displayPrice(p)} add={t.favAdd} remove={t.favRemove} className="absolute end-2 top-2" />
+    <FavButton id={p.id} price={price} add={t.favAdd} remove={t.favRemove} className="absolute end-2 top-2" />
     </div>
   );
 }

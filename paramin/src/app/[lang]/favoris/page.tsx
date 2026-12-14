@@ -1,3 +1,4 @@
+import { currentOffers } from "@/lib/current-offers";
 import GuidedBasket from "@/components/GuidedBasket";
 import ImportList from "@/components/ImportList";
 import { shippingOf } from "@/lib/shipping";
@@ -157,6 +158,12 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
               return (
                 <li key={p.id} className="flex flex-col gap-1.5">
                   <ProductCard p={p} t={t} lang={lang} />
+                  {process.env.PARAMIN_ALERTS !== "0" && currentOffers(p, settings).length > 0 && (
+                    <Link prefetch={false} href={lp(lang, "/produit/" + p.slug) + "#price-alert"}
+                      className="flex min-h-11 items-center justify-center rounded-xl bg-brand-tint px-2 text-center text-sm font-semibold text-brand-deep">
+                      {lang === "ar" ? "تنبيه بانخفاض السعر" : "Alerte de prix"}
+                    </Link>
+                  )}
                   {Math.abs(delta) >= 0.5 ? <p className={`rounded-lg px-2 py-1 text-center text-xs font-semibold num ${delta < 0 ? "bg-brand-tint text-brand-deep" : "bg-deal-tint text-deal"}`}>{delta < 0 ? t.favDown(fmt(-delta)) : t.favUp(fmt(delta))}</p> : null}
                 </li>
               );

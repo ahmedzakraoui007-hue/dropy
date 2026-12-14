@@ -27,6 +27,7 @@ async function entries({ id }: { id: Promise<string> | string }): Promise<Metada
   if (n === 0) {
     return [
       entry("/", updated, 1, "daily"),
+      entry("/petits-prix", updated, 0.8, "daily"),
       entry("/baisses-de-prix", updated, 0.8, "daily"),
       entry("/guides", updated, 0.7, "weekly"),
       entry("/scanner", updated, 0.6, "monthly"),

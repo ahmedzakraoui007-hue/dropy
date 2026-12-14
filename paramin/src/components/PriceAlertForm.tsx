@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { BellRing } from "lucide-react";
 import { addAlert, type AlertState } from "@/lib/alert-actions";
 
-type Labels = {
+export type Labels = {
   title: string;
   sub: string;
   email: string;
@@ -22,12 +22,16 @@ export default function PriceAlertForm({
   price,
   lang,
   labels,
+  inline = false,
 }: {
   price: number;
   product: string;
   lang: string;
   labels: Labels;
+  inline?: boolean;
 }) {
+  const prefix = inline ? "alert-" + product : "alert";
+  const [email, setEmail] = useState("");
   const [value, setValue] = useState("");
   const ar = lang === "ar";
   const [state, action, pending] = useActionState<AlertState, FormData>(
@@ -36,13 +40,13 @@ export default function PriceAlertForm({
   );
   if (state.status === "ok")
     return (
-      <p className="mt-8 max-w-4xl rounded-lg border border-brand/40 bg-brand-tint p-4 text-sm">
+      <p role="status" id={inline ? prefix : "price-alert"} className="mt-8 max-w-4xl rounded-lg border border-brand/40 bg-brand-tint p-4 text-sm">
         {labels.ok}
       </p>
     );
   return (
     <form
-      id="price-alert"
+      id={inline ? prefix : "price-alert"}
       action={action}
       className="scroll-mt-28 mt-8 max-w-4xl rounded-lg border border-line p-4"
     >
@@ -87,13 +91,15 @@ export default function PriceAlertForm({
         className="hidden"
         aria-hidden
       />
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-        <label className="sr-only" htmlFor="alert-email">
+      <div className="mt-3 flex flex-col gap-2 md:flex-row md:flex-wrap">
+        <label className="sr-only" htmlFor={prefix + "-email"}>
           {labels.email}
         </label>
         <input
-          id="alert-email"
+          id={prefix + "-email"}
           name="email"
+          value={email}
+          onChange={e => setEmail(e.target.value)}
           type="email"
           autoComplete="email"
           required
@@ -101,24 +107,24 @@ export default function PriceAlertForm({
           dir="ltr"
           className="min-w-0 flex-1 rounded-md border border-line px-3 py-2 text-sm outline-none focus:border-brand"
         />
-        <label className="sr-only" htmlFor="alert-target">
+        <label className="sr-only" htmlFor={prefix + "-target"}>
           {labels.target}
         </label>
         <input
-          id="alert-target"
+          id={prefix + "-target"}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           name="target"
           inputMode="decimal"
           placeholder={labels.target}
           dir="ltr"
-          className="rounded-md border border-line px-3 py-2 text-sm outline-none focus:border-brand sm:w-56"
+          className="rounded-md border border-line px-3 py-2 text-sm outline-none focus:border-brand min-w-0 md:w-56"
         />
         <button
           disabled={pending}
           className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand/90 disabled:opacity-60"
         >
-          {labels.btn}
+          {pending ? (ar ? "جارٍ التسجيل…" : "Enregistrement…") : labels.btn}
         </button>
       </div>
       {state.status !== "idle" ? (
