@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
     "/**": ["./data/catalog.json", "./data/history.json"],
     "/api/visuel": ["./node_modules/@fontsource/rubik/files/rubik-latin-{400,700,800}-normal.woff"],
   },
+  async rewrites() {
+    return { beforeFiles: [{ source: "/sitemap.xml", destination: "/sitemap-index.xml" }], afterFiles: [], fallback: [] };
+  },
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },
