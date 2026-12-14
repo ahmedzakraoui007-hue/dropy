@@ -137,6 +137,9 @@ export function pricePerUnit(p: Product): { value: number; unit: string } | null
 }
 
 const vocabulary = new Map([
+  ["ecran total", "solaire"], ["ecran solaire", "solaire"],
+  ["ايكران","solaire"], ["صن بلوك","solaire"], ["غسول وجه","nettoyant"],
+  ["دوكراي","ducray"], ["ايسدين","isdin"], ["سيتافيل","cetaphil"], ["يورياج","uriage"], ["واقي شمسي","solaire"],
   ["واقي شمس", "solaire"], ["واقي الشمس", "solaire"], ["كريم مرطب", "creme hydrat"], ["غسول الوجه", "nettoyant"],
   ["فيتامين سي", "vitamine c"], ["شامبو", "shamp"], ["شعر", "cheveux"],
   ["ch3ar", "cheveux"], ["سيرافي", "cerave"], ["لاروش", "la roche"], ["لاروش بوزيه", "la roche posay"],

@@ -1,3 +1,5 @@
+import ImportList from "@/components/ImportList";
+import { shippingOf } from "@/lib/shipping";
 import SplitProgress from "@/components/SplitProgress";
 import BuyBasket from "@/components/BuyBasket";
 import { wooBasketShops, shopifyBasketShops } from "@/lib/basket-shops";
@@ -58,6 +60,8 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
       </a>)}
     </div>;
   };
+  const threshold = winner && shippingOf(winner.shop, settings[winner.shop]).freeFrom;
+  const gap = winner && winner.ship && threshold ? Math.round((threshold-winner.subtotal)*1000)/1000 : 0;
   const alternatives = remaining.map(q => (
     <details key={q.shop} className="mt-3 rounded-xl bg-mist p-3">
       <summary className="cursor-pointer">
@@ -84,6 +88,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
       </div>
 
       <Link href={lp(lang, "/recherche")} className="mt-4 inline-flex rounded-xl bg-brand px-5 py-3 font-semibold text-paper hover:bg-brand-deep">{t.moreProducts}</Link>
+      <ImportList lang={lang} />
       {favs.length > 0 && <section className="mt-6 rounded-2xl border border-line p-4">
         <h2 className="text-xl font-semibold">{t.compare}</h2>
         <p className="mt-1 text-sm text-ink-soft">{t.basketNote}</p>
@@ -120,6 +125,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
             <h3 className="font-medium text-brand-deep">{split ? t.singleBasket : t.knownBest} · {getShop(winner.shop)?.name ?? winner.shop}</h3>
             <p className="mt-1 text-3xl font-bold text-brand-deep"><bdi>{fmt(winner.total)} {cur}</bdi></p>
             <p className="mt-1 text-sm">{t.subtotal} · {fmt(winner.subtotal)} {cur} · {t.shippingCost} · {fmt(winner.ship)} {cur}</p>
+            {gap > 0 && <p className="mt-2 text-sm font-medium">{lang==="ar" ? "باقي للتوصيل المجاني" : "Montant restant pour la livraison offerte"} · {fmt(gap)} {cur}</p>}
             {buy(winner)}
             <ul className="mt-4 divide-y divide-line rounded-xl bg-paper px-4">
               {automatic(winner.shop) && winner.lines.map(line => (

@@ -33,6 +33,14 @@ type Row = {
 };
 type Point = { point: string; n: number; previous: number };
 type Report = {
+  channels?: {
+    meta: boolean;
+    visits: number;
+    viewed: number;
+    searched: number;
+    added: number;
+    exits: number;
+  }[];
   series: Point[];
   shops: Row[];
   top: Row[];
@@ -114,7 +122,11 @@ export default function AdminPanel({
   );
   const selected = hover === null ? null : d.series[hover];
   const nav = (index: number) => {
-    history.replaceState(null, "", "?days=" + period + "&section=" + index);
+    history.replaceState(
+      history.state,
+      "",
+      "?days=" + period + "&section=" + index,
+    );
     setTab(index);
     setQuery("");
     setAscending(false);
@@ -436,6 +448,53 @@ export default function AdminPanel({
                 "نقل السلّة يعني الانتقال إلى المتجر. البائع وحده يؤكد البيع.",
               )}
             </p>
+          </section>
+        )}
+        {tab === 4 && d.channels && (
+          <section className={card}>
+            <h2 className="font-semibold">
+              {t("Parcours par source · sessions", "الجلسات حسب المصدر")}
+            </h2>
+            <div className="mt-3 overflow-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr>
+                    {[
+                      t("Source", "المصدر"),
+                      t("Visites", "الزيارات"),
+                      t("Recherche", "بحث"),
+                      t("Fiche produit", "منتج"),
+                      t("Ajout", "إضافة"),
+                      t("Sortie boutique", "انتقال للمتجر"),
+                      "%",
+                    ].map((h) => (
+                      <th key={h} className="whitespace-nowrap p-3 text-start">
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.channels.map((c) => (
+                    <tr key={String(c.meta)} className="border-t border-line">
+                      {[
+                        c.meta ? "Meta" : t("Autres", "أخرى"),
+                        c.visits,
+                        c.searched,
+                        c.viewed,
+                        c.added,
+                        c.exits,
+                        pct(c.exits, c.visits),
+                      ].map((n, i) => (
+                        <td key={i} className="p-3">
+                          {n}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
         )}
         {tab === 4 && (

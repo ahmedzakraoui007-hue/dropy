@@ -254,6 +254,8 @@ export default async function Overview({ params, searchParams }: { params: Promi
           <ul className="divide-y divide-line text-sm">
             {clicks.top.map((row) => {
               const p = getProductById(row.id);
+              const offer = p?.offers.find(o=>o.shop===shop.id);
+              const difference = offer?.inStock && p?.minPrice ? offer.price-p.minPrice : 0;
               return (
                 <li key={row.id} className="flex items-center justify-between gap-3 py-2">
                   {p ? (
@@ -265,6 +267,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
                   )}
                   <span className="shrink-0 text-ink-soft num">
                     {row.n} {pt.clicks}
+                    {difference > 0 && <span className="block text-xs text-deal">{lang==="ar"?"فوق أقل سعر":"Au-dessus du minimum"} · +{fmt(difference)} DT</span>}
                   </span>
                 </li>
               );

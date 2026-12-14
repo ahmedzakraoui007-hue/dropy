@@ -27,7 +27,7 @@ export default async function Dashboard({
   const client = await supabaseServer();
   const { data: auth } = await client.auth.getUser();
   if (!auth.user) redirect(lp(lang, "/espace-para/connexion"));
-  const { data: d, error } = await client.rpc("paramin_admin_report", {
+  const { data: d, error } = await client.rpc("paramin_channel_report", {
     days: period,
   });
   if (error?.code === "42501") notFound();

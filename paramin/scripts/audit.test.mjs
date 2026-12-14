@@ -147,3 +147,14 @@ test("une page refusée ne doit pas remplacer le catalogue par une liste partiel
   request.mock.mockImplementation(async () => Response.json({}));
   await assert.rejects(crawlShopify(shop), /Shopify/);
 });
+
+test("recherche bilingue et import de panier avec quantités", async () => {
+  const { previewList } = load("../src/lib/preview-list.ts");
+  assert.equal(searchText("دوكراي"), "ducray");
+  assert.equal(searchText("ايكران"), "solaire");
+  const list = await previewList(serializeFavs([{id:"1234abcd",price:null,quantity:3}]),true);
+  assert.equal(list[0].quantity,3);
+  assert.equal(list[0].term,"1234abcd");
+  assert.deepEqual(await previewList("test\n".repeat(11),false),[]);
+  assert.deepEqual(await previewList("invalide",true),[]);
+});

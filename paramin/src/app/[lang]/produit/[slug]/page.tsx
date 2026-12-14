@@ -1,3 +1,4 @@
+import { Remember } from "@/components/RecentlyViewed";
 import { OfferOrder, OrderedRows } from "@/components/OfferOrder";
 import SponsoredBlock from "@/components/SponsoredBlock";
 import { getSponsorships, pickSponsor, sponsorProducts } from "@/lib/sponsors";
@@ -174,6 +175,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
               {p.brand}
             </Link>
           ) : null}
+          <Remember slug={p.slug} title={p.title}/>
           <h1 dir="auto" className="mt-0.5 break-words text-xl font-semibold leading-snug md:text-[28px]">{p.title}</h1>
           </div>
           <p className="col-span-full order-last mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-soft">

@@ -1,3 +1,4 @@
+import { RecentlyViewed } from "@/components/RecentlyViewed";
 import SponsoredBlock from "@/components/SponsoredBlock";
 import { getSponsorships, pickSponsor, sponsorProducts } from "@/lib/sponsors";
 import type { Metadata } from "next";
@@ -143,7 +144,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
   deals.forEach((p) => used.add(p.id));
   const promoList = promos(80).filter((x) => !used.has(x.p.id)).slice(0, 10);
   const ex = heroExample();
-  const exStock = ex ? ex.offers.filter((o) => o.inStock) : [];
+  const exStock = ex ? ex.offers.filter((o) => o.inStock && Date.parse(o.checkedAt ?? "") >= Date.now()-72*3600000) : [];
   const rows = ROWS.map((c) => {
     const items = popularIn(c, 10, used);
     items.forEach((p) => used.add(p.id));
@@ -160,7 +161,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
     <div className="mx-auto max-w-7xl px-4">
       <section className="relative mt-3 grid items-center gap-6 rounded-[1.75rem] border border-[#cde7d9] bg-[linear-gradient(115deg,#f0faf4,#ddf4e8)] px-4 py-6 sm:p-8 lg:grid-cols-[1.35fr_1fr] lg:gap-14 lg:px-12 lg:py-10 [&>*]:min-w-0">
         <div className="relative z-10">
-          <h1 className="max-w-xl text-balance text-[2rem] font-bold leading-[1.12] tracking-tight text-[#103d30] md:text-5xl">{t.heroTitle}</h1>
+          <h1 className="max-w-xl text-balance text-[1.7rem] font-bold leading-[1.12] tracking-tight text-[#103d30] md:text-5xl">{t.heroTitle}</h1>
           <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-soft md:text-base">{t.heroLead(s.shops)}</p>
           <div className="mt-5 max-w-xl">
             <SearchBox lang={lang} labels={searchLabels(t, true)} size="lg" />
@@ -169,10 +170,10 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
               <Link className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand/30 bg-paper px-2 py-2 text-center text-brand-deep hover:bg-brand-tint" href={lp(lang, "/favoris")}><ShoppingBasket aria-hidden className="size-5 shrink-0" />{t.shortBasket}</Link>
             </div>
           </div>
-          <p className="mt-4 hidden flex-wrap items-center gap-2 text-sm sm:flex">
-            <span className="text-ink-soft">{t.frequent}</span>
+          <p className="mt-3 flex flex-wrap items-center gap-2 text-sm justify-start">
+            <span className="hidden text-ink-soft sm:inline">{t.frequent}</span>
             {POPULAR_QUERIES.slice(0, 3).map((q) => (
-              <Link key={q} href={`${lp(lang, "/recherche")}?q=${encodeURIComponent(q)}`} dir="ltr" className="rounded-full border border-line bg-paper px-2.5 py-0.5 hover:border-brand hover:text-brand">
+              <Link key={q} href={`${lp(lang, "/recherche")}?q=${encodeURIComponent(q)}`} dir="ltr" className="rounded-full border border-line bg-paper px-3 py-2 hover:border-brand hover:text-brand">
                 {q}
               </Link>
             ))}
@@ -204,6 +205,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
         ) : null}
       </section>
 
+      <RecentlyViewed lang={lang}/>
       <nav className="pt-8" aria-label={t.categories}>
         <ul className="scrollbar-none -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-6">
           {CATEGORY_IDS.filter((c) => c !== "autres" && cats[c]).map((c, i) => (

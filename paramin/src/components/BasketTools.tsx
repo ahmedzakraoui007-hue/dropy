@@ -2,7 +2,7 @@
 
 import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { Minus, Plus, Share2 } from "lucide-react";
-import { MAX_QUANTITY } from "@/lib/fav";
+import { serializeFavs, MAX_QUANTITY } from "@/lib/fav";
 import { readFavs, writeFavs } from "@/lib/fav-client";
 
 type Item = { id: string; title: string; quantity: number; url: string };
@@ -33,7 +33,9 @@ export default function BasketTools({ items, labels }: {
   }
 
   async function share() {
-    const text = visible.map(item => item.quantity + " × " + item.title + "\n" + item.url).join("\n\n");
+    setCopied(false);
+    setFallback("");
+    const text = location.origin + location.pathname + "#liste=" + serializeFavs(visible.map(({id,quantity})=>({id,quantity,price:null})));
     try {
       if (navigator.share) await navigator.share({ title: "Paramini", text });
       else {
