@@ -1,5 +1,11 @@
 name: Paramini mailbox check
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      external:
+        description: Envoyer une seule alerte de test à la boîte de test configurée
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency: paramini-mail-check
@@ -19,8 +25,16 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: python3 scripts/check-mailbox.py
+      - name: Check Paramini mailbox or send a test to one configured address
+        run: |
+          if [ "$EXTERNAL" = "true" ]; then
+            node scripts/send-alert-test.mjs --external
+          else
+            python3 scripts/check-mailbox.py
+          fi
         env:
+          EXTERNAL: ${{ inputs.external }}
+          TEST_ADDRESS: ${{ inputs.external && secrets.PARAMINI_QA_RECIPIENT || '' }}
           SMTP_HOST: ${{ vars.SMTP_HOST }}
           SMTP_PORT: ${{ vars.SMTP_PORT }}
           SMTP_USER: ${{ vars.SMTP_USER }}

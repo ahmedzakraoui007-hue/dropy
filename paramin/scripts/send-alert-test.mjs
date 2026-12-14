@@ -8,7 +8,10 @@ const {
   SMTP_PORT,
   PARAMIN_ALERT_FROM,
 } = process.env;
-const messageId = process.argv[2];
+const external = process.argv[2] === "--external";
+const recipient = external ? process.env.TEST_ADDRESS?.trim() : user;
+if (!recipient || !/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(recipient)) throw Error("Missing test mailbox");
+const messageId = external ? "<paramini-test-" + crypto.randomUUID() + "@paramini.tn>" : process.argv[2];
 if (
   host !== "ssl0.ovh.net" ||
   !/^[a-z0-9._+-]+@paramini\.tn$/i.test(user) ||
@@ -40,11 +43,11 @@ const test = mail(
 try {
   const result = await transport.sendMail({
     from: PARAMIN_ALERT_FROM || user,
-    to: user,
+    to: recipient,
     messageId,
-    subject: "[TEST INTERNE] " + test.subject,
+    subject: "[TEST PARAMINI] " + test.subject,
     html:
-      "<p>Test interne Paramini. Prix fictifs, aucune action requise.</p>" +
+      "<p>Test de réception Paramini. Prix fictifs, aucune action requise.</p>" +
       test.html,
     headers: { "List-Unsubscribe": "<" + test.unsub + ">" },
   });
