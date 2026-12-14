@@ -165,6 +165,18 @@ export default function Results({
           ))}
         </div>
       </div>
+      {fixed.category && !params.min && !params.max && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+          <span className="font-medium">{lang === "ar" ? "الحد الأقصى" : "Prix max."}</span>
+          {[30, 50, 80].map(limit => (
+            <Link key={limit} prefetch={false} scroll={false}
+              href={href({max: String(limit), stock: "1"})}
+              className="inline-flex min-h-11 items-center rounded-xl bg-brand-tint px-3 font-semibold text-brand-deep hover:bg-brand hover:text-paper">
+              {limit} {cur}
+            </Link>
+          ))}
+        </div>
+      )}
       {intro ? (
         <div className="mt-3 max-w-4xl text-sm leading-relaxed text-ink-soft">
           <Collapsible more={t.readMore} less={t.readLess}>
@@ -214,6 +226,12 @@ export default function Results({
             <div className="rounded-md border border-line bg-mist p-10 text-center">
               <p className="font-medium">{t.noResults}</p>
               <p className="mt-1 text-sm text-ink-soft">{t.noResultsTip}</p>
+              {(params.min || params.max) && (
+                <Link prefetch={false} href={href({ min: undefined, max: undefined })}
+                  className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-brand px-4 font-semibold text-paper">
+                  {lang === "ar" ? "عرض كل الأسعار" : "Voir tous les prix"}
+                </Link>
+              )}
             </div>
           )}
 

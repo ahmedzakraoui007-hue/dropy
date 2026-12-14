@@ -46,7 +46,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const deals = filtered ? [] : everydayDeals(4, id);
   const catBrands = search({ category: id, facets: true, perPage: 1 }).facets.brands.filter((b) => b.count >= BRAND_CAT_MIN).slice(0, 24);
 
-  const sponsor = pickSponsor(await getSponsorships(), "category", id);
+  const sponsor = filtered ? null : pickSponsor(await getSponsorships(), "category", id);
   return (
     <>
       {!filtered && seo && <JsonLd data={{"@context":"https://schema.org","@type":"CollectionPage",name:t.catNames[id],description:fill(seo.description,v),url:abs(lang,"/categorie/"+id),inLanguage:lang==="ar"?"ar-TN":"fr-TN",isPartOf:{"@id":abs("fr","/#site")}}}/>}
@@ -57,10 +57,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         fixed={{ category: id }}
         title={seo ? fill(seo.h1, v) : t.catNames[id]}
         schema
-        intro={<StatsIntro lang={lang} t={t} filter={{ category: id }} lead={seo ? fill(seo.intro, v) : undefined} />}
-        between={
+        intro={!filtered && <StatsIntro lang={lang} t={t} filter={{ category: id }} lead={seo ? fill(seo.intro, v) : undefined} />}
+        between={!filtered && (
           <>
-          {campaigns.some(c=>c===id)&&<Link href={lp(lang,"/comparer/"+id)} className="mb-3 inline-flex min-h-11 items-center rounded-xl bg-brand-tint px-4 text-sm font-semibold text-brand-deep">{lang==="ar"?"قارن الأسعار مع التوصيل":"Comparer avec les frais de livraison"}</Link>}
+          {campaigns.some(c=>c===id)&&<Link href={lp(lang,"/comparer/"+id+"?livraison=1")} className="mb-3 inline-flex min-h-11 items-center rounded-xl bg-brand-tint px-4 text-sm font-semibold text-brand-deep">{lang==="ar"?"قارن الأسعار مع التوصيل":"Comparer avec les frais de livraison"}</Link>}
           <div className="scrollbar-none mb-4 flex items-center gap-x-3 overflow-x-auto whitespace-nowrap text-sm md:mb-6 md:flex-wrap md:gap-y-1 md:overflow-visible md:whitespace-normal">
           <span className="text-ink-soft">{t.brands} :</span>
           <div className="contents" dir="ltr">
@@ -97,7 +97,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           </div>
         ) : null}
           </>
-        }
+        )}
       >
         <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: t.catNames[id], path: `/categorie/${id}` }]} />
       </Results>

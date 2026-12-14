@@ -26,11 +26,13 @@ type Item = {
 const limits = [30, 50, 80, 100, 150];
 
 export default function CompareOffers({
+  category,
   items,
   lang,
   add,
   remove,
 }: {
+  category?: string;
   items: Item[];
   lang: Lang;
   add: string;
@@ -141,6 +143,13 @@ export default function CompareOffers({
             "لمنتج واحد حسب مصاريف التوصيل المعروفة. تثبّت من المجموع عند البائع.",
           )}
         </p>
+      )}
+      {budget > 0 && category && (
+        <Link prefetch={false}
+          href={lp(lang, "/categorie/" + category) + "?stock=1&max=" + budget}
+          className="mb-4 flex min-h-11 items-center justify-center rounded-xl bg-brand-tint px-3 py-2 text-center text-sm font-semibold text-brand-deep">
+          {t("Toute la catégorie jusqu’à " + budget + " DT hors livraison", "كل الفئة حتى " + budget + " د.ت دون التوصيل")}
+        </Link>
       )}
       {!visible.length && (
         <div className="rounded-2xl bg-mist p-5 text-center">

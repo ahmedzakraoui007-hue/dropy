@@ -71,6 +71,7 @@ export default async function ComparisonPage({
       {items.length ? (
         <CompareOffers
           key={category || "all"}
+          category={category}
           items={items}
           lang={lang}
           add={t.favAdd}

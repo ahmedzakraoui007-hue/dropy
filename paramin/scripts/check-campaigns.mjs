@@ -58,6 +58,19 @@ try {
     assert.equal(await p.evaluate(()=>window.shared),u+"/comparer/solaire?budget=30");
     await budget.selectOption("0");
     assert.equal(await p.locator("main ul>li").count(),12);
+    await go("/categorie/solaire");
+    const delivery = p.locator('main a[href$="/comparer/solaire?livraison=1"]').first();
+    assert.equal(await p.locator('main a[href*="max=30"]').count() > 0, true);
+    await delivery.click();
+    await p.locator('main button[aria-pressed="true"]:enabled').filter({hasText:ar?"مع التوصيل":"Avec livraison"}).waitFor();
+    await budget.selectOption("50");
+    await p.locator('main a[href$="/categorie/solaire?stock=1&max=50"]').first().click();
+    await p.waitForURL("**/categorie/solaire?stock=1&max=50");
+    await p.locator("main h3").first().waitFor();
+    await go("/categorie/solaire?stock=1&max=0.01");
+    await p.getByRole("link",{name:ar?"عرض كل الأسعار":"Voir tous les prix",exact:true}).first().click();
+    await p.waitForURL("**/categorie/solaire?stock=1");
+    console.log(width, "category delivery + budget recovery OK");
     await go(ar ? "" : "/");
     if (!process.argv[2])
       await p.screenshot({ path: ".next/home" + width + ".png" });
