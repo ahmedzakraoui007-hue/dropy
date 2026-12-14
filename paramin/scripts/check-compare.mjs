@@ -80,7 +80,7 @@ try {
     assert.equal(await ticks.count(), 2);
     await ticks.first().check();
     await p.reload({ waitUntil: "domcontentloaded" });
-    await p.waitForTimeout(1500);
+    await p.locator("main input:checked").first().waitFor();
     assert(await ticks.first().isChecked());
     await ticks.nth(1).check();
     assert.equal(await p.locator("main input:checked").count(), 2);

@@ -22,6 +22,7 @@ export default function GuidedBasket({
     .map((l) => l.id + ":" + l.quantity)
     .sort()
     .join("|");
+  const [ready, setReady] = useState("");
   const [done, setDone] = useState<string[]>([]);
   useEffect(() => {
     setDone([]);
@@ -35,6 +36,7 @@ export default function GuidedBasket({
             .filter((id) => data.done.includes(id)),
         );
     } catch {}
+    setReady(signature);
   }, [key, signature]);
   const next = lines.find((l) => !done.includes(l.id));
   function save(ids: string[]) {
@@ -69,6 +71,7 @@ export default function GuidedBasket({
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
             <input
               type="checkbox"
+              disabled={ready !== signature}
               className="size-5 shrink-0 accent-brand"
               checked={done.includes(l.id)}
               onChange={(e) =>
