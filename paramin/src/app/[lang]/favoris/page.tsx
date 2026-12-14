@@ -1,3 +1,4 @@
+import GuidedBasket from "@/components/GuidedBasket";
 import ImportList from "@/components/ImportList";
 import { shippingOf } from "@/lib/shipping";
 import SplitProgress from "@/components/SplitProgress";
@@ -50,6 +51,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
   const automatic = (shop: string) => wooBasketShops.has(shop) || shopifyBasketShops.has(shop);
   const buy = (q: (typeof quotes)[number]) => {
     const name = getShop(q.shop)?.name ?? q.shop;
+    if(q.shop==="mypharmacy") return <GuidedBasket lang={lang} shop={q.shop} lines={q.lines.map(line=>({id:line.id,name:lineName(line),quantity:line.quantity}))}/>;
     if (automatic(q.shop)) {
       return <BuyBasket shop={q.shop} name={name} ids={q.lines.map(line => line.id)} lang={lang} />;
     }

@@ -8,7 +8,13 @@ import { basketDrop } from "@/lib/basket-return";
 import { serializeFavs } from "@/lib/fav";
 import { readFavs } from "@/lib/fav-client";
 
-export default function BasketReturn({ lang }: { lang: Lang }) {
+export default function BasketReturn({
+  lang,
+  floating = false,
+}: {
+  lang: Lang;
+  floating?: boolean;
+}) {
   const [count, setCount] = useState(0);
   const [drop, setDrop] =
     useState<Awaited<ReturnType<typeof basketDrop>>>(null);
@@ -46,15 +52,27 @@ export default function BasketReturn({ lang }: { lang: Lang }) {
     <Link
       prefetch={false}
       href={lp(lang, "/favoris")}
-      className="my-3 flex items-center gap-3 rounded-2xl border border-brand/30 bg-brand-tint p-4 text-brand-deep"
+      className={
+        "flex items-center gap-3 rounded-2xl border border-brand/30 p-4 " +
+        (floating
+          ? "fixed inset-x-4 bottom-[max(12px,env(safe-area-inset-bottom))] z-30 mx-auto max-w-md bg-brand-deep text-white shadow-xl"
+          : "my-3 bg-brand-tint text-brand-deep")
+      }
     >
       <ShoppingBag className="size-5 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1 text-sm">
         <strong>
-          {ar ? "ارجع لسلّتك" : "Reprendre mon panier"} ({count})
+          {floating
+            ? ar
+              ? "شوف السلّة"
+              : "Voir mon panier"
+            : ar
+              ? "ارجع لسلّتك"
+              : "Reprendre mon panier"}{" "}
+          ({count})
         </strong>
         {drop && (
-          <div role="status" className="mt-1">
+          <div role="status" className="mt-1 truncate">
             {ar ? "نقص السعر بـ" : "Baisse de"}{" "}
             <bdi>
               {(drop.diff / 1000).toFixed(3)} {ar ? "د.ت" : "DT"}

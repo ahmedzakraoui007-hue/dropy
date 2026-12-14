@@ -19,16 +19,16 @@ export default function Header({ lang }: { lang: Lang }) {
   const menu = megaMenu();
   return (
     <header className="relative z-40 bg-paper shadow-[0_1px_0_var(--color-line)] md:sticky md:top-0">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2.5 px-4 py-3">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-1 gap-y-2.5 px-3 py-3 sm:gap-x-6 sm:px-4">
         <Link href={lp(lang, "/")} aria-label="Paramini" className="shrink-0">
-          <Logo />
+          <Logo className="max-[345px]:[&>span]:text-[18px]" />
         </Link>
         <HideOnHome>
           <div className="order-3 w-full md:order-none md:max-w-2xl md:flex-1">
             <SearchBox lang={lang} labels={searchLabels(t)} />
           </div>
         </HideOnHome>
-        <nav className="ms-auto flex items-center gap-1 sm:gap-4 text-sm">
+        <nav className="ms-auto flex items-center gap-0 min-[360px]:gap-1 sm:gap-4 text-sm">
           <Link href={lp(lang, "/baisses-de-prix")} className="hidden font-medium text-deal hover:underline md:inline">
             {t.dropsNav}
           </Link>

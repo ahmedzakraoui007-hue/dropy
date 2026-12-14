@@ -1,0 +1,207 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { ArrowUpRight, ChevronDown, Tag, Truck } from "lucide-react";
+import { lp, type Lang } from "@/lib/site";
+import FavButton from "./FavButton";
+import ProductImage from "./ProductImage";
+
+type Offer = {
+  shop: string;
+  name: string;
+  price: number;
+  total: number | null;
+};
+type Item = {
+  id: string;
+  slug: string;
+  title: string;
+  images: string[];
+  offers: Offer[];
+};
+
+export default function CompareOffers({
+  items,
+  lang,
+  add,
+  remove,
+}: {
+  items: Item[];
+  lang: Lang;
+  add: string;
+  remove: string;
+}) {
+  const [shipping, setShipping] = useState(false);
+  const [opened, setOpened] = useState("");
+  const ar = lang === "ar";
+  const t = (fr: string, arabic: string) => (ar ? arabic : fr);
+  const money = (n: number) =>
+    n.toFixed(3).replace(".", ",") + t(" DT", " د.ت");
+  return (
+    <>
+      <div className="mb-4 grid grid-cols-2 rounded-2xl bg-mist p-1 text-sm font-semibold">
+        {[false, true].map((mode) => {
+          const Icon = mode ? Truck : Tag;
+          return (
+            <button
+              type="button"
+              key={String(mode)}
+              aria-pressed={shipping === mode}
+              onClick={() => {
+                setShipping(mode);
+                setOpened("");
+              }}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl text-ink-soft aria-pressed:bg-paper aria-pressed:text-brand-deep aria-pressed:shadow-sm"
+            >
+              <Icon className="size-4" aria-hidden />
+              {mode
+                ? t("Avec livraison", "مع التوصيل")
+                : t("Prix du produit", "سعر المنتج")}
+            </button>
+          );
+        })}
+      </div>
+      {shipping && (
+        <p role="status" className="mb-3 text-sm text-ink-soft">
+          {t(
+            "Pour un article, selon les frais connus. Vérifiez le total chez le vendeur.",
+            "لمنتج واحد حسب مصاريف التوصيل المعروفة. تثبّت من المجموع عند البائع.",
+          )}
+        </p>
+      )}
+      <ul className="grid items-start gap-4 md:grid-cols-2">
+        {items.map((p, i) => {
+          const known = shipping
+            ? p.offers
+                .filter((o) => o.total != null)
+                .sort((a, b) => a.total! - b.total!)
+            : p.offers;
+          const delivered = shipping && known.length > 0;
+          const list = known.length ? known : p.offers;
+          const best = list[0];
+          const price = (o: Offer) => (delivered ? o.total! : o.price);
+          const href = lp(lang, "/produit/" + p.slug);
+          const out = (o: Offer) => "/go/" + p.id + "/" + o.shop;
+          const open = opened === p.id;
+          return (
+            <li
+              key={p.id}
+              className="rounded-3xl border border-line bg-paper p-3.5 shadow-[0_4px_18px_rgba(17,65,42,0.06)]"
+            >
+              <div className="flex items-start gap-2">
+                <Link
+                  prefetch={false}
+                  href={href}
+                  className="flex min-w-0 flex-1 items-center gap-3"
+                >
+                  <div className="size-[84px] shrink-0 rounded-2xl bg-white p-1 ring-1 ring-line/60 sm:size-24">
+                    <ProductImage
+                      images={p.images}
+                      alt=""
+                      lazy={i >= 2}
+                      priority={i < 2}
+                      className="size-full object-contain"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <h2
+                      dir="auto"
+                      className="break-words text-[15px] font-semibold leading-5"
+                    >
+                      {p.title}
+                    </h2>
+                    <strong className="mt-1 block text-xl font-bold tracking-tight text-brand-deep">
+                      <bdi>{money(price(best))}</bdi>
+                    </strong>
+                    <span className="block text-xs font-medium text-ink-soft">
+                      {best.name}
+                    </span>
+                    <span className="mt-1 block text-xs text-ink-soft">
+                      {delivered
+                        ? t("Livraison incluse", "التوصيل مشمول")
+                        : best.total == null
+                          ? shipping ? t("Hors livraison · frais inconnus","دون التوصيل · المصاريف غير معروفة") : t("Livraison à confirmer", "التوصيل غير مؤكّد")
+                          : money(best.total) + t(" livré", " بالتوصيل")}
+                    </span>
+                  </div>
+                </Link>
+                <FavButton
+                  id={p.id}
+                  price={p.offers[0].price}
+                  add={add}
+                  remove={remove}
+                  className="shrink-0"
+                />
+              </div>
+              <div className="mt-3.5 grid grid-cols-2 gap-2 text-sm font-semibold">
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-controls={"shops-" + p.id}
+                  onClick={() => setOpened(open ? "" : p.id)}
+                  className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-brand-tint text-brand-deep"
+                >
+                  {open
+                    ? t("Réduire", "إغلاق")
+                    : t("Comparer", "قارن") + " (" + list.length + ")"}
+                  <ChevronDown
+                    aria-hidden
+                    className={"size-4 " + (open ? "rotate-180" : "")}
+                  />
+                </button>
+                <a
+                  href={out(best)}
+                  target="_blank"
+                  rel="nofollow sponsored noopener"
+                  aria-label={
+                    t("Voir l’offre chez ", "شوف العرض في ") +
+                    best.name +
+                    " · " +
+                    p.title
+                  }
+                  className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-brand text-white hover:bg-brand-deep"
+                >
+                  {t("Voir l’offre", "شوف العرض")}
+                  <ArrowUpRight
+                    className="size-4 rtl:-scale-x-100"
+                    aria-hidden
+                  />
+                </a>
+              </div>
+              <div
+                id={"shops-" + p.id}
+                hidden={!open}
+                className="mt-3 border-t border-line"
+              >
+                {list.slice(0, 4).map((o) => (
+                  <a
+                    key={o.shop}
+                    href={out(o)}
+                    target="_blank"
+                    rel="nofollow sponsored noopener"
+                    className="flex min-h-12 items-center gap-2 border-b border-line py-2 text-sm hover:text-brand"
+                  >
+                    <span className="flex-1">{o.name}</span>
+                    <bdi className="font-semibold">{money(price(o))}</bdi>
+                    <ArrowUpRight
+                      className="size-4 rtl:-scale-x-100"
+                      aria-hidden
+                    />
+                  </a>
+                ))}
+                <Link
+                  prefetch={false}
+                  href={href}
+                  className="block pt-3 text-center text-sm font-semibold text-brand underline"
+                >
+                  {t("Fiche et toutes les offres", "التفاصيل والعروض الكل")}
+                </Link>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
