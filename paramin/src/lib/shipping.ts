@@ -3,20 +3,21 @@ import type { PublicShopSettings } from "./shop-settings";
 
 import type { Product } from "./catalog";
 
-export type Ship = { fee: number | null; freeFrom: number | null };
+export type Ship = { fee: number | null; freeFrom: number | null; strict?: boolean };
 
 export type Area = "tunis" | "other";
 
 export function shippingOf(shop: string, settings?: PublicShopSettings, area?: Area): Ship {
   const base = SHIPPING[shop];
-  const fee = settings?.shipping_fee ?? (shop === "parashop"
+  const fee = settings?.shipping_fee ?? (shop === "parashop" || shop === "tunisiepara"
     ? area === "tunis" ? 2.9 : area === "other" ? base?.fee : null
     : base?.fee) ?? null;
   const freeFrom = settings?.free_shipping_from ?? base?.freeFrom ?? null;
-  return { fee: fee == null ? null : Number(fee), freeFrom: freeFrom == null ? null : Number(freeFrom) };
+  return { ...(shop === "tunisiepara" && settings?.free_shipping_from == null ? {strict:true} : {}), fee: fee == null ? null : Number(fee), freeFrom: freeFrom == null ? null : Number(freeFrom) };
 }
 
 export function delivered(price: number, s: Ship): { ship: number | null; total: number | null } {
+  if (s.strict && price === s.freeFrom) return { ship: null, total: null };
   if (s.freeFrom != null && price >= s.freeFrom) return { ship: 0, total: price };
   if (s.fee == null) return { ship: null, total: null };
   return { ship: s.fee, total: Math.round((price + s.fee) * 1000) / 1000 };

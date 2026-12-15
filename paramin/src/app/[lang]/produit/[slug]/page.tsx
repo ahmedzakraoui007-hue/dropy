@@ -318,7 +318,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                       ) : (
                         <span className="min-w-0">
                           {t.shipFee(fmt(d.ship))}
-                          {sh.freeFrom != null ? <span className="block text-xs">{t.shipFreeFrom(Number.isInteger(sh.freeFrom) ? String(sh.freeFrom) : fmt(sh.freeFrom))}</span> : null}
+                          {sh.freeFrom != null ? <span className="block text-xs">{sh.strict ? (lang==="ar" ? "توصيل مجاني فوق 100 د.ت" : "Offerte au-delà de 100 DT") : t.shipFreeFrom(Number.isInteger(sh.freeFrom) ? String(sh.freeFrom) : fmt(sh.freeFrom))}</span> : null}
                         </span>
                       )}
                     </span>
@@ -386,7 +386,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                       return (
                         <span className="block text-xs text-ink-soft">
                           {t.shipFee(fmt(d.ship))}
-                          {sh.freeFrom != null ? ` · ${t.shipFreeFrom(Number.isInteger(sh.freeFrom) ? String(sh.freeFrom) : fmt(sh.freeFrom))}` : ""}
+                          {sh.freeFrom != null ? ` · ${sh.strict ? (lang==="ar" ? "توصيل مجاني فوق 100 د.ت" : "Offerte au-delà de 100 DT") : t.shipFreeFrom(Number.isInteger(sh.freeFrom) ? String(sh.freeFrom) : fmt(sh.freeFrom))}` : ""}
                           <span className={`block font-medium num ${bestDelivered?.shop === o.shop ? "text-brand" : "text-ink"}`}>{t.shipTotal(fmt(d.total))}</span>
                         </span>
                       );

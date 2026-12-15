@@ -42,7 +42,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
   const complete = items.length === favs.length;
   const zone=(await cookies()).get("pm_area")?.value;
   const area=zone==="tunis" || zone==="other" ? zone : undefined;
-  const showArea=products.some(p=>p.offers.some(o=>o.inStock && o.shop==="parashop")) && settings.parashop?.shipping_fee==null;
+  const showArea=products.some(p=>p.offers.some(o=>o.inStock && (o.shop==="parashop" || o.shop==="tunisiepara") && settings[o.shop]?.shipping_fee==null));
   const quotes = complete ? basketQuotes(products, settings, area) : [];
   const singleTotal = quotes[0]?.total ?? null;
   const split = complete ? splitBasket(products, settings, singleTotal, area) : null;
@@ -68,7 +68,8 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
       </a>)}
     </div>;
   };
-  const threshold = winner && shippingOf(winner.shop, settings[winner.shop]).freeFrom;
+  const rule = winner && shippingOf(winner.shop, settings[winner.shop]);
+  const threshold = rule?.freeFrom ? rule.freeFrom + (rule.strict ? 0.001 : 0) : null;
   const gap = winner && winner.ship && threshold ? Math.round((threshold-winner.subtotal)*1000)/1000 : 0;
   const alternatives = remaining.map(q => (
     <details key={q.shop} className="mt-3 rounded-xl bg-mist p-3">

@@ -2,8 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { getT } from "@/lib/i18n";
 import { lp, type Lang } from "@/lib/site";
-import { CATEGORY_IDS, fmt, megaMenu } from "@/lib/catalog";
-import ProductImage from "./ProductImage";
+import { CATEGORY_IDS, megaMenu } from "@/lib/catalog";
 import Logo from "./Logo";
 import SearchBox from "./SearchBox";
 import HideOnHome from "./HideOnHome";
@@ -15,7 +14,6 @@ import { Menu, ScanBarcode } from "lucide-react";
 
 export default function Header({ lang }: { lang: Lang }) {
   const { t } = getT(lang);
-  const cur = lang === "ar" ? "د.ت" : "DT";
   const menu = megaMenu();
   return (
     <header className="relative z-40 bg-paper shadow-[0_1px_0_var(--color-line)] md:sticky md:top-0">
@@ -76,7 +74,7 @@ export default function Header({ lang }: { lang: Lang }) {
       </div>
       <HideOnHome mobileOnly>
       <nav className="border-t border-line">
-        <ul className="scrollbar-none mx-auto flex max-w-7xl gap-5 overflow-x-auto px-4 text-sm">
+        <ul className="scrollbar-none mx-auto flex max-w-7xl gap-5 overflow-x-auto whitespace-nowrap px-4 text-sm">
           {CATEGORY_IDS.filter((c) => c !== "autres").map((c) => {
             const m = menu[c];
             return (
@@ -87,7 +85,7 @@ export default function Header({ lang }: { lang: Lang }) {
                 </Link>
                 {m && m.brands.length ? (
                   <div className="absolute inset-x-0 top-full hidden border-t border-line bg-paper shadow-[0_12px_24px_-12px_rgba(0,0,0,0.25)] md:group-hover:block">
-                    <div className="mx-auto grid max-w-7xl gap-8 px-4 py-6 lg:grid-cols-[1fr_1.4fr]">
+                    <div className="mx-auto max-w-4xl px-4 py-6">
                       <div>
                         <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-soft">{t.menuBrands}</p>
                         <ul className="columns-2 gap-6 sm:columns-3" dir="ltr">
@@ -103,27 +101,6 @@ export default function Header({ lang }: { lang: Lang }) {
                         <Link href={lp(lang, `/categorie/${c}`)} prefetch={false} className="mt-4 inline-block font-medium text-brand hover:underline">
                           {t.menuAll(t.catNames[c], m.count.toLocaleString("fr-FR"))}
                         </Link>
-                      </div>
-                      <div className="hidden lg:block">
-                        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-soft">{t.menuPopular}</p>
-                        <ul className="grid grid-cols-3 gap-4">
-                          {m.products.map((p) => (
-                            <li key={p.id}>
-                              <Link href={lp(lang, `/produit/${p.slug}`)} prefetch={false} className="group/p block rounded-lg border border-line p-3 hover:border-brand">
-                                <span className="block h-28">
-                                  <ProductImage images={p.images} alt="" className="h-full w-full object-contain" />
-                                </span>
-                                <span className="mt-2 block text-xs uppercase text-ink-soft">{p.brand}</span>
-                                <span className="line-clamp-2 group-hover/p:text-brand" dir="auto">
-                                  {p.title}
-                                </span>
-                                <span className="mt-1 block text-xs text-ink-soft">
-                                  {t.menuFrom} <b className="text-sm font-semibold text-brand num">{fmt(p.minPrice)} {cur}</b>
-                                </span>
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
                       </div>
                     </div>
                   </div>

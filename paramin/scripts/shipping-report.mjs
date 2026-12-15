@@ -12,7 +12,7 @@ export function analyze(pages) {
   let regional=false, checkout=false;
   for(const {url,text=""} of pages) {
     const clean=text.replace(/\s+/g," ").replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-1632));
-    const area=/grand tunis.{0,30}autres régions/i.test(clean) || /(?:frais|tarifs?|livraison).{0,90}(?:selon|varient|dépend).{0,40}(?:région|zone|ville|gouvernorat|poids|destination)/i.test(clean.replace(/délais?[^.?!]{0,100}/gi,""));
+    const area=/grand tunis.{0,30}autres régions|grand tunis.{0,350}livraison est au tarif.{0,220}reste du territoire tunisien/i.test(clean) || /(?:frais|tarifs?|livraison).{0,90}(?:selon|varient|dépend).{0,40}(?:région|zone|ville|gouvernorat|poids|destination)/i.test(clean.replace(/délais?[^.?!]{0,100}/gi,""));
     const cart=/(?:livraison|frais|expédition).{0,130}(?:dans votre panier|avant (?:la )?validation|avant l.{0,4}enregistrement|au moment de la commande)/i.test(clean);
     const zones=clean.match(/Grand Tunis (\d+(?:[.,]\d+)?) DT Autres régions (\d+(?:[.,]\d+)?) DT/i);
     if(zones) for(const x of zones.slice(1)) fees.add(Number(x.replace(",",".")));

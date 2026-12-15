@@ -537,7 +537,7 @@ export function categoryCounts() {
 
 export const fmt = (n: number | null | undefined) => (n == null ? "—" : n.toFixed(3).replace(".", ","));
 
-let menuCache: { at: string; data: Record<string, { count: number; brands: { slug: string; name: string; count: number; combo: boolean }[]; products: Product[] }> } | null = null;
+let menuCache: { at: string; data: Record<string, { count: number; brands: { slug: string; name: string; count: number; combo: boolean }[] }> } | null = null;
 
 export function megaMenu() {
   const c = load();
@@ -554,7 +554,7 @@ export function megaMenu() {
       e.count++;
       m.set(p.brandSlug, e);
     }
-    data[cat] = { count: counts[cat] || 0, brands: [...m.values()].sort((a, b) => b.count - a.count).slice(0, 15), products: popularIn(cat, 3) };
+    data[cat] = { count: counts[cat] || 0, brands: [...m.values()].sort((a, b) => b.count - a.count).slice(0, 6) };
   }
   menuCache = { at: c.generatedAt, data };
   return data;

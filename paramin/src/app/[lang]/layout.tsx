@@ -1,7 +1,7 @@
 import MobileNav from "@/components/MobileNav";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
-import "@fontsource-variable/rubik";
+
 import "../globals.css";
 import { getT } from "@/lib/i18n";
 import { abs, isLang, LANGS, NOINDEX, SITE_NAME, SITE_URL } from "@/lib/site";

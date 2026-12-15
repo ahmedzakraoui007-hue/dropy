@@ -45,9 +45,9 @@ export default async function Page({params, searchParams}: Props) {
       between={<div className="rounded-2xl bg-brand-tint p-4 text-sm">
         <p>{description}</p>
         <p className="mt-2 font-semibold text-brand-deep">
-          {id==="parashop" && fee==null ? (ar ? "تونس الكبرى 2,900 د.ت · بقية المناطق 6,900 د.ت" : "Grand Tunis 2,900 DT · Autres régions 6,900 DT") : fee == null ? (ar ? "مصاريف التوصيل عند البائع" : "Livraison à confirmer chez le vendeur") :
+          {id==="tunisiepara" && fee==null ? (ar ? "تونس الكبرى 2,900 د.ت · بقية المناطق 4,400 د.ت" : "Grand Tunis 2,900 DT · Autres régions 4,400 DT") : id==="parashop" && fee==null ? (ar ? "تونس الكبرى 2,900 د.ت · بقية المناطق 6,900 د.ت" : "Grand Tunis 2,900 DT · Autres régions 6,900 DT") : fee == null ? (ar ? "مصاريف التوصيل عند البائع" : "Livraison à confirmer chez le vendeur") :
             (ar ? "التوصيل " : "Livraison ") + fmt(fee) + currency}
-          {freeFrom != null && (ar ? " · مجانية ابتداء من " : " · offerte dès ") + fmt(freeFrom) + currency}
+          {freeFrom != null && (id==="tunisiepara" && settings?.free_shipping_from==null ? (ar ? " · مجانية فوق " : " · offerte au-delà de ") : (ar ? " · مجانية ابتداء من " : " · offerte dès ")) + fmt(freeFrom) + currency}
         </p>
         {!!popular.length && <nav className="my-3 flex flex-wrap gap-2" aria-label={ar ? "الماركات" : "Marques"}>
           {popular.map(b => <Link prefetch={false} key={b.slug} className="rounded-full bg-paper px-3 py-2 font-semibold hover:underline" href={lp(lang, path) + "?brand=" + b.slug}>{b.name} ({b.count})</Link>)}

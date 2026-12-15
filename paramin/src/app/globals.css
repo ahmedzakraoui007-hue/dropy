@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Rubik Variable";
+  font-weight: 300 900;
+  font-display: optional;
+  src: url("../../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2") format("woff2");
+}
+
 @theme {
   --color-ink: #1d2328;
   --color-ink-soft: #4a5561;

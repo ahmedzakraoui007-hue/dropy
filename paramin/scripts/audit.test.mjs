@@ -248,6 +248,7 @@ test("notes partenaires autorisées, sans données individuelles", async () => {
 test("livraison sans confusion entre seuil, tarif, région et prix produit",async()=>{
  const {analyze}=await import("./shipping-report.mjs");
  const check=text=>analyze([{text,status:200,url:"https://example.org"}]);
+ assert.equal(check("Grand Tunis (Tunis et Ariana) livraison est au tarif de 2,90 DT. Le reste du territoire tunisien livraison est au tarif de 4,40 DT.").state,"regional");
  assert.equal(check("Livraison gratuite dès 99 DT, gel 5 DT").state,"threshold");
  assert.deepEqual(check("Frais de livraison : 6,900 DT").fees,[6.9]);
  assert.equal(check("Livraison 5 DT. Livraison 7 DT").state,"conflict");
@@ -262,6 +263,11 @@ test("zones de livraison et priorité des informations partenaires",()=>{
  assert.equal(delivered(25,shippingOf("parashop",undefined,"other")).total,31.9);
  assert.equal(delivered(99,shippingOf("parashop")).total,99);
  assert.equal(shippingOf("parashop",{shipping_fee:4},"tunis").fee,4);
+ assert.equal(delivered(25,shippingOf("tunisiepara")).total,null);
+ assert.equal(delivered(25,shippingOf("tunisiepara",undefined,"tunis")).total,27.9);
+ assert.equal(delivered(25,shippingOf("tunisiepara",undefined,"other")).total,29.4);
+ assert.equal(delivered(100,shippingOf("tunisiepara",undefined,"other")).total,null);
+ assert.equal(delivered(101,shippingOf("tunisiepara")).total,101);
  const pair=["parashop","mapara"].map(shop=>({id:shop,title:shop,offers:[{inStock:true,shop,price:20}]}));
  assert.equal(splitBasket(pair,{mapara:{shipping_fee:5}},null,"tunis").total,47.9);
 });
