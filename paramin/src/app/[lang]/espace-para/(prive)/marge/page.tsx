@@ -1,3 +1,4 @@
+import MarginTool from "@/components/MarginTool";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PiggyBank } from "lucide-react";
@@ -22,6 +23,7 @@ export default async function Marge({ params, searchParams }: { params: Promise<
 
   return (
     <div className="space-y-10">
+      <MarginTool ar={lang==="ar"}/>
       <section>
         <div className="flex items-start gap-3 rounded-2xl bg-brand-tint p-4">
           <PiggyBank className="mt-0.5 h-6 w-6 shrink-0 text-brand" />

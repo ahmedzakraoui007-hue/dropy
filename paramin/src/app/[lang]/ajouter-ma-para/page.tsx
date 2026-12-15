@@ -1,7 +1,8 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { Check, Mail } from "lucide-react";
 import { getT } from "@/lib/i18n";
-import { alternates, CONTACT_EMAIL, type Lang } from "@/lib/site";
+import { alternates, lp, CONTACT_EMAIL, type Lang } from "@/lib/site";
 import { stats } from "@/lib/catalog";
 import Breadcrumbs from "@/components/Breadcrumbs";
 
@@ -17,6 +18,8 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
   const { lang } = await params;
   const { t } = getT(lang);
   const s = stats();
+  const ar=lang==="ar";
+  const root=lp(lang,"/ajouter-ma-para/diagnostic");
   const steps = [
     [t.add1, t.add1d],
     [t.add2, t.add2d],
@@ -25,7 +28,16 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
   return (
     <div className="mx-auto max-w-4xl px-4 py-5">
       <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: t.addPara, path: "/ajouter-ma-para" }]} />
-      <h1 className="text-2xl font-semibold md:text-[28px]">{t.addTitle}</h1>
+      <section className="rounded-3xl bg-[#103f35] p-5 text-white sm:p-8">
+        <div className="flex flex-wrap justify-between gap-3 text-sm"><b>Paramini Pro</b><Link href={lp(lang,"/espace-para/connexion")} className="underline">{ar?"تسجيل الدخول":"Connexion partenaire"}</Link></div>
+        <h1 className="mt-6 max-w-xl text-3xl font-bold">{ar?"اكتشف موقع أسعارك في السوق":"Où se situent vos prix sur le marché tunisien ?"}</h1>
+        <p className="mt-3">{ar?"تحليل مجاني من العروض العامة، دون تسجيل.":"Diagnostic gratuit à partir des offres publiques, sans inscription."}</p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link href={root} className="rounded-xl bg-white px-4 py-3 font-semibold text-brand-deep">{ar?"تحليل متجري":"Analyser ma boutique"}</Link>
+          <Link href={root+"?brand="} className="rounded-xl border border-white/50 px-4 py-3 font-semibold">{ar?"علامة أو موزّع":"Marque ou distributeur"}</Link>
+        </div>
+      </section>
+      <h2 className="mt-8 text-xl font-bold">{t.addTitle}</h2>
       <p className="mt-2 max-w-2xl leading-relaxed text-ink-soft">{t.addSub}</p>
       <p className="mt-2 text-sm text-ink-soft">{t.homeIntro(s.products.toLocaleString("fr-FR"), s.shops, "").replace(/[^.]*\.\s*$/, "")}</p>
       <div className="mt-8 divide-y divide-line border-y border-line">
@@ -70,6 +82,11 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
           </div>
         </div>
         <p className="mt-3 text-xs text-ink-soft">{t.planNote}</p>
+        <div className="mt-6 rounded-2xl bg-mist p-5">
+          <h3 className="font-bold">{ar?"دراسة السوق للعلامات والموزعين حسب الطلب":"Études sur devis pour marques et distributeurs"}</h3>
+          <p className="my-2 text-sm">{ar?"توفّر المنتجات وفوارق الأسعار حسب تشكيلتك ودورية تختارها.":"Suivez la disponibilité de votre gamme et les écarts de prix dans les boutiques référencées. Le devis dépend du nombre de références et de la fréquence des relevés."}</p>
+          <Link href={root+"?brand="} className="inline-block py-2 font-semibold text-brand">{ar?"معاينة بيانات علامتي":"Voir les données de ma marque"}</Link>
+        </div>
       </section>
       <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(lang === "ar" ? "Paramini : إدراج البارافارماسي متاعي" : "Paramini : référencer ma parapharmacie")}&body=${encodeURIComponent(t.addMsg)}`} className="mt-8 inline-flex items-center gap-2 rounded-md bg-brand px-5 py-3 font-medium text-paper hover:bg-brand-deep">
         <Mail className="h-5 w-5" />

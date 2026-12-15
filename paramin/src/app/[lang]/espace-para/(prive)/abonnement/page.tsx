@@ -32,7 +32,7 @@ export default async function Billing({ params, searchParams }: { params: Promis
           <p className="mt-1 text-xl font-semibold">
             {t.planPartner} · {shop.name}
           </p>
-          <p className="mt-1 text-sm">{pt.subPrice}</p>
+          <p className="mt-1 text-sm">{sub ? <>{sub.price_year} {lang==="ar"?"د.ت سنوياً":"DT/an"} · {pct} % {lang==="ar"?"من الطلبيات المتتبعة":"des commandes suivies"}</> : pt.subPrice}</p>
           <p className={`mt-3 rounded-md px-3 py-2 text-sm ${st.kind === "expired" || (st.kind === "trial" && st.daysLeft <= 7) ? "bg-deal-tint text-deal" : "bg-brand-tint text-brand"}`}>{line}</p>
           <p className="mt-5 text-sm font-medium">{pt.included}</p>
           <ul className="mt-2 space-y-1.5 text-sm">
@@ -58,7 +58,7 @@ export default async function Billing({ params, searchParams }: { params: Promis
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold">{pt.commissionTitle}</h2>
+        <h2 className="text-lg font-semibold">{lang==="ar"?"العمولة":"Commission"} · {pct} %</h2>
         <p className="mb-3 max-w-3xl text-sm text-ink-soft">{pt.commissionSub}</p>
         {stats.months.length ? (
           <div className="overflow-x-auto rounded-lg border border-line">

@@ -291,3 +291,21 @@ test("recherche tunisienne et budget strict",()=>{
  assert.equal(searchText(i.q),"solaire");
  assert.equal(searchText(searchIntent("نحب شامبو للشعر الجاف").q),"shamp cheveux sec");
 });
+
+test("rentabilité après rémunération et coût de service",()=>{
+ const {forecast}=load("../src/lib/business.ts");
+ assert.deepEqual(forecast([12,490,5,850,150,1000,3000,30000]),{turnover:56880,costs:57000,balance:-120,extra:4});
+ assert.equal(forecast([12,490,9,850,150,1000,3000,30000]).extra,0);
+ assert.equal(forecast([0,0,0,100,100,1000,0,0]).extra,null);
+});
+test("diagnostic public hors exclusions, ruptures et prix périmés",()=>{
+ const {diagnostic}=load("../src/lib/business.ts");
+ const now=Date.now();
+ const products=[0,2,3,4,5].map((gap,i)=>({title:"Soin 50 ml",brandSlug:"a",id:String(i),offers:["a","b"].map((shop,k)=>({shop,price:k?10:10+gap,inStock:i!==4,checkedAt:new Date(now-(i===3?9e8:0)).toISOString()}))}));
+ const r=diagnostic(products,{b:{excluded_products:["2"]}},"a",undefined,now);
+ assert.deepEqual([r.available,r.compared,r.wins,r.close],[3,2,1,1]);
+ assert.equal(diagnostic(products,{},undefined,"a",now).stores,2);
+ assert.equal(diagnostic(products,{},undefined,"absent",now).spread,null);
+ products[0].offers[0].name="Soin 100 ml";
+ assert.equal(diagnostic([products[0]],{},undefined,"a",now).available,0);
+});

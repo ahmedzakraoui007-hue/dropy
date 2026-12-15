@@ -1,4 +1,5 @@
 "use client";
+import BusinessPlan from "./BusinessPlan";
 
 import { useState } from "react";
 import {
@@ -108,6 +109,10 @@ export default function AdminPanel({
         "Catalogue",
       ];
   const [rate, setRate] = useState("");
+  const prospects = [
+    ar?["المتجر","النقرات","العروض","التحليل","المرحلة","المتابعة","العرض السنوي بالدينار"]:["Boutique","Clics","Offres","Diagnostic","Étape","Relance","Devis annuel DT"],
+    ...[...d.shops].sort((a,b)=>b.n-a.n).map(s=>[s.name,s.n,s.offers??"","https://paramini.tn"+(ar?"/ar":"")+"/ajouter-ma-para/diagnostic?shop="+encodeURIComponent(s.id),"","",""])
+  ].map(row=>row.map(cell=>'"'+String(cell).replace(/^[\s]*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(";")).join("\r\n");
   const sessionsOut = d.channels?.reduce((sum, c) => sum + c.exits, 0) ?? 0;
   const [tab, setTab] = useState(section);
   const [query, setQuery] = useState("");
@@ -349,6 +354,7 @@ export default function AdminPanel({
         </header>
         {tab === 0 && (
           <>
+            <BusinessPlan ar={ar} stores={d.shops.length}/>
             <section className={card}>
               <h2 className="font-semibold">
                 {t("Priorités du jour", "أولويات اليوم")}
@@ -710,6 +716,7 @@ export default function AdminPanel({
             </p>
           </section>
         )}
+        {tab===1 && <a className="inline-block rounded-xl bg-brand px-4 py-3 font-semibold text-white" download={"paramini-prospects-"+period+"j.csv"} href={"data:text/csv;charset=utf-8,%EF%BB%BF"+encodeURIComponent(prospects)}>{t("Exporter le suivi commercial · CSV","تحميل جدول المتابعة التجارية · CSV")}</a>}
         {tab === 1 && d.shipping && (
           <details className={card}>
             <summary className="cursor-pointer font-semibold">{t("Livraison","التوصيل")} · {d.shipping.rows.length} · {d.shipping.checked.slice(0,10)}</summary>

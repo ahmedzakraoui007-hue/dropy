@@ -64,8 +64,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   const impChange = delta(vis.cur.imp, vis.prev.imp);
   const steps: [boolean, string, string][] = [
     [settings.followed.length > 0, pt.setupFollow, `/espace-para/concurrents${q}`],
-    [settings.free_shipping_from != null, pt.setupShipping, `/espace-para/reglages${q}`],
-    [conv.rows.length > 0, pt.setupTracking, `/espace-para/commandes${q}`],
+    [settings.shipping_fee != null || settings.free_shipping_from != null, pt.setupShipping, `/espace-para/reglages${q}`],
   ];
   const done = steps.filter((s) => s[0]).length;
   const allPriorities: [number, string, string, string][] = [
@@ -97,6 +96,12 @@ export default async function Overview({ params, searchParams }: { params: Promi
     [pt.distAbove, dist.above, "bg-amber-400"],
     [pt.distFar, dist.far, "bg-deal"],
   ];
+  const weekly = [
+    lang==="ar"?["المؤشر","آخر 7 أيام","الأيام السبعة السابقة"]:["Indicateur","7 derniers jours","7 jours précédents"],
+    [pt.kVisits7,clicks.last7,clicks.prev7],
+    [pt.kImp7,vis.cur.imp,vis.prev.imp],
+    ...vis.categories.map(c=>[(t.catNames[c.key]||c.key)+" · "+pt.kVisits7,c.clicks,c.prevClicks])
+  ].map(row=>row.map(cell=>'"'+String(cell).replace(/^[\s]*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(";")).join("\r\n");
   const maxDay = Math.max(1, ...clicks.days.map((d) => d.n));
 
   return (
@@ -104,6 +109,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
       <section className="rounded-xl border border-brand/25 bg-gradient-to-br from-brand-tint to-paper p-5">
         <h2 className="text-xl font-semibold">{pt.hello(shop.name)}</h2>
         <p className="mt-2 max-w-4xl text-[15px] leading-relaxed">{summary.join(" ")}</p>
+        <a className="mt-2 inline-block py-2 text-sm font-semibold text-brand-deep underline" download={"paramini-"+shop.id+"-"+new Date().toISOString().slice(0,10)+".csv"} href={"data:text/csv;charset=utf-8,%EF%BB%BF"+encodeURIComponent(weekly)}>{lang==="ar"?"تحميل التقرير الأسبوعي CSV":"Télécharger mon bilan sur 7 jours · CSV"}</a>
       </section>
 
       {actions.length ? (
@@ -111,7 +117,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
           <h3 className="font-semibold">{pt.todayTitle}</h3>
           <p className="mb-3 text-sm text-ink-soft">{pt.todaySub}</p>
           <ol className="divide-y divide-line rounded-xl border border-line">
-            {actions.slice(0, 6).map((a) => {
+            {actions.slice(0, 3).map((a) => {
               const Icon = a.icon;
               return (
                 <li key={a.p.id}>
@@ -148,7 +154,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-mist" dir="ltr">
             <span className="block h-full bg-brand" style={{ width: `${(done * 100) / steps.length}%` }} />
           </div>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-3">
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {steps.map(([ok, label, href]) => (
               <li key={label}>
                 <Link href={lp(lang, href)} className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${ok ? "border-line text-ink-soft line-through" : "border-brand/40 hover:bg-brand-tint"}`}>
@@ -164,7 +170,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi value={String(clicks.last7)} label={pt.kVisits7} sub={visitsChange == null ? null : pt.vsPrevPct(visitsChange)} tone={visitsChange == null ? null : visitsChange >= 0 ? "up" : "down"} />
         <Kpi value={vis.cur.imp.toLocaleString("fr-FR")} label={pt.kImp7} sub={impChange == null ? null : pt.vsPrevPct(impChange)} tone={impChange == null ? null : impChange >= 0 ? "up" : "down"} />
-        <Kpi value={String(conv.thisMonth.orders)} label={pt.kOrders} sub={`${fmt(conv.thisMonth.revenue)} DT`} />
+        {conv.rows.length ? <Kpi value={String(conv.thisMonth.orders)} label={pt.kOrders} sub={`${fmt(conv.thisMonth.revenue)} DT`} /> : <Kpi value={String(clicks.total30)} label={lang==="ar"?"نقرات نحو المتجر · 30 يومًا":"Clics sortants · 30 j"} sub={lang==="ar"?"لا توجد طلبيات متتبعة":"Aucune commande suivie"} />}
         <Kpi value={score.n ? `${score.score}/100` : "—"} label={pt.kScoreShort} sub={scoreChange == null ? pt.scoreLevel(score.score) : pt.scoreDelta(scoreChange)} tone={scoreChange == null ? null : scoreChange >= 0 ? "up" : "down"} />
       </section>
       {conv.rows.length && clicks.total30 ? <p className="text-sm text-ink-soft">{pt.matchedClicks(convertedClicks(clicks.clickIds, conv.rows), clicks.total30)}</p> : null}

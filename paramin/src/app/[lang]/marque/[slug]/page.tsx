@@ -62,6 +62,11 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     >
       <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: t.allBrands, path: "/marques" }, { name: b.name, path: `/marque/${slug}` }]} />
     </Results>
+    {!hasCatalogFilter(sp) && <div className="mx-auto max-w-7xl px-4 py-4">
+      <Link prefetch={false} href={lp(lang,"/ajouter-ma-para/diagnostic")+"?brand="+encodeURIComponent(slug)} className="inline-block rounded-xl bg-brand-tint p-4 text-sm font-semibold text-brand-deep">
+        {lang==="ar"?"تمثل هذه العلامة؟ اكتشف التوفر وفوارق الأسعار":"Vous représentez cette marque ? Voir sa disponibilité et ses écarts de prix"}
+      </Link>
+    </div>}
     {hasCatalogFilter(sp) ? null : <BrandInsights slug={slug} name={b.name} lang={lang} t={t} />}
     </>
   );

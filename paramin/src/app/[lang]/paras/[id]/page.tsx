@@ -53,6 +53,7 @@ export default async function Page({params, searchParams}: Props) {
           {popular.map(b => <Link prefetch={false} key={b.slug} className="rounded-full bg-paper px-3 py-2 font-semibold hover:underline" href={lp(lang, path) + "?brand=" + b.slug}>{b.name} ({b.count})</Link>)}
         </nav>}
         <Link className="mt-2 inline-block underline" href={lp(lang,"/paras")}>{t.shopsTitle}</Link>
+        <Link prefetch={false} className="ms-3 inline-block py-3 font-semibold text-brand-deep underline" href={lp(lang,"/ajouter-ma-para/diagnostic")+"?shop="+encodeURIComponent(id)}>{ar?"تدير هذا المتجر؟ اكتشف تحليلك المجاني":"Vous gérez cette boutique ? Voir le diagnostic gratuit"}</Link>
       </div>}>
       <Breadcrumbs lang={lang} items={[{name:t.home,path:"/"},{name:t.shopsTitle,path:"/paras"},{name:shop.name,path}]} />
       {!hasCatalogFilter(sp) && <JsonLd data={{"@context":"https://schema.org","@type":"CollectionPage",name:title,description,url:abs(lang,path),about:{"@type":"OnlineStore",name:shop.name,url:shop.url}}} />}
