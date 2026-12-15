@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
     "/api/visuel": ["./node_modules/@fontsource/rubik/files/rubik-latin-{400,700,800}-normal.woff"],
   },
   async rewrites() {
-    return { beforeFiles: [{ source: "/sitemap.xml", destination: "/sitemap-index.xml" }], afterFiles: [], fallback: [] };
+    return { beforeFiles: [{ source: "/sitemap-:id(\\d+).xml", destination: "/sitemap/:id.xml" }, { source: "/sitemap.xml", destination: "/sitemap-index.xml" }], afterFiles: [], fallback: [] };
   },
   async headers() {
     return [

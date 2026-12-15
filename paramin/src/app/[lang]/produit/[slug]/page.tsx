@@ -21,6 +21,8 @@ import ShareButtons from "@/components/ShareButtons";
 import { validGtin } from "@/lib/market";
 import JsonLd from "@/components/JsonLd";
 import ViewBeacon from "@/components/ViewBeacon";
+import { Suspense as FeedbackBoundary } from "react";
+import Feedback from "@/components/Feedback";
 import PartnerRatings from "@/components/PartnerRatings";
 import PriceHistory from "@/components/PriceHistory";
 import { guidesForProduct } from "@/content/guides";
@@ -213,7 +215,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
           {cheapest ? (
             <div id="best-price" className="col-span-full mt-2 md:mt-5 rounded-2xl border border-brand/20 bg-paper p-4 shadow-sm md:p-5">
               <p className="text-sm text-ink-soft">
-                {t.bestPrice} {t.at} <span className="font-medium text-ink">{shopName(cheapest.shop)}</span>
+                {t.bestPrice} {t.at} <Link prefetch={false} href={lp(lang, "/paras/" + cheapest.shop)} className="font-medium text-ink underline underline-offset-4">{shopName(cheapest.shop)}</Link>
               </p>
               <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
                 <div>
@@ -425,6 +427,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
       <div className="max-w-2xl">{extras}</div>
 
       <a href={"mailto:"+CONTACT_EMAIL+"?subject="+encodeURIComponent((lang==="ar"?"تثبّت من السعر · ":"Prix à vérifier · ")+p.title)+"&body="+encodeURIComponent(url+"\n"+(lang==="ar"?"المتجر والسعر المعروض":"Boutique et prix constaté"))} className="my-3 inline-flex min-h-11 items-center text-sm text-ink-soft underline">{lang==="ar"?"بلّغ عن سعر غالط":"Signaler un prix incorrect par e-mail"}</a>
+      <FeedbackBoundary fallback={null}><Feedback product={p.id} ar={lang==="ar"}/></FeedbackBoundary>
       <PriceHistory {...history} now={cheapest?.price ?? null} t={t} lang={lang} />
       {process.env.PARAMIN_ALERTS !== "0" && cheapest ? (
         <PriceAlertForm price={cheapest.price} product={p.id} lang={lang} labels={{ title: t.alertTitle, sub: t.alertSub, email: t.alertEmail, target: t.alertTarget, btn: t.alertBtn, ok: t.alertOk, err: t.alertErr, tooMany: t.alertTooMany, fail: t.alertFail, consent: t.alertConsent }} />

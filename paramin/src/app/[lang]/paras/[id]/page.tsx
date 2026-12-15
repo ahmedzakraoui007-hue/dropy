@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { activeShops, fmt } from "@/lib/catalog";
+import { activeShops, fmt, search } from "@/lib/catalog";
 import { fmtDate, getT } from "@/lib/i18n";
 import { abs, alternates, hasCatalogFilter, lp, type Lang } from "@/lib/site";
 import { getShopSettings } from "@/lib/shop-settings";
@@ -15,7 +15,7 @@ function profile(id: string, lang: Lang) {
   const shop = activeShops().find(s => s.id === id);
   if (!shop) notFound();
   const path = "/paras/" + id;
-  const title = shop.name + (lang === "ar" ? " | أسعار ومنتجات في تونس" : " | Prix et produits en Tunisie");
+  const title = shop.name + (lang === "ar" ? " تونس | أسعار المنتجات والتوصيل" : " Tunisie | Prix des produits et livraison");
   const description = lang === "ar"
     ? "تصفّح منتجات " + shop.name + " وقارن أسعارها مع بقية المتاجر في تونس. آخر تحديث " + fmtDate(shop.crawledAt, lang)
     : "Retrouvez les produits de " + shop.name + " et comparez leurs prix avec les autres parapharmacies en Tunisie. Relevé du " + fmtDate(shop.crawledAt, lang) + ".";
@@ -37,6 +37,7 @@ export default async function Page({params, searchParams}: Props) {
   const {fee, freeFrom} = shippingOf(id, settings);
   const {t} = getT(lang);
   const ar = lang === "ar";
+  const popular = !hasCatalogFilter(sp) ? search({shop:id, facets:true, perPage:1, excluded:new Set(settings?.excluded_products ?? [])}).facets.brands.slice(0,6) : [];
   const currency = ar ? " د.ت" : " DT";
   return (
     <Results lang={lang} params={sp} fixed={{shop:id}} excluded={settings?.excluded_products ?? []}
@@ -48,6 +49,9 @@ export default async function Page({params, searchParams}: Props) {
             (ar ? "التوصيل " : "Livraison ") + fmt(fee) + currency}
           {freeFrom != null && (ar ? " · مجانية ابتداء من " : " · offerte dès ") + fmt(freeFrom) + currency}
         </p>
+        {!!popular.length && <nav className="my-3 flex flex-wrap gap-2" aria-label={ar ? "الماركات" : "Marques"}>
+          {popular.map(b => <Link prefetch={false} key={b.slug} className="rounded-full bg-paper px-3 py-2 font-semibold hover:underline" href={lp(lang, path) + "?brand=" + b.slug}>{b.name} ({b.count})</Link>)}
+        </nav>}
         <Link className="mt-2 inline-block underline" href={lp(lang,"/paras")}>{t.shopsTitle}</Link>
       </div>}>
       <Breadcrumbs lang={lang} items={[{name:t.home,path:"/"},{name:t.shopsTitle,path:"/paras"},{name:shop.name,path}]} />

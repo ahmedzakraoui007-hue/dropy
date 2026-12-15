@@ -4,6 +4,7 @@ import { redirect, notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase";
 import { getCatalog, getProductById, getShop } from "@/lib/catalog";
 import { lp, type Lang } from "@/lib/site";
+import { moderateFeedback } from "@/lib/feedback";
 import AdminPanel from "@/components/AdminPanel";
 import { logout } from "../actions";
 
@@ -101,6 +102,9 @@ export default async function Dashboard({
         href: item ? lp(lang, "/produit/" + item.slug) : undefined,
       };
     });
+  const {data: feedback} = await client.from("paramin_feedback").select("id,product,stars,reason,approved").order("approved").order("created_at",{ascending:false}).limit(60);
+  const ar = lang==="ar";
+  const reasons: Record<string,string> = ar ? {value:"الجودة والسعر",use:"الاستعمال",packaging:"التغليف",other:"دون تحديد"} : {value:"Qualité-prix",use:"Utilisation",packaging:"Emballage",other:"Sans précision"};
   const data = {
     ...d,
     flags,
@@ -112,6 +116,7 @@ export default async function Dashboard({
     updated: catalog.generatedAt,
   };
   return (
+    <>
     <AdminPanel
       section={
         Number.isInteger(section) && section >= 0 && section < 6 ? section : 0
@@ -121,5 +126,15 @@ export default async function Dashboard({
       lang={lang}
       logout={logout}
     />
+    <details className="mx-auto my-6 max-w-4xl p-4">
+      <summary className="cursor-pointer font-semibold">{ar?"مراجعة التقييمات":"Modération des avis"} · {feedback?.filter(r=>!r.approved).length ?? "—"}</summary>
+      {feedback?.map(r=><form action={moderateFeedback} key={r.id} className="flex flex-wrap items-center gap-3 border-b py-3 text-sm">
+        <input type="hidden" name="id" value={r.id}/>
+        <span className="flex-1">{getProductById(r.product)?.title ?? r.product} · {r.stars}/5 · {reasons[r.reason]}</span>
+        {!r.approved && <button className="rounded-xl bg-brand p-3 text-white" name="action" value="approve">{ar?"نشر":"Publier"}</button>}
+        <button className="p-3 underline" name="action" value="remove">{ar?"حذف":"Supprimer"}</button>
+      </form>)}
+    </details>
+    </>
   );
 }

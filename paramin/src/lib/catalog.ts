@@ -103,6 +103,10 @@ export const getProduct = (slug: string) => load().bySlug.get(slug);
 export function resolveProduct(slug: string): { product?: Product; redirect?: string } {
   const exact = load().bySlug.get(slug);
   if (exact) return { product: exact };
+  if (slug === "vendome-calm-v-eau-micellaire-3en1-400ml-30448300") {
+    const replacement = load().bySlug.get("vendome-calm-v-eau-micellaire-3en1-400ml-97a08a0e");
+    if (replacement) return {redirect: replacement.slug};
+  }
   const id = slug.match(/-([0-9a-f]{16}|[0-9a-f]{8})$/)?.[1];
   if (id?.length === 8 && !load().byId.has(id)) {
     const matches = load().products.filter(p => p.id.length === 16 && p.slug.slice(0, -8) === slug);

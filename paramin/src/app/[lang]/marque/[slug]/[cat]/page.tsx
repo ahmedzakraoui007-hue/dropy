@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Results, { type ListParams } from "@/components/Results";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import StatsIntro from "@/components/StatsIntro";
@@ -15,7 +15,7 @@ function resolve(slug: string, cat: string) {
   const b = brands().find((x) => x.slug === slug);
   if (!b) return null;
   const s = listStats({ brand: slug, category: cat });
-  if (s.count < BRAND_CAT_MIN) return null;
+  if (!s.count) return null;
   return { b, s };
 }
 
@@ -30,14 +30,19 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
     title: { absolute: t.bcTitle(r.b.name, catName) },
     description: t.bcDesc(r.b.name, catName, r.s.count, stats().shops),
     alternates: alternates(lang, `/marque/${slug}/${cat}`),
-    robots: r.s.compared < 2 || hasCatalogFilter(sp) ? { index: false, follow: true } : undefined,
+    robots: r.s.count < BRAND_CAT_MIN || r.s.compared < 2 || hasCatalogFilter(sp) ? { index: false, follow: true } : undefined,
   };
 }
 
 export default async function Page({ params, searchParams }: { params: Promise<{ lang: Lang; slug: string; cat: string }>; searchParams: Promise<ListParams> }) {
   const { lang, slug, cat } = await params;
   const r = resolve(slug, cat);
-  if (!r) notFound();
+  if (!r) {
+    if (slug === "ml-para-tunisie" && cat === "cheveux") redirect(lp(lang, "/paras/mlpara?cat=cheveux"));
+    if ((CATEGORY_IDS as readonly string[]).includes(cat) && brands().some(b => b.slug === slug))
+      redirect(lp(lang, "/marque/" + slug));
+    notFound();
+  }
   const { t } = getT(lang);
   const catName = t.catNames[cat];
   const siblings = brandCategories(slug).filter(([c]) => c !== cat);

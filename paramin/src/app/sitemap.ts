@@ -3,7 +3,7 @@ import { activeShops, brandCategoryCombos, brands, CATEGORY_IDS, getCatalog } fr
 import { abs, fullImage } from "@/lib/site";
 import { GUIDES } from "@/content/guides";
 
-const PER = 5000;
+import { SITEMAP_SIZE as PER } from "@/lib/sitemap-size";
 
 const indexable = () => getCatalog().products.filter((p) => p.shopsCount >= 2);
 
