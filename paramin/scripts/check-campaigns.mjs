@@ -135,12 +135,16 @@ try {
     await p.getByText(ar?"مقارنة المنتجات جنباً إلى جنب":"Comparer les produits côte à côte",{exact:true}).click({timeout:12000});
     assert.equal(await p.locator("main details article").count(),2);
     const area = p.locator("main select").filter({has:p.locator('option[value="tunis"]')}).first();
-    await area.selectOption("tunis",{timeout:12000});
+    await area.selectOption("tunis");
     await p.waitForFunction(()=>document.cookie.includes("pm_area=tunis"));
-    await go("/favoris");
+    await p.reload({waitUntil:"domcontentloaded"});
     assert.equal(await area.inputValue(),"tunis");
     await area.selectOption("other");
     await p.waitForFunction(()=>document.cookie.includes("pm_area=other"));
+    await p.reload({waitUntil:"domcontentloaded"});
+    assert.equal(await area.inputValue(),"other");
+    await area.selectOption("");
+    await p.waitForFunction(()=>!document.cookie.includes("pm_area="));
     await go("/recherche?q="+encodeURIComponent(ar?"نحب شامبو للشعر الجاف":"nheb ecran solaire ta7t 50dt"));
     assert(await p.locator("main h3").count()>0);
     console.log(width,"side-by-side, zone and dialect OK");
