@@ -17,7 +17,7 @@ export const SHIPPING: Record<string, { fee: number | null; freeFrom: number | n
   parastore: { fee: 7, freeFrom: 99 },
   lagrandepara: { fee: 4.9, freeFrom: 99 },
   purepara: { fee: 7, freeFrom: null },
-  parahealth: { fee: null, freeFrom: 150 },
+  parahealth: { fee: 5, freeFrom: 150 },
   mapara: { fee: null, freeFrom: 99 },
   belybox: { fee: null, freeFrom: 100 },
   pcommepara: { fee: null, freeFrom: 120 },
@@ -38,5 +38,6 @@ export const SHIPPING: Record<string, { fee: number | null; freeFrom: number | n
   parapharmacieplus: { fee: null, freeFrom: 150 },
   parafarabi: { fee: null, freeFrom: 99 },
   multibio: { fee: null, freeFrom: 200 },
+  "campus-para": { fee: null, freeFrom: null },
   paracentre: { fee: null, freeFrom: null },
 };

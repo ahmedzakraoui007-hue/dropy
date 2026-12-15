@@ -222,7 +222,7 @@ export default function Results({
           {r.items.length ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
               {r.items.map((p, i) => (
-                <ProductCard offer={shop ? p.offers.find(o => o.shop === shop && o.inStock && o.price > 0) : undefined} key={p.id} p={p} t={t} lang={lang} priority={i < 4} />
+                <ProductCard offer={shop ? p.offers.find(o => o.shop === shop && o.inStock && o.price > 0) : undefined} key={p.id} p={p} t={t} lang={lang} priority={i < 2} />
               ))}
             </div>
           ) : (

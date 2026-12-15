@@ -1,4 +1,6 @@
 import { currentOffers } from "@/lib/current-offers";
+import BasketArea from "@/components/BasketArea";
+import BasketComparison from "@/components/BasketComparison";
 import GuidedBasket from "@/components/GuidedBasket";
 import ImportList from "@/components/ImportList";
 import { shippingOf } from "@/lib/shipping";
@@ -38,9 +40,12 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
   const products = items.map(({ p, f }) => ({ ...p, quantity: f.quantity ?? 1 }));
   const settings = products.length ? await getShopSettings() : {};
   const complete = items.length === favs.length;
-  const quotes = complete ? basketQuotes(products, settings) : [];
+  const zone=(await cookies()).get("pm_area")?.value;
+  const area=zone==="tunis" || zone==="other" ? zone : undefined;
+  const showArea=products.some(p=>p.offers.some(o=>o.inStock && o.shop==="parashop")) && settings.parashop?.shipping_fee==null;
+  const quotes = complete ? basketQuotes(products, settings, area) : [];
   const singleTotal = quotes[0]?.total ?? null;
-  const split = complete ? splitBasket(products, settings, singleTotal) : null;
+  const split = complete ? splitBasket(products, settings, singleTotal, area) : null;
   const winner = singleTotal != null ? quotes[0] : null;
   const remaining = winner ? quotes.slice(1) : quotes;
 
@@ -95,6 +100,8 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
       {favs.length > 0 && <section className="mt-6 rounded-2xl border border-line p-4">
         <h2 className="text-xl font-semibold">{t.compare}</h2>
         <p className="mt-1 text-sm text-ink-soft">{t.basketNote}</p>
+        {showArea && <BasketArea area={area} ar={lang==="ar"}/>}
+        <BasketComparison products={products} settings={settings} lang={lang} area={area}/>
         {products.length > 0 && <BasketTools labels={t.basketTools} items={products.map(p => ({
           id: p.id, title: p.title, quantity: p.quantity, url: abs(lang, "/produit/" + p.slug),
         }))} />}

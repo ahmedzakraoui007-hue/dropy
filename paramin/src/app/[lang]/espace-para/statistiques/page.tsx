@@ -1,4 +1,6 @@
 import { getShopSettings } from "@/lib/shop-settings";
+import firstReport from "@/content/shipping-first.json";
+import { shippingOf } from "@/lib/shipping";
 import { assess } from "@/lib/quality";
 import { redirect, notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase";
@@ -105,7 +107,11 @@ export default async function Dashboard({
   const {data: feedback} = await client.from("paramin_feedback").select("id,product,stars,reason,approved").order("approved").order("created_at",{ascending:false}).limit(60);
   const ar = lang==="ar";
   const reasons: Record<string,string> = ar ? {value:"الجودة والسعر",use:"الاستعمال",packaging:"التغليف",other:"دون تحديد"} : {value:"Qualité-prix",use:"Utilisation",packaging:"Emballage",other:"Sans précision"};
+  const shippingReport=catalog.shippingReport ?? firstReport;
   const data = {
+    shipping: {checked:shippingReport.checked, rows:shippingReport.rows.map(row=>({
+      ...row, name:getShop(row.id)?.name ?? row.id, configured:shippingOf(row.id,settings[row.id])
+    }))},
     ...d,
     flags,
     review,

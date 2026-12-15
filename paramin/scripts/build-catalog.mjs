@@ -1,3 +1,4 @@
+import { matchPresentation } from "../src/lib/offer-check.mjs";
 import { readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { shops } from "./shops.mjs";
@@ -536,7 +537,7 @@ async function main() {
       const prev = byShop.get(o.shop);
       if (!prev || (o.inStock && !prev.inStock) || (o.inStock === prev.inStock && o.price < prev.price)) byShop.set(o.shop, o);
     }
-    const offersOut = [...byShop.values()]
+    let offersOut = [...byShop.values()]
       .sort((a, b) => Number(b.inStock) - Number(a.inStock) || a.price - b.price || Number(Boolean(giftOf(b.name))) - Number(Boolean(giftOf(a.name))))
       .map((o) => ({ shop: o.shop, checkedAt: o.checkedAt, price: Math.round(o.price * 1000) / 1000, regular: o.regular, inStock: o.inStock, url: o.url, name: o.name, ...(giftOf(o.name) ? { gift: giftOf(o.name) } : {}) }));
     const plain = list.map((o) => o.name).filter((n) => !/offert|coffret|pack|\+|gratuit|date e|-\d+ ?%/i.test(n));
@@ -545,6 +546,7 @@ async function main() {
     const picked = (mixed.length ? mixed : names)[Math.floor(((mixed.length || names.length) - 1) / 2)];
     const title = (mixed.length ? picked : titleCase(picked)).replace(/^\p{Ll}/u, (ch) => ch.toUpperCase());
     const brandKey = list.find((o) => o.brandKey)?.brandKey || null;
+    offersOut = matchPresentation(title, offersOut);
     const inStock = offersOut.filter((o) => o.inStock);
     const ean = key.startsWith("ean:") ? key.slice(4) : null;
     const eans = [...new Set(list.map((o) => o.rawEan).filter((e) => e && /^\d{8,14}$/.test(e) && e !== ean))].slice(0, 12);

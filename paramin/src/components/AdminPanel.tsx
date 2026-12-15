@@ -35,6 +35,7 @@ type Point = { point: string; n: number; previous: number };
 type Report = {
   flags: number;
   review: { name: string; href: string; volume: boolean }[];
+  shipping?: {checked:string;rows:{id:string;name:string;state:string;fees:number[];thresholds:number[];sources:string[];checks:{url:string;status:number}[];configured:{fee:number|null;freeFrom:number|null}}[]};
   channels?: {
     meta: boolean;
     visits: number;
@@ -708,6 +709,27 @@ export default function AdminPanel({
               )}
             </p>
           </section>
+        )}
+        {tab === 1 && d.shipping && (
+          <details className={card}>
+            <summary className="cursor-pointer font-semibold">{t("Livraison","التوصيل")} · {d.shipping.rows.length} · {d.shipping.checked.slice(0,10)}</summary>
+            <p className="my-2 text-sm">{t("Tarifs relevés à vérifier avant utilisation. Montants en DT.","الأسعار بالدينار للمراجعة قبل اعتمادها.")}</p>
+            <div className="overflow-auto">
+              <table className="w-full whitespace-nowrap text-start text-sm">
+                <thead><tr>{[t("Boutique","المتجر"), t("Tarif actuel","المعتمد"),t("Tarif détecté","المرصود"),t("Seuil actuel","الحد الحالي"),t("Seuil détecté","الحد المرصود"),t("Contrôle","المراجعة")].map(h=><th className="p-2 text-start" key={h}>{h}</th>)}</tr></thead>
+                <tbody>{d.shipping.rows.map(row=>{
+                  const states:Record<string,string>={candidate:t("Tarif repéré","سعر مرصود"),regional:t("Variable","متغيّر"),conflict:t("Contradiction","تضارب"),threshold:t("Seuil seul","حدّ فقط"),checkout:t("Au panier","في السلة"),unknown:t("Non publié ou non trouvé","غير متوفر"),unavailable:t("Accès impossible","تعذّر الوصول")};
+                  const url=row.sources[0] ?? row.checks[0]?.url;
+                  return <tr key={row.id} className="border-t">
+                    <td className="p-2"><a className="underline" href={url} target="_blank" rel="noopener noreferrer">{row.name}</a></td>
+                    <td>{row.configured.fee ?? "—"}</td><td>{row.fees.join(" / ") || "—"}</td>
+                    <td>{row.configured.freeFrom ?? "—"}</td><td>{row.thresholds.join(" / ") || "—"}</td>
+                    <td>{states[row.state]}</td>
+                  </tr>;
+                })}</tbody>
+              </table>
+            </div>
+          </details>
         )}
         {tab === 1 && d.channels && (
           <section className={card}>

@@ -244,3 +244,44 @@ test("notes partenaires autorisées, sans données individuelles", async () => {
     assert.throws(()=>validateRatings([{...row,...invalid}],catalog));
   assert.throws(()=>validateRatings([row,row],catalog));
 });
+
+test("livraison sans confusion entre seuil, tarif, région et prix produit",async()=>{
+ const {analyze}=await import("./shipping-report.mjs");
+ const check=text=>analyze([{text,status:200,url:"https://example.org"}]);
+ assert.equal(check("Livraison gratuite dès 99 DT, gel 5 DT").state,"threshold");
+ assert.deepEqual(check("Frais de livraison : 6,900 DT").fees,[6.9]);
+ assert.equal(check("Livraison 5 DT. Livraison 7 DT").state,"conflict");
+ assert.equal(check("Livraison 24/48h. 1 DT = 1 point").fees.length,0);
+ assert.equal(check("Grand Tunis 2.9 DT Autres régions 6.9 DT").state,"regional");
+ assert.deepEqual(check("مصاريف التوصيل ٧ دينار").fees,[7]);
+});
+test("zones de livraison et priorité des informations partenaires",()=>{
+ const {shippingOf,splitBasket}=load("../src/lib/shipping.ts");
+ assert.equal(delivered(25,shippingOf("parashop")).total,null);
+ assert.equal(delivered(25,shippingOf("parashop",undefined,"tunis")).total,27.9);
+ assert.equal(delivered(25,shippingOf("parashop",undefined,"other")).total,31.9);
+ assert.equal(delivered(99,shippingOf("parashop")).total,99);
+ assert.equal(shippingOf("parashop",{shipping_fee:4},"tunis").fee,4);
+ const pair=["parashop","mapara"].map(shop=>({id:shop,title:shop,offers:[{inStock:true,shop,price:20}]}));
+ assert.equal(splitBasket(pair,{mapara:{shipping_fee:5}},null,"tunis").total,47.9);
+});
+test("comparaison des formats sans mélanger unités et indices de protection",async()=>{
+ const {pricePerUnit}=load("../src/lib/catalog.ts");
+ const unit=(size,title="Gel")=>pricePerUnit({size,title,minPrice:25});
+ assert.equal(unit("0,5l").value,5);
+ assert.equal(unit("25cl").value,10);
+ assert.equal(unit("250g").value,10);
+ assert.equal(unit("250ml","Pack 2 x 250ml"),null);
+ assert.equal(unit("50u","Écran SPF50"),null);
+ assert.equal(unit("10ampoules","10 ampoules de 10ml").value,2.5);
+ assert.equal(unit("50ml","SPF50+ 50 ml").value,50);
+ const {matchPresentation}=await import("../src/lib/offer-check.mjs");
+ assert.equal(matchPresentation("10 ampoules de 10ml",[{name:"10 ampoules x 10ml"},{name:"10 ampoules de 25ml"}]).length,1);
+});
+test("recherche tunisienne et budget strict",()=>{
+ const {searchIntent}=load("../src/lib/intent.ts");
+ const i=searchIntent("nheb ecran solaire ta7t 50dt");
+ assert.equal(i.max,49.999);
+ assert.equal(searchText(i.q),"solaire");
+ assert.equal(searchText(searchIntent("نحب شامبو للشعر الجاف").q),"shamp cheveux sec");
+});

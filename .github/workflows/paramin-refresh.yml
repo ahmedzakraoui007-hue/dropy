@@ -177,6 +177,19 @@ jobs:
       - name: Construire le catalogue
         if: steps.config.outputs.ready == 'true'
         run: node scripts/build-catalog.mjs
+      - name: Relever les tarifs publics de livraison
+        if: steps.config.outputs.ready == 'true'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node scripts/shipping-report.mjs --catalog
+      - name: Archiver les tarifs à contrôler
+        if: steps.config.outputs.ready == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: paramini-livraison
+          path: paramin/data/shipping-report.json
+          retention-days: 14
       - name: Contrôler le catalogue et les tests
         if: steps.config.outputs.ready == 'true'
         run: |

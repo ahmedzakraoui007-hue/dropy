@@ -78,13 +78,14 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   }, null);
   const bestDelivered = bestKnown && inStock.every((o) => o.price >= bestKnown.total || ship.get(o.shop)?.total != null) ? bestKnown : null;
   const cheapest = inStock[0];
+  const priceWarning = inStock.length >= 4 && cheapest.price < inStock[Math.floor(inStock.length/2)].price * 0.4;
   const priciest = inStock[inStock.length - 1];
   const diff = cheapest && priciest && priciest.price > cheapest.price ? priciest.price - cheapest.price : 0;
   const pct = diff && priciest ? Math.round((diff / priciest.price) * 100) : 0;
   const usual = usualSaving(p);
   const giftDeal = cheapest && !cheapest.gift ? inStock.find((o) => o.gift && o.price <= Math.min(cheapest.price * 1.05, cheapest.price + 3)) ?? null : null;
   const avg = inStock.length ? inStock.reduce((a, o) => a + o.price, 0) / inStock.length : null;
-  const ppu = pricePerUnit(p);
+  const ppu = pricePerUnit(p, cheapest?.price ?? null);
   const sizes = otherSizes(r.product);
   const similar = search({ category: p.category, brand: p.brandSlug ?? undefined, perPage: 14, onlyCompared: true })
     .items.filter((x) => x.id !== p.id && !sizes.some((s) => s.id === x.id))
@@ -217,6 +218,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
               <p className="text-sm text-ink-soft">
                 {t.bestPrice} {t.at} <Link prefetch={false} href={lp(lang, "/paras/" + cheapest.shop)} className="font-medium text-ink underline underline-offset-4">{shopName(cheapest.shop)}</Link>
               </p>
+              {priceWarning && <p className="my-2 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">{lang==="ar"?"السعر أقل بكثير من المتاجر الأخرى. تثبّت من السعر والحجم لدى البائع.":"Prix nettement plus bas qu’ailleurs. Vérifiez le montant et le format chez le vendeur."}</p>}
               <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <p className="text-[34px] font-semibold leading-none text-brand num">{fmt(cheapest.price)} {cur}</p>
@@ -427,6 +429,14 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
       <div className="max-w-2xl">{extras}</div>
 
       <a href={"mailto:"+CONTACT_EMAIL+"?subject="+encodeURIComponent((lang==="ar"?"تثبّت من السعر · ":"Prix à vérifier · ")+p.title)+"&body="+encodeURIComponent(url+"\n"+(lang==="ar"?"المتجر والسعر المعروض":"Boutique et prix constaté"))} className="my-3 inline-flex min-h-11 items-center text-sm text-ink-soft underline">{lang==="ar"?"بلّغ عن سعر غالط":"Signaler un prix incorrect par e-mail"}</a>
+      <section className="mt-6 max-w-4xl rounded-2xl bg-mist p-4 text-sm">
+        <h2 className="mb-2 text-lg font-semibold">{lang==="ar"?"تفاصيل المنتج":"Le produit en bref"}</h2>
+        <p dir="auto">{[p.brand,t.catNames[p.category],p.size].filter(Boolean).join(" · ")}</p>
+        {cheapest && <p className="mt-2">{lang==="ar"
+          ? "تبدأ الأسعار من "+fmt(cheapest.price)+" د.ت لدى "+shopName(cheapest.shop)+" دون التوصيل. عدد العروض المتوفرة "+inStock.length+"."
+          : "Le prix le plus bas relevé est de "+fmt(cheapest.price)+" DT chez "+shopName(cheapest.shop)+", hors livraison. "+inStock.length+(inStock.length>1?" offres en stock.":" offre en stock.")}</p>}
+        {cheapest && <p className="mt-1 text-ink-soft">{checked(cheapest.checkedAt)}</p>}
+      </section>
       <FeedbackBoundary fallback={null}><Feedback product={p.id} ar={lang==="ar"}/></FeedbackBoundary>
       <PriceHistory {...history} now={cheapest?.price ?? null} t={t} lang={lang} />
       {process.env.PARAMIN_ALERTS !== "0" && cheapest ? (

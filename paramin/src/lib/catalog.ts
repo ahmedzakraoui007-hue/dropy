@@ -1,3 +1,4 @@
+import { matchPresentation } from "./offer-check.mjs";
 import { searchIntent } from "./intent";
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -22,7 +23,7 @@ export type Product = {
   offers: Offer[];
 };
 export type Shop = { id: string; name: string; url: string; offers: number; crawledAt: string | null };
-type Catalog = { generatedAt: string; shops: Shop[]; products: Product[]; aliases?: Record<string, string> };
+type Catalog = { shippingReport?: typeof import("../content/shipping-first.json"); generatedAt: string; shops: Shop[]; products: Product[]; aliases?: Record<string, string> };
 type Indexed = Catalog & {
   hay: string[];
   bySlug: Map<string, Product>;
@@ -59,6 +60,18 @@ function load(): Indexed {
   }
   if (g.__paramin && g.__paramin.mtime === mtime) return g.__paramin;
   const c = JSON.parse(readFileSync(file, "utf8")) as Catalog;
+  for (const p of c.products) {
+    if(!/ampoule/i.test(p.title)) continue;
+    const filtered=matchPresentation(p.title,p.offers);
+    if(filtered===p.offers) continue;
+    const stock=filtered.filter((o:Offer)=>o.inStock);
+    p.offers=filtered;
+    p.shopsCount=filtered.length;
+    p.inStockCount=stock.length;
+    p.minPrice=stock[0]?.price ?? null;
+    p.maxPrice=stock[stock.length-1]?.price ?? null;
+    p.medianPrice=stock[Math.floor(stock.length/2)]?.price ?? null;
+  }
   let byBase: Map<string, Product[]> | undefined;
   const byId = new Map(c.products.map((p) => [p.id, p]));
   if (byId.size !== c.products.length) {
@@ -130,18 +143,26 @@ export function savings(p: Product) {
 
 export const displayPrice = (p: Product) => p.minPrice ?? p.offers[0]?.price ?? null;
 
-export function pricePerUnit(p: Product): { value: number; unit: string } | null {
-  const price = p.minPrice;
-  if (price == null || !p.size) return null;
-  const m = p.size.match(/^([\d.]+)(ml|g|u)$/);
+export function pricePerUnit(p: Pick<Product,"size"|"title"|"minPrice">, price = p.minPrice): { value: number; unit: string } | null {
+  if (price == null || !Number.isFinite(price) || price <= 0 || !p.size ||
+      /\b(?:lot|pack|duo|coffret|offert|kit|trio)\b|\+|\d\s*[x×]\s*\d/i.test(p.title.replace(/spf\s*\d+\+/gi,""))) return null;
+  const m = p.size.trim().toLowerCase().match(/^(\d+(?:[.,]\d+)?)\s*(ml|cl|l|kg|g|u|ampoules|sachets|unites)$/);
   if (!m) return null;
-  const qty = Number(m[1]);
-  if (!qty) return null;
-  if (m[2] === "u") return qty > 1 ? { value: price / qty, unit: "u" } : null;
-  return qty >= 5 ? { value: (price / qty) * 100, unit: m[2] } : null;
+  const qty = Number(m[1].replace(",","."));
+  if (!(qty>0) || !Number.isFinite(qty)) return null;
+  if (["u","ampoules","sachets","unites"].includes(m[2])) {
+    const count = p.title.match(/(?:\b(?:b|bo[iî]te)\s*[/\-]\s*|\bx\s*)(\d+)\b(?!\s*(?:ml|g|mg)\b)|\b(\d+)\s*(?:u|unités?|unites?|gélules?|gelules?|sachets?|ampoules?|comprimés?|comprimes?|capsules?|pièces?|lingettes?|couches?|patchs?)\b/i);
+    return qty>1 && Number(count?.[1] ?? count?.[2])===qty ? {value:price/qty,unit:"u"} : null;
+  }
+  const factor = ({cl:10,l:1000,kg:1000} as Record<string,number>)[m[2]] ?? 1;
+  return {value:price*100/(qty*factor), unit:m[2].endsWith("g") ? "g" : "ml"};
 }
 
 const vocabulary = new Map([
+  ["للشعر الجاف", "cheveux sec"], ["شعر جاف", "cheveux sec"], ["للشعر", "cheveux"],
+  ["للبشرة الدهنية","peau grasse"], ["بشرة دهنية","peau grasse"], ["بشرة جافة","peau seche"],
+  ["صابون","savon"], ["زدادة","bebe"], ["كريم شمس","solaire"], ["واقي","solaire"],
+  ["champoing","shamp"], ["shampo","shamp"], ["ecran chams","solaire"], ["visaj","visage"],
   ["ecran total", "solaire"], ["ecran solaire", "solaire"],
   ["ايكران","solaire"], ["صن بلوك","solaire"], ["غسول وجه","nettoyant"],
   ["دوكراي","ducray"], ["ايسدين","isdin"], ["سيتافيل","cetaphil"], ["يورياج","uriage"], ["واقي شمسي","solaire"],
@@ -169,6 +190,7 @@ export function searchText(input: string) {
   return result.join(" ");
 }
 
+const corrections = new WeakMap<Indexed, Map<string,string>>();
 const dictionaries = new WeakMap<Indexed, Map<string, number>>();
 
 function oneEdit(a: string, b: string) {
@@ -196,17 +218,22 @@ function queryTokens(c: Indexed, query: string) {
     dictionaries.set(c, dictionary);
   }
   const words = dictionary;
+  let cache=corrections.get(c);
+  if(!cache) { cache=new Map(); corrections.set(c,cache); }
   return tokens.map(token => {
     if (!/^[a-z]{5,24}$/.test(token) || words.has(token)) return token;
+    if(cache.has(token)) return cache.get(token)!;
     let candidate = token;
     let frequency = 1;
     for (const [word, count] of words) {
-      if (word.includes(token)) return token;
+      if (word.includes(token)) { candidate=token; break; }
       if (count > frequency && oneEdit(token, word)) {
         candidate = word;
         frequency = count;
       }
     }
+    if(cache.size>=512)cache.clear();
+    cache.set(token,candidate);
     return candidate;
   });
 }

@@ -1,0 +1,844 @@
+{
+  "checked": "2026-12-15T14:00:54.134Z",
+  "rows": [
+    {
+      "id": "belybox",
+      "state": "threshold",
+      "fees": [],
+      "thresholds": [
+        100
+      ],
+      "sources": [
+        "https://belybox.com/",
+        "https://belybox.com/faq-parapharmacie-tunis-centre-ville/"
+      ],
+      "checks": [
+        {
+          "url": "https://belybox.com/",
+          "status": 200
+        },
+        {
+          "url": "https://belybox.com/faq-parapharmacie-tunis-centre-ville/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "campus-para",
+      "state": "unknown",
+      "fees": [],
+      "thresholds": [],
+      "sources": [],
+      "checks": [
+        {
+          "url": "https://campus-para.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://campus-para.tn/conditions-generales/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "hygiepara",
+      "state": "unavailable",
+      "fees": [],
+      "thresholds": [],
+      "sources": [],
+      "checks": [
+        {
+          "url": "https://hygiepara.com/",
+          "status": 403
+        }
+      ]
+    },
+    {
+      "id": "instant-sante",
+      "state": "unknown",
+      "fees": [],
+      "thresholds": [],
+      "sources": [],
+      "checks": [
+        {
+          "url": "https://instant-sante.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://instant-sante.tn/conditions-generales-de-vente/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "k-pharma",
+      "state": "candidate",
+      "fees": [
+        7
+      ],
+      "thresholds": [
+        100
+      ],
+      "sources": [
+        "https://k-pharma.tn/",
+        "https://k-pharma.tn/livraison-parapharmacie-tunisie/",
+        "https://k-pharma.tn/conditions-generales-de-vente/"
+      ],
+      "checks": [
+        {
+          "url": "https://k-pharma.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://k-pharma.tn/livraison-parapharmacie-tunisie/",
+          "status": 200
+        },
+        {
+          "url": "https://k-pharma.tn/conditions-generales-de-vente/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "lagrandepara",
+      "state": "candidate",
+      "fees": [
+        4.9
+      ],
+      "thresholds": [
+        99
+      ],
+      "sources": [
+        "https://lagrandepara.tn/",
+        "https://lagrandepara.tn/policies/shipping-policy",
+        "https://lagrandepara.tn/pages/conditions-dutilisation"
+      ],
+      "checks": [
+        {
+          "url": "https://lagrandepara.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://lagrandepara.tn/policies/shipping-policy",
+          "status": 200
+        },
+        {
+          "url": "https://lagrandepara.tn/pages/conditions-dutilisation",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "laparadulac",
+      "state": "unavailable",
+      "fees": [],
+      "thresholds": [],
+      "sources": [],
+      "checks": [
+        {
+          "url": "https://laparadulac.com/",
+          "status": 0
+        }
+      ]
+    },
+    {
+      "id": "lesorchidees",
+      "state": "threshold",
+      "fees": [],
+      "thresholds": [
+        150
+      ],
+      "sources": [
+        "https://lesorchidees.tn/",
+        "https://lesorchidees.tn/elements/pages/faq/"
+      ],
+      "checks": [
+        {
+          "url": "https://lesorchidees.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://lesorchidees.tn/elements/pages/faq/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "mapara",
+      "state": "checkout",
+      "fees": [],
+      "thresholds": [
+        99
+      ],
+      "sources": [
+        "https://www.maparatunisie.tn/",
+        "https://www.maparatunisie.tn/conditions-dutilisations/"
+      ],
+      "checks": [
+        {
+          "url": "https://www.maparatunisie.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://www.maparatunisie.tn/conditions-dutilisations/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "medcare",
+      "state": "threshold",
+      "fees": [],
+      "thresholds": [
+        99
+      ],
+      "sources": [
+        "https://medcare.tn/"
+      ],
+      "checks": [
+        {
+          "url": "https://medcare.tn/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "mlpara",
+      "state": "candidate",
+      "fees": [
+        4.5
+      ],
+      "thresholds": [
+        99
+      ],
+      "sources": [
+        "https://mlpara.tn/",
+        "https://mlpara.tn/articles/post/livraison-express-prix-justes-et-soins-authentiques-ce-que-confirment-nos-461-avis-",
+        "https://mlpara.tn/content/1-livraison"
+      ],
+      "checks": [
+        {
+          "url": "https://mlpara.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://mlpara.tn/articles/post/livraison-express-prix-justes-et-soins-authentiques-ce-que-confirment-nos-461-avis-",
+          "status": 200
+        },
+        {
+          "url": "https://mlpara.tn/content/1-livraison",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "multibio",
+      "state": "unknown",
+      "fees": [],
+      "thresholds": [],
+      "sources": [],
+      "checks": [
+        {
+          "url": "https://multibio.tn/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "mypharmacy",
+      "state": "unavailable",
+      "fees": [],
+      "thresholds": [],
+      "sources": [],
+      "checks": [
+        {
+          "url": "https://mypharmacy.tn/",
+          "status": 0
+        },
+        {
+          "url": "https://mypharmacy.tn/conditions-de-livraison/",
+          "status": 0
+        }
+      ]
+    },
+    {
+      "id": "para-cleopatre",
+      "state": "checkout",
+      "fees": [],
+      "thresholds": [],
+      "sources": [
+        "https://para-cleopatre.tn/conditions-generales-de-vente/"
+      ],
+      "checks": [
+        {
+          "url": "https://para-cleopatre.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://para-cleopatre.tn/shipping/",
+          "status": 200
+        },
+        {
+          "url": "https://para-cleopatre.tn/conditions-generales-de-vente/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "paracentre",
+      "state": "unknown",
+      "fees": [],
+      "thresholds": [],
+      "sources": [],
+      "checks": [
+        {
+          "url": "https://paracentre.tn/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "paradubonheur",
+      "state": "unknown",
+      "fees": [],
+      "thresholds": [],
+      "sources": [],
+      "checks": [
+        {
+          "url": "https://paradubonheur.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://paradubonheur.tn/livraison-rapide/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "paraessentiel",
+      "state": "threshold",
+      "fees": [],
+      "thresholds": [
+        150
+      ],
+      "sources": [
+        "https://paraessentiel.com/"
+      ],
+      "checks": [
+        {
+          "url": "https://paraessentiel.com/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "paraexpert",
+      "state": "candidate",
+      "fees": [
+        7
+      ],
+      "thresholds": [
+        99
+      ],
+      "sources": [
+        "https://www.paraexpert.tn/",
+        "https://www.paraexpert.tn/livraison-et-paiement/"
+      ],
+      "checks": [
+        {
+          "url": "https://www.paraexpert.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://www.paraexpert.tn/conditions-generales-de-vente/",
+          "status": 200
+        },
+        {
+          "url": "https://www.paraexpert.tn/livraison-et-paiement/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "parafarabi",
+      "state": "unknown",
+      "fees": [],
+      "thresholds": [],
+      "sources": [],
+      "checks": [
+        {
+          "url": "https://paraelfarabi.com/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "parahealth",
+      "state": "candidate",
+      "fees": [
+        5
+      ],
+      "thresholds": [
+        150
+      ],
+      "sources": [
+        "https://parahealth.tn/",
+        "https://parahealth.tn/faq/",
+        "https://parahealth.tn/cgv-cgu/"
+      ],
+      "checks": [
+        {
+          "url": "https://parahealth.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://parahealth.tn/faq/",
+          "status": 200
+        },
+        {
+          "url": "https://parahealth.tn/cgv-cgu/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "paralabel",
+      "state": "checkout",
+      "fees": [],
+      "thresholds": [
+        99
+      ],
+      "sources": [
+        "https://www.paralabel.tn/",
+        "https://www.paralabel.tn/content/3-conditions-generales-vente"
+      ],
+      "checks": [
+        {
+          "url": "https://www.paralabel.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://www.paralabel.tn/content/3-conditions-generales-vente",
+          "status": 200
+        },
+        {
+          "url": "https://www.paralabel.tn/content/1-livraison-rapide-en-tunisie-paralabel",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "paraland",
+      "state": "candidate",
+      "fees": [
+        7
+      ],
+      "thresholds": [
+        99
+      ],
+      "sources": [
+        "https://paraland.tn/",
+        "https://paraland.tn/content/1-livraisons-retours",
+        "https://paraland.tn/content/3-conditions-generales-de-vente"
+      ],
+      "checks": [
+        {
+          "url": "https://paraland.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://paraland.tn/content/1-livraisons-retours",
+          "status": 200
+        },
+        {
+          "url": "https://paraland.tn/content/3-conditions-generales-de-vente",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "parapharm",
+      "state": "candidate",
+      "fees": [
+        6
+      ],
+      "thresholds": [],
+      "sources": [
+        "https://www.parapharm.tn/"
+      ],
+      "checks": [
+        {
+          "url": "https://www.parapharm.tn/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "parapharmacie-tn",
+      "state": "candidate",
+      "fees": [
+        4.9
+      ],
+      "thresholds": [
+        150
+      ],
+      "sources": [
+        "https://parapharmacie.tn/",
+        "https://parapharmacie.tn/livraison-et-paiement/",
+        "https://parapharmacie.tn/conditions-dutilisation/"
+      ],
+      "checks": [
+        {
+          "url": "https://parapharmacie.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://parapharmacie.tn/livraison-et-paiement/",
+          "status": 200
+        },
+        {
+          "url": "https://parapharmacie.tn/conditions-dutilisation/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "parapharmacieplus",
+      "state": "unknown",
+      "fees": [],
+      "thresholds": [],
+      "sources": [],
+      "checks": [
+        {
+          "url": "https://parapharmacieplus.tn/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "paraplume",
+      "state": "threshold",
+      "fees": [],
+      "thresholds": [
+        120
+      ],
+      "sources": [
+        "https://paraplume.com/",
+        "https://paraplume.com/livraison-parapharmacie/",
+        "https://paraplume.com/conditions-generales-de-vente/"
+      ],
+      "checks": [
+        {
+          "url": "https://paraplume.com/",
+          "status": 200
+        },
+        {
+          "url": "https://paraplume.com/livraison-parapharmacie/",
+          "status": 200
+        },
+        {
+          "url": "https://paraplume.com/conditions-generales-de-vente/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "parapro",
+      "state": "threshold",
+      "fees": [],
+      "thresholds": [
+        119
+      ],
+      "sources": [
+        "https://para-pro.tn/"
+      ],
+      "checks": [
+        {
+          "url": "https://para-pro.tn/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "parashop",
+      "state": "regional",
+      "fees": [
+        2.9,
+        6.9
+      ],
+      "thresholds": [
+        99
+      ],
+      "sources": [
+        "https://www.parashop.tn/",
+        "https://www.parashop.tn/informations-livraison",
+        "https://www.parashop.tn/conditions-generales"
+      ],
+      "checks": [
+        {
+          "url": "https://www.parashop.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://www.parashop.tn/informations-livraison",
+          "status": 200
+        },
+        {
+          "url": "https://www.parashop.tn/conditions-generales",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "parastore",
+      "state": "checkout",
+      "fees": [],
+      "thresholds": [
+        99
+      ],
+      "sources": [
+        "https://parastore.tn/",
+        "https://parastore.tn/pages/conditions-generales-dutilisation"
+      ],
+      "checks": [
+        {
+          "url": "https://parastore.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://parastore.tn/pages/informations-de-livraison",
+          "status": 200
+        },
+        {
+          "url": "https://parastore.tn/pages/conditions-generales-dutilisation",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "paylesspara",
+      "state": "unavailable",
+      "fees": [],
+      "thresholds": [],
+      "sources": [],
+      "checks": [
+        {
+          "url": "https://www.paylesspara.com/",
+          "status": 0
+        }
+      ]
+    },
+    {
+      "id": "pcommepara",
+      "state": "checkout",
+      "fees": [],
+      "thresholds": [
+        120
+      ],
+      "sources": [
+        "https://pcommepara.tn/",
+        "https://pcommepara.tn/livraison/"
+      ],
+      "checks": [
+        {
+          "url": "https://pcommepara.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://pcommepara.tn/livraison/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "pharma-shop",
+      "state": "threshold",
+      "fees": [],
+      "thresholds": [
+        99
+      ],
+      "sources": [
+        "https://pharma-shop.tn/",
+        "https://pharma-shop.tn/content/1-livraison",
+        "https://pharma-shop.tn/content/1-livraison"
+      ],
+      "checks": [
+        {
+          "url": "https://pharma-shop.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://pharma-shop.tn/content/1-livraison",
+          "status": 200
+        },
+        {
+          "url": "https://pharma-shop.tn/content/1-livraison",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "pharmaconseil",
+      "state": "threshold",
+      "fees": [],
+      "thresholds": [
+        150
+      ],
+      "sources": [
+        "https://pharmaconseil.tn/"
+      ],
+      "checks": [
+        {
+          "url": "https://pharmaconseil.tn/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "pharmashop",
+      "state": "candidate",
+      "fees": [
+        4.5
+      ],
+      "thresholds": [
+        99
+      ],
+      "sources": [
+        "https://pharmashop.tn/",
+        "https://pharmashop.tn/cgv"
+      ],
+      "checks": [
+        {
+          "url": "https://pharmashop.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://pharmashop.tn/cgv",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "purepara",
+      "state": "candidate",
+      "fees": [
+        7
+      ],
+      "thresholds": [],
+      "sources": [
+        "https://purepara.tn/livraison/"
+      ],
+      "checks": [
+        {
+          "url": "https://purepara.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://purepara.tn/livraison/",
+          "status": 200
+        },
+        {
+          "url": "https://purepara.tn/faq-parapharmacie/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "silinapara",
+      "state": "threshold",
+      "fees": [],
+      "thresholds": [
+        98
+      ],
+      "sources": [
+        "https://silinapara.com/"
+      ],
+      "checks": [
+        {
+          "url": "https://silinapara.com/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "soinbeaute",
+      "state": "regional",
+      "fees": [],
+      "thresholds": [
+        100
+      ],
+      "sources": [
+        "https://soinbeaute.tn/",
+        "https://soinbeaute.tn/faqs/",
+        "https://soinbeaute.tn/faqs/"
+      ],
+      "checks": [
+        {
+          "url": "https://soinbeaute.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://soinbeaute.tn/faqs/",
+          "status": 200
+        },
+        {
+          "url": "https://soinbeaute.tn/faqs/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "tunisiepara",
+      "state": "conflict",
+      "fees": [
+        2.9,
+        4.4
+      ],
+      "thresholds": [
+        99,
+        100
+      ],
+      "sources": [
+        "https://tunisiepara.com/",
+        "https://tunisiepara.com/livraison/",
+        "https://tunisiepara.com/conditions-generales/"
+      ],
+      "checks": [
+        {
+          "url": "https://tunisiepara.com/",
+          "status": 200
+        },
+        {
+          "url": "https://tunisiepara.com/livraison/",
+          "status": 200
+        },
+        {
+          "url": "https://tunisiepara.com/conditions-generales/",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "verttige",
+      "state": "threshold",
+      "fees": [],
+      "thresholds": [
+        99
+      ],
+      "sources": [
+        "https://www.verttige.tn/",
+        "https://www.verttige.tn/livraison/"
+      ],
+      "checks": [
+        {
+          "url": "https://www.verttige.tn/",
+          "status": 200
+        },
+        {
+          "url": "https://www.verttige.tn/livraison/",
+          "status": 200
+        }
+      ]
+    }
+  ]
+}

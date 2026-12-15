@@ -45,7 +45,7 @@ export default async function Page({params, searchParams}: Props) {
       between={<div className="rounded-2xl bg-brand-tint p-4 text-sm">
         <p>{description}</p>
         <p className="mt-2 font-semibold text-brand-deep">
-          {fee == null ? (ar ? "مصاريف التوصيل عند البائع" : "Livraison à confirmer chez le vendeur") :
+          {id==="parashop" && fee==null ? (ar ? "تونس الكبرى 2,900 د.ت · بقية المناطق 6,900 د.ت" : "Grand Tunis 2,900 DT · Autres régions 6,900 DT") : fee == null ? (ar ? "مصاريف التوصيل عند البائع" : "Livraison à confirmer chez le vendeur") :
             (ar ? "التوصيل " : "Livraison ") + fmt(fee) + currency}
           {freeFrom != null && (ar ? " · مجانية ابتداء من " : " · offerte dès ") + fmt(freeFrom) + currency}
         </p>

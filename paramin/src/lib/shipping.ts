@@ -5,9 +5,13 @@ import type { Product } from "./catalog";
 
 export type Ship = { fee: number | null; freeFrom: number | null };
 
-export function shippingOf(shop: string, settings?: PublicShopSettings): Ship {
+export type Area = "tunis" | "other";
+
+export function shippingOf(shop: string, settings?: PublicShopSettings, area?: Area): Ship {
   const base = SHIPPING[shop];
-  const fee = settings?.shipping_fee ?? base?.fee ?? null;
+  const fee = settings?.shipping_fee ?? (shop === "parashop"
+    ? area === "tunis" ? 2.9 : area === "other" ? base?.fee : null
+    : base?.fee) ?? null;
   const freeFrom = settings?.free_shipping_from ?? base?.freeFrom ?? null;
   return { fee: fee == null ? null : Number(fee), freeFrom: freeFrom == null ? null : Number(freeFrom) };
 }
@@ -20,9 +24,9 @@ export function delivered(price: number, s: Ship): { ship: number | null; total:
 
 type BasketProduct = Product & { quantity?: number };
 
-export function basketQuotes(products: BasketProduct[], settings: Record<string, PublicShopSettings>) {
+export function basketQuotes(products: BasketProduct[], settings: Record<string, PublicShopSettings>, area?: Area) {
   if (!products.length) return [];
-  const shops = products[0].offers.map(o => o.shop);
+  const shops = [...new Set(products[0].offers.map(o => o.shop))];
   return shops.flatMap(shop => {
     const lines = products.flatMap(p => {
       if (settings[shop]?.excluded_products?.includes(p.id)) return [];
@@ -35,21 +39,21 @@ export function basketQuotes(products: BasketProduct[], settings: Record<string,
     });
     if (lines.length !== products.length) return [];
     const subtotal = lines.reduce((sum, line) => sum + Math.round(line.price * 1000), 0) / 1000;
-    return [{ shop, lines, subtotal, ...delivered(subtotal, shippingOf(shop, settings[shop])) }];
+    return [{ shop, lines, subtotal, ...delivered(subtotal, shippingOf(shop, settings[shop], area)) }];
   }).sort((a, b) => (a.total ?? Infinity) - (b.total ?? Infinity) || a.subtotal - b.subtotal);
 }
 
 export const splitLimit = 10;
 
-export function splitBasket(products: BasketProduct[], settings: Record<string, PublicShopSettings>, singleTotal: number | null) {
+export function splitBasket(products: BasketProduct[], settings: Record<string, PublicShopSettings>, singleTotal: number | null, area?: Area) {
   if (products.length < 2 || products.length > splitLimit) return null;
   let best: { total: number; parcels: ReturnType<typeof basketQuotes> } | null = null;
   const full = (1 << products.length) - 1;
   for (let mask = 1; mask < full; mask += 2) {
     const first = products.filter((_, i) => mask & (1 << i));
     const second = products.filter((_, i) => !(mask & (1 << i)));
-    const left = basketQuotes(first, settings).slice(0, 2);
-    const right = basketQuotes(second, settings).slice(0, 2);
+    const left = basketQuotes(first, settings, area).slice(0, 2);
+    const right = basketQuotes(second, settings, area).slice(0, 2);
     for (const a of left) {
       for (const b of right) {
         if (a.shop === b.shop || a.total == null || b.total == null) continue;
