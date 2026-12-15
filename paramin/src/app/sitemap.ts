@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { brandCategoryCombos, brands, CATEGORY_IDS, getCatalog } from "@/lib/catalog";
+import { activeShops, brandCategoryCombos, brands, CATEGORY_IDS, getCatalog } from "@/lib/catalog";
 import { abs, fullImage } from "@/lib/site";
 import { GUIDES } from "@/content/guides";
 
@@ -34,6 +34,7 @@ async function entries({ id }: { id: Promise<string> | string }): Promise<Metada
       entry("/observatoire", updated, 0.7, "daily"),
       entry("/a-propos", updated, 0.4, "monthly"),
       ...GUIDES.map((g) => entry(`/guide/${g.slug}`, updated, 0.8, "daily")),
+      ...activeShops().map(s => entry("/paras/" + s.id, s.crawledAt ?? undefined, 0.7, "daily")),
       entry("/paras", updated, 0.5, "weekly"),
       entry("/marques", updated, 0.6, "weekly"),
       entry("/ajouter-ma-para", updated, 0.3, "monthly"),

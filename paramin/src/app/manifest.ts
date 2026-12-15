@@ -15,6 +15,6 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/api/pwa-icon?size=512&v=2", sizes: "512x512", type: "image/png" },
       { src: "/api/pwa-icon?size=512&v=2", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
-    shortcuts: [{ name: "Scanner un produit", short_name: "Scanner", url: "/scanner?source=pwa" }],
+    shortcuts: [{name:"Mes prix suivis",url:"/suivi?source=pwa"},{name:"Mon panier",url:"/favoris?source=pwa"},{ name: "Scanner un produit", short_name: "Scanner", url: "/scanner?source=pwa" }],
   };
 }

@@ -234,3 +234,13 @@ test("Meta payé uniquement avec source et support compatibles", () => {
     assert.equal(result.paid,paid);
   }
 });
+
+test("notes partenaires autorisées, sans données individuelles", async () => {
+  const {validateRatings} = await import("./import-ratings.mjs");
+  const row = {id:"abc",shop:"test",ean:"1234567890123",average:4.2,count:12,date:"2025-01-01",authorized:true,author:"test"};
+  const catalog = {products:[{id:"abc",ean:row.ean,offers:[{shop:"test"}]}],shops:[{id:"test"}]};
+  assert.equal(validateRatings([row],catalog).abc[0].author,undefined);
+  for (const invalid of [{authorized:false},{count:0},{average:6},{ean:"00000000"},{date:"2025-02-30"},{shop:"other"}])
+    assert.throws(()=>validateRatings([{...row,...invalid}],catalog));
+  assert.throws(()=>validateRatings([row,row],catalog));
+});

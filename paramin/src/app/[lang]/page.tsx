@@ -176,6 +176,13 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
               <Link className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand/30 bg-paper px-2 py-2 text-center text-brand-deep hover:bg-brand-tint" href={lp(lang, "/favoris")}><ShoppingBasket aria-hidden className="size-5 shrink-0" />{t.shortBasket}</Link>
             </div>
           </div>
+          <nav className="mt-3 flex max-w-xl flex-wrap gap-1.5 pb-1 text-xs font-semibold sm:text-sm">
+            {[
+              ["/petits-prix", lang === "ar" ? "حتى 50 د.ت" : "Jusqu’à 50 DT"],
+              ["/marques", lang === "ar" ? "الماركات" : "Marques"],
+              ["/paras", lang === "ar" ? "المتاجر" : "Paras"]
+            ].map(([href,label]) => <Link prefetch={false} className="shrink-0 rounded-full bg-white px-2.5 py-3 sm:px-4 text-brand-deep shadow-sm ring-1 ring-inset ring-brand/20 hover:bg-brand-tint" key={href} href={lp(lang, href)}>{label}</Link>)}
+          </nav>
           <p className="mt-3 hidden sm:flex flex-wrap items-center gap-2 text-sm justify-start">
             <span className="hidden text-ink-soft sm:inline">{t.frequent}</span>
             {POPULAR_QUERIES.slice(0, 3).map((q) => (

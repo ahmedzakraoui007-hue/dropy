@@ -106,6 +106,8 @@ export default function AdminPanel({
         "Campagnes Meta",
         "Catalogue",
       ];
+  const [rate, setRate] = useState("");
+  const sessionsOut = d.channels?.reduce((sum, c) => sum + c.exits, 0) ?? 0;
   const [tab, setTab] = useState(section);
   const [query, setQuery] = useState("");
   const [views, setViews] = useState(false);
@@ -642,6 +644,7 @@ export default function AdminPanel({
                       t("Recherche", "بحث"),
                       t("Fiche produit", "منتج"),
                       t("Ajout", "إضافة"),
+                      t("Comparateur sans sortie ultérieure", "مقارنة دون انتقال لاحق"),
                       t("Sortie boutique", "انتقال للمتجر"),
                       "%",
                     ].map((h) => (
@@ -660,6 +663,7 @@ export default function AdminPanel({
                         c.searched,
                         c.viewed,
                         c.added,
+                        Math.max(0, c.compared - c.compare_exits),
                         c.exits,
                         pct(c.exits, c.visits),
                       ].map((n, i) => (
@@ -703,6 +707,16 @@ export default function AdminPanel({
                 "نحسب الكلفة فقط للتحويلات من روابط ميتا الموسومة كمدفوعة مثل utm_medium=paid_social. قد تكون بعض الروابط الأخرى إعلانات أيضا. المبلغ يبقى هنا.",
               )}
             </p>
+          </section>
+        )}
+        {tab === 1 && d.channels && (
+          <section className={card}>
+            <h2 className="font-semibold">{t("Simulation sans facturation", "محاكاة دون فوترة")}</h2>
+            <p className="my-2 text-sm">{sessionsOut} {t("sessions avec une redirection, une seule fois par session tous partenaires confondus.", "جلسات تحوّلت للمتاجر، مرّة واحدة لكل جلسة مهما كان عدد المتاجر.")}</p>
+            <label className="text-sm">{t("Tarif hypothétique en DT par session", "سعر افتراضي بالدينار لكل جلسة")}
+              <input className="mx-2 my-1 w-28 rounded-lg border border-line p-2" inputMode="decimal" value={rate} onChange={e=>setRate(e.target.value)} />
+            </label>
+            <output className="font-bold text-brand-deep">{/^\d{1,4}([.,]\d{1,3})?$/.test(rate) ? (sessionsOut * Number(rate.replace(",", "."))).toFixed(3) + " DT" : "—"}</output>
           </section>
         )}
         {[1, 2, 5].includes(tab) && (

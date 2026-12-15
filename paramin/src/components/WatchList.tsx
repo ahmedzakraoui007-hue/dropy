@@ -90,8 +90,32 @@ export function WatchList({ lang, labels }: { lang: Lang; labels?: Labels }) {
     ReturnType<typeof watchPrices>
   > | null>(null);
   const [error, setError] = useState(false);
-  const [retry, setRetry] = useState(0);
   const ar = lang === "ar";
+  const [notify, setNotify] = useState(false);
+  const [supported, setSupported] = useState(false);
+  useEffect(() => {
+    try {
+      setSupported("Notification" in window && Notification.permission !== "denied" && !/Android|iPhone|iPad/i.test(navigator.userAgent));
+      setNotify(localStorage.getItem("pm-notify") === "yes" && Notification.permission === "granted");
+    } catch {}
+  }, []);
+  useEffect(() => {
+    if (!notify || !rows?.length) return;
+    const check = () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const drops = rows.filter(r => r.now != null && r.was != null && r.now < r.was);
+        const signature = drops.map(r => r.id + ":" + r.now).sort().join(",");
+        if (!signature || localStorage.getItem("pm-notified") === signature) return;
+        new Notification(ar ? "انخفاض الأسعار في باراميني" : "Baisse de prix sur Paramini", {
+          body: drops.length + (ar ? " من المنتجات المتابَعة بسعر أقل" : " produit(s) suivi(s) moins cher(s)"), tag: "paramini-prices"
+        });
+        localStorage.setItem("pm-notified", signature);
+      } catch { setSupported(false); }
+    };
+    check();
+  }, [rows, notify, ar]);
+  const [retry, setRetry] = useState(0);
   const fmt = (n: number) =>
     n.toFixed(3).replace(".", ",") + (ar ? " د.ت" : " DT");
   useEffect(() => {
@@ -142,6 +166,21 @@ export function WatchList({ lang, labels }: { lang: Lang; labels?: Labels }) {
       </div>
     );
   return (
+    <>
+    {supported && <button type="button" className="my-2 block min-h-11 rounded-xl bg-brand-tint px-3 text-sm font-semibold text-brand-deep"
+      aria-pressed={notify} onClick={async () => {
+        try {
+          if (!notify && await Notification.requestPermission() !== "granted") {
+            setSupported(Notification.permission !== "denied");
+            return;
+          }
+          localStorage.setItem("pm-notify", notify ? "no" : "yes");
+          setNotify(!notify);
+        } catch { setSupported(false); }
+      }}>
+      {notify ? (ar ? "إيقاف تنبيهات المتصفّح" : "Désactiver les notifications du navigateur") :
+        (ar ? "نبّهني عند فتح القائمة إذا انخفض السعر" : "Signaler les baisses à l’ouverture de ma liste")}
+    </button>}
     <ul className="divide-y divide-line">
       {rows.map((r) => {
         const delta =
@@ -215,5 +254,6 @@ export function WatchList({ lang, labels }: { lang: Lang; labels?: Labels }) {
         );
       })}
     </ul>
+    </>
   );
 }

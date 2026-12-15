@@ -35,6 +35,13 @@ export default function PriceHistory({ series, low30, high30, since, now, t, lan
   return (
     <section className="mt-8 max-w-4xl rounded-lg border border-line p-4">
       <h2 className="text-lg font-semibold">{t.histTitle}</h2>
+      {chart && low30 && (
+        <p className="mt-3 rounded-xl bg-brand-tint p-3 text-sm font-semibold text-brand-deep">
+          {now <= low30[1]
+            ? (lang === "ar" ? "السعر الحالي هو الأدنى المسجّل خلال آخر 30 يوماً." : "Prix actuel au plus bas des relevés des 30 derniers jours.")
+            : (lang === "ar" ? "فوق أدنى سعر مسجّل خلال 30 يوماً بمقدار " : "Écart avec le plus bas relevé sur 30 jours · +") + fmt(now - low30[1]) + (lang === "ar" ? " د.ت" : " DT")}
+        </p>
+      )}
       <dl className="mt-2 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
         <div>
           <dt className="text-xs text-ink-soft">{t.histToday}</dt>

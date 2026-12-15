@@ -12,6 +12,11 @@ try {
     p.setDefaultTimeout(90000);
     await p.addInitScript(() => {
       window.events = [];
+      Object.defineProperty(window, "Notification", {value:class {
+        static permission = "default";
+        static async requestPermission(){ this.permission="granted";return this.permission; }
+        constructor(){window.notified=true;}
+      }});
       Object.defineProperty(navigator,"share",{value:({url})=>{window.shared=url}});
       Object.defineProperty(navigator, "sendBeacon", {
         value: (url, data) => {
@@ -92,6 +97,18 @@ try {
     await p.locator('main a[href$="/suivi"]').first().waitFor();
     await go("/suivi");
     await p.locator('main a[href*="e0986ff7"]').waitFor();
+    if(width===1366) {
+      await p.evaluate(() => {
+        const e = new Event("beforeinstallprompt",{cancelable:true});
+        e.prompt=async()=>{window.installAsked=true};
+        window.dispatchEvent(e);
+      });
+      await p.getByRole("button",{name:"Installer Paramini"}).click();
+      assert(await p.evaluate(()=>window.installAsked));
+      const notify=p.getByRole("button",{name:"Signaler les baisses à l’ouverture de ma liste"});
+      await notify.click();
+      await p.getByRole("button",{name:"Désactiver les notifications du navigateur"}).click();
+    }
     await p.locator("main li summary").first().click();
     const form = p.locator("main li form").first();
     await form.locator("button[aria-pressed]").nth(1).click();
@@ -107,6 +124,24 @@ try {
     await p.context().addCookies([{name:"pm_fav",value:"e0986ff7:50",url:base}]);
     await go("/favoris");
     assert(await p.locator('main a[href$="#price-alert"]').count() > 0);
+    const wa = await p.locator('main a[href^="https://wa.me/"]').first().getAttribute("href");
+    assert.equal(new URL(wa).searchParams.get("text"),u + "/favoris#liste=e0986ff7");
+    await p.context().addCookies([{name:"pm_fav",value:"e0986ff7::2",url:base}]);
+    await go("/favoris");
+    const pair = await p.locator('main a[href^="https://wa.me/"]').first().getAttribute("href");
+    assert.equal(decodeURIComponent(new URL(pair).searchParams.get("text")),u+"/favoris#liste=e0986ff7::2");
+    await go("/paras");
+    assert(await p.locator('main a[href$="/paras/parahealth"]').count() >= 1);
+    await go("/paras/parahealth");
+    assert((await p.locator("main h3").count()) > 0);
+    assert(!(await p.content()).includes('content="noindex'));
+    await go("/paras/parahealth?max=50&sort=prix-asc");
+    const shopPrices = (await p.locator("main span.text-xl.num").allTextContents()).map(s=>parseFloat(s.replace(",", ".")));
+    assert(shopPrices.length && shopPrices.every((n,i)=>n<=50 && (!i || n>=shopPrices[i-1])));
+    assert((await p.content()).includes('content="noindex'));
+    await go("/marque/svr");
+    assert((await p.content()).includes("CollectionPage"));
+    console.log(width,"para + brand + WhatsApp OK");
     await go("/petits-prix");
     assert.equal(await p.locator('link[rel=canonical]').getAttribute("href"), "https://paramini.tn"+(ar?"/ar":"")+"/petits-prix");
     assert.equal(await p.locator("main section").count(),6);

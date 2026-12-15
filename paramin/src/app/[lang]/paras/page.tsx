@@ -41,7 +41,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
           {shops.map((s) => (
             <tr key={s.id} className="hover:bg-mist/60">
               <td className="py-3 pe-4">
-                <Link href={`${lp(lang, "/recherche")}?shop=${s.id}`} className="font-medium hover:text-brand hover:underline">
+                <Link href={lp(lang, "/paras/" + s.id)} className="font-medium hover:text-brand hover:underline">
                   {s.name}
                 </Link>
               </td>
@@ -53,7 +53,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
               <td className="py-3 pe-4 text-end num">{s.offers.toLocaleString("fr-FR")}</td>
               <td className="hidden py-3 pe-4 text-end text-ink-soft md:table-cell">{fmtDate(s.crawledAt, lang, true)}</td>
               <td className="py-3 text-end">
-                <Link href={`${lp(lang, "/recherche")}?shop=${s.id}`} className="text-brand hover:underline">
+                <Link href={lp(lang, "/paras/" + s.id)} className="text-brand hover:underline">
                   {t.seeProducts}
                 </Link>
               </td>

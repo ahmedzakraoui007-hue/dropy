@@ -1,3 +1,4 @@
+import JsonLd from "@/components/JsonLd";
 import BrandInsights from "@/components/BrandInsights";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -7,7 +8,7 @@ import Link from "next/link";
 import StatsIntro from "@/components/StatsIntro";
 import { brandCategories, brands, stats } from "@/lib/catalog";
 import { getT } from "@/lib/i18n";
-import { alternates, hasCatalogFilter, lp, type Lang } from "@/lib/site";
+import { abs, alternates, hasCatalogFilter, lp, type Lang } from "@/lib/site";
 import { brandSeo } from "@/content/seo";
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
@@ -37,6 +38,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const v = { brand: b.name, count: b.count, shops: stats().shops, year: new Date().getFullYear() };
   return (
     <>
+    {!hasCatalogFilter(sp) && <JsonLd data={{"@context":"https://schema.org","@type":"CollectionPage",name:b.name,url:abs(lang,"/marque/"+slug),about:{"@type":"Brand",name:b.name}}} />}
     <Results
       lang={lang}
       basePath={`/marque/${slug}`}

@@ -236,7 +236,7 @@ function indexesForBrand(c: Indexed, slug: string) {
   return index.get(slug) ?? [];
 }
 
-export function search(f: Filters & { sort?: SortKey; page?: number; perPage?: number; facets?: boolean }) {
+export function search(f: Filters & { excluded?: Set<string>; sort?: SortKey; page?: number; perPage?: number; facets?: boolean }) {
   const c = load();
   const intent=searchIntent(f.q||"");
   const tokens = queryTokens(c, intent.q);
@@ -258,7 +258,9 @@ export function search(f: Filters & { sort?: SortKey; page?: number; perPage?: n
     }
     if (f.onlyCompared && p.inStockCount < 2) continue;
     if ((f.inStock || intent.max!=null || intent.ascending) && p.inStockCount === 0) continue;
-    const price = displayPrice(p) ?? 0;
+    const specific = f.shop ? p.offers.find(o => o.shop === f.shop && o.inStock && o.price > 0) : undefined;
+    if (f.shop && (!specific || f.excluded?.has(p.id))) continue;
+    const price = specific?.price ?? displayPrice(p) ?? 0;
     if (f.min != null && price < f.min) continue;
     if (price > ceiling) continue;
     const okCat = !f.category || p.category === f.category;
@@ -276,7 +278,7 @@ export function search(f: Filters & { sort?: SortKey; page?: number; perPage?: n
     if (!okCat || !okBrand || !okShop) continue;
     results.push({ p, score });
   }
-  const price = (p: Product) => displayPrice(p) ?? Infinity;
+  const price = (p: Product) => f.shop ? p.offers.find(o => o.shop === f.shop && o.inStock && o.price > 0)?.price ?? Infinity : displayPrice(p) ?? Infinity;
   const sort = f.sort || (intent.ascending?"prix-asc":"pertinence");
   if (sort === "prix-asc") results.sort((a, b) => price(a.p) - price(b.p));
   else if (sort === "prix-desc") results.sort((a, b) => price(b.p) - price(a.p));

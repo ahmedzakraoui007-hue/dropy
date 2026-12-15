@@ -32,10 +32,13 @@ export default function BasketTools({ items, labels }: {
     });
   }
 
+  const fragment = "#liste=" + serializeFavs(visible.map(({id,quantity})=>({id,quantity,price:null})));
+  const sharedUrl = ready ? location.origin + location.pathname + fragment : "";
+
   async function share() {
     setCopied(false);
     setFallback("");
-    const text = location.origin + location.pathname + "#liste=" + serializeFavs(visible.map(({id,quantity})=>({id,quantity,price:null})));
+    const text = sharedUrl;
     try {
       if (navigator.share) await navigator.share({ title: "Paramini", text });
       else {
@@ -64,6 +67,7 @@ export default function BasketTools({ items, labels }: {
       </details>
       <span role="status" className="text-xs text-ink-soft">{pending ? labels.updating : ""}</span>
       <button type="button" disabled={!ready} onClick={share} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand"><Share2 size={16} />{copied ? labels.copied : labels.share}</button>
+      {ready && !pending && <a className="ms-4 inline-flex min-h-11 items-center rounded-xl bg-brand-tint px-3 text-sm font-semibold text-brand-deep" href={"https://wa.me/?text=" + encodeURIComponent(sharedUrl)} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
       {fallback && <textarea readOnly aria-label={labels.share} className="w-full rounded-xl border p-3" value={fallback} onFocus={event => event.target.select()} />}
     </div>
   );

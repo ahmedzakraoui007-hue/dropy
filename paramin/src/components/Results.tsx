@@ -23,6 +23,7 @@ export default function Results({
   intro,
   children,
   between,
+  excluded,
   schema = false,
 }: {
   lang: Lang;
@@ -33,6 +34,7 @@ export default function Results({
   intro?: React.ReactNode;
   children?: React.ReactNode;
   between?: React.ReactNode;
+  excluded?: string[];
   schema?: boolean;
 }) {
   const { t } = getT(lang);
@@ -53,6 +55,7 @@ export default function Results({
     onlyCompared: params.compare === "1",
     sort,
     page: Number(params.page) || 1,
+    excluded: excluded ? new Set(excluded) : undefined,
     facets: true,
   });
 
@@ -165,7 +168,7 @@ export default function Results({
           ))}
         </div>
       </div>
-      {fixed.category && !params.min && !params.max && (
+      {(fixed.category || fixed.brand || fixed.shop) && !params.min && !params.max && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
           <span className="font-medium">{lang === "ar" ? "الحد الأقصى" : "Prix max."}</span>
           {[30, 50, 80].map(limit => (
@@ -219,7 +222,7 @@ export default function Results({
           {r.items.length ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
               {r.items.map((p, i) => (
-                <ProductCard key={p.id} p={p} t={t} lang={lang} priority={i < 4} />
+                <ProductCard offer={shop ? p.offers.find(o => o.shop === shop && o.inStock && o.price > 0) : undefined} key={p.id} p={p} t={t} lang={lang} priority={i < 4} />
               ))}
             </div>
           ) : (

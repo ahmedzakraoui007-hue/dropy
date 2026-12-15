@@ -70,7 +70,7 @@ export default function BrandInsights({ slug, name, lang, t }: { slug: string; n
                 <li key={w.shop} className="flex items-center gap-3 rounded-2xl border border-line bg-paper p-3">
                   <ShopAvatar id={w.shop} name={w.name} size={38} />
                   <span className="min-w-0">
-                    <Link href={`${lp(lang, "/recherche")}?shop=${w.shop}&brand=${slug}`} rel="nofollow" className="block truncate font-semibold hover:text-brand">
+                    <Link href={lp(lang, "/paras/" + w.shop) + "?brand=" + slug} className="block truncate font-semibold hover:text-brand">
                       {w.name}
                     </Link>
                     <span className="block text-xs text-ink-soft num">{t.brandWinLine(w.count, w.pct)}</span>

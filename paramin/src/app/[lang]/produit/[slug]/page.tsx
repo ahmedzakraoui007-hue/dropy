@@ -21,6 +21,7 @@ import ShareButtons from "@/components/ShareButtons";
 import { validGtin } from "@/lib/market";
 import JsonLd from "@/components/JsonLd";
 import ViewBeacon from "@/components/ViewBeacon";
+import PartnerRatings from "@/components/PartnerRatings";
 import PriceHistory from "@/components/PriceHistory";
 import { guidesForProduct } from "@/content/guides";
 import PriceAlertForm from "@/components/PriceAlertForm";
@@ -179,6 +180,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
           ) : null}
           <Remember slug={p.slug} title={p.title}/>
           <h1 dir="auto" className="mt-0.5 break-words text-xl font-semibold leading-snug md:text-[28px]">{p.title}</h1>
+          <PartnerRatings p={p} lang={lang} />
           </div>
           <p className="col-span-full order-last mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-soft">
             {p.size ? (

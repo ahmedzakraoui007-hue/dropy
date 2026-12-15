@@ -1,3 +1,4 @@
+import InstallApp from "@/components/InstallApp";
 import { getT } from "@/lib/i18n";
 import { WatchList } from "@/components/WatchList";
 import type { Lang } from "@/lib/site";
@@ -20,6 +21,7 @@ export default async function Page({
           ? "نقارن بأوّل سعر سجّلتو هنا من غير التوصيل. القائمة في المتصفّح هذا فقط، بلا إيميل تلقائي. حذف منتج لا يوقف التنبيه. لإلغائه استعمل الرابط في البريد."
           : "Évolution depuis l’ajout, hors livraison. Cette liste reste dans ce navigateur, sans e-mail automatique. Retirer un produit ne désactive pas une alerte. Utilisez le lien reçu par e-mail."}
       </p>
+      <InstallApp lang={lang} />
       <WatchList lang={lang} labels={process.env.PARAMIN_ALERTS === "0" ? undefined : { title: t.alertTitle, sub: t.alertSub, email: t.alertEmail, target: t.alertTarget, btn: t.alertBtn, ok: t.alertOk, err: t.alertErr, tooMany: t.alertTooMany, fail: t.alertFail, consent: t.alertConsent }} />
     </div>
   );

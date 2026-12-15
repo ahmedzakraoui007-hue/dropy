@@ -1,3 +1,4 @@
+import { campaigns } from "@/lib/campaign";
 import CompareOffers from "@/components/CompareOffers";
 import { delivered, shippingOf } from "@/lib/shipping";
 import BasketReturn from "@/components/BasketReturn";
@@ -67,6 +68,11 @@ export default async function ComparisonPage({
               : "Baisses de prix"}
         </Link>
       </div>
+      {!category && (
+        <nav className="mb-4 flex gap-2 overflow-x-auto pb-1 text-sm font-semibold">
+          {campaigns.map(id => <Link key={id} prefetch={false} href={lp(lang, "/comparer/" + id)} className="shrink-0 rounded-full border border-line bg-paper px-4 py-3 text-brand-deep hover:bg-brand-tint">{t.catNames[id]}</Link>)}
+        </nav>
+      )}
       <BasketReturn lang={lang} floating />
       {items.length ? (
         <CompareOffers
