@@ -6,11 +6,11 @@ import {CONTACT_EMAIL,lp,type Lang} from "@/lib/site";
 import {fmtDate} from "@/lib/i18n";
 
 export const metadata={robots:{index:false,follow:true}};
-export default async function Page({params,searchParams}:{params:Promise<{lang:Lang}>;searchParams:Promise<{brand?:string;shop?:string}>}){
+export default async function Page({params,searchParams}:{params:Promise<{lang:Lang}>;searchParams:Promise<{brand?:string;shop?:string;mode?:string}>}){
   const {lang}=await params;
   const sp=await searchParams;
   const ar=lang==="ar", t=(fr:string,arabic:string)=>ar?arabic:fr;
-  const mode=sp.brand!==undefined;
+  const mode=sp.mode==="brand" || sp.brand!==undefined;
   const list=mode?brands().map(b=>({id:b.slug,name:b.name})):activeShops();
   const selected=list.find(x=>x.id===(mode?sp.brand:sp.shop));
   const root=lp(lang,"/ajouter-ma-para");
@@ -40,6 +40,6 @@ export default async function Page({params,searchParams}:{params:Promise<{lang:L
     <p>{mode?t("Étude sur devis pour marques et distributeurs. Choisissez les références et la fréquence du rapport de disponibilité et d’écarts de prix. Les données de trafic privées restent confidentielles.","دراسة حسب الطلب للعلامات والموزعين. حدد المنتجات ودورية تقارير التوفر وفوارق الأسعار. بيانات الزيارات الخاصة تبقى سرية."):t("Utilisez votre adresse professionnelle. Notre équipe vérifie que vous représentez la boutique avant de donner accès aux données privées. Aucun plugin requis pour suivre les clics.","استعمل بريدك المهني. نتحقق من صفتك قبل إتاحة البيانات الخاصة. متابعة النقرات لا تتطلب إضافة.")}</p>
     {(mode||selected)&&<a className="inline-block rounded-xl bg-brand px-5 py-3 font-semibold text-white" href={"mailto:"+CONTACT_EMAIL+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(subject+"\n"+body+"\n")}>{action}</a>}
     <p className="text-sm">{t("Contact par email","التواصل بالبريد")} · {CONTACT_EMAIL}</p>
-    <Link className="block text-brand underline" href={root+"/diagnostic"+(mode?"":"?brand=")}>{mode?t("Je gère une boutique","أدير متجراً"):t("Je représente une marque","أمثل علامة")}</Link>
+    <Link className="block text-brand underline" href={root+"/diagnostic"+(mode?"":"?mode=brand")}>{mode?t("Je gère une boutique","أدير متجراً"):t("Je représente une marque","أمثل علامة")}</Link>
   </div>;
 }

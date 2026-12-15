@@ -18,7 +18,10 @@ try{
     await check();
     await p.locator('main a[href$="/diagnostic"]').first().click();
     for(const [mode,key] of [["shop","parahealth"],["brand","svr"]]){
-      if(mode==="brand")await p.goto(root+"/diagnostic?brand=",{waitUntil:"domcontentloaded"});
+      if(mode==="brand"){
+        await p.goto(root,{waitUntil:"domcontentloaded"});
+        await p.locator('main a[href$="/diagnostic?mode=brand"]').first().click();
+      }
       const select=p.locator("select[name="+mode+"]");
       await select.selectOption(key);
       await p.locator("main form button").click();

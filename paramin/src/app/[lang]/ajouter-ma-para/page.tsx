@@ -34,7 +34,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
         <p className="mt-3">{ar?"تحليل مجاني من العروض العامة، دون تسجيل.":"Diagnostic gratuit à partir des offres publiques, sans inscription."}</p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href={root} className="rounded-xl bg-white px-4 py-3 font-semibold text-brand-deep">{ar?"تحليل متجري":"Analyser ma boutique"}</Link>
-          <Link href={root+"?brand="} className="rounded-xl border border-white/50 px-4 py-3 font-semibold">{ar?"علامة أو موزّع":"Marque ou distributeur"}</Link>
+          <Link href={root+"?mode=brand"} className="rounded-xl border border-white/50 px-4 py-3 font-semibold">{ar?"علامة أو موزّع":"Marque ou distributeur"}</Link>
         </div>
       </section>
       <h2 className="mt-8 text-xl font-bold">{t.addTitle}</h2>
@@ -85,7 +85,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
         <div className="mt-6 rounded-2xl bg-mist p-5">
           <h3 className="font-bold">{ar?"دراسة السوق للعلامات والموزعين حسب الطلب":"Études sur devis pour marques et distributeurs"}</h3>
           <p className="my-2 text-sm">{ar?"توفّر المنتجات وفوارق الأسعار حسب تشكيلتك ودورية تختارها.":"Suivez la disponibilité de votre gamme et les écarts de prix dans les boutiques référencées. Le devis dépend du nombre de références et de la fréquence des relevés."}</p>
-          <Link href={root+"?brand="} className="inline-block py-2 font-semibold text-brand">{ar?"معاينة بيانات علامتي":"Voir les données de ma marque"}</Link>
+          <Link href={root+"?mode=brand"} className="inline-block py-2 font-semibold text-brand">{ar?"معاينة بيانات علامتي":"Voir les données de ma marque"}</Link>
         </div>
       </section>
       <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(lang === "ar" ? "Paramini : إدراج البارافارماسي متاعي" : "Paramini : référencer ma parapharmacie")}&body=${encodeURIComponent(t.addMsg)}`} className="mt-8 inline-flex items-center gap-2 rounded-md bg-brand px-5 py-3 font-medium text-paper hover:bg-brand-deep">
