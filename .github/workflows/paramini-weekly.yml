@@ -1,0 +1,33 @@
+name: Paramini bilans partenaires
+on:
+  schedule:
+    - cron: "17 7 * * 1,2"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: paramini-weekly
+  cancel-in-progress: false
+jobs:
+  reports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: paramin
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Bilans des partenaires inscrits
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SMTP_HOST: ${{ vars.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT }}
+          SMTP_USER: ${{ vars.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          PARAMIN_ALERT_FROM: ${{ vars.PARAMIN_ALERT_FROM }}
+        run: node scripts/weekly-partners.mjs ${{ github.event_name == 'schedule' && '--send' || '--verify' }}

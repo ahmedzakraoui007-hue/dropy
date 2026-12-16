@@ -309,3 +309,14 @@ test("diagnostic public hors exclusions, ruptures et prix périmés",()=>{
  products[0].offers[0].name="Soin 100 ml";
  assert.equal(diagnostic([products[0]],{},undefined,"a",now).available,0);
 });
+
+test("bilans partenaires bilingues, dédoublonnage et erreurs SMTP",async()=>{
+ const {weeklyMessage,processReports}=await import("./weekly-partners.mjs");
+ const row={shop:"a-b",week:"2026-12-07",lang:"fr",clicks:13,previous:7,impressions:55};
+ assert.match(weeklyMessage(row).text,/2026-12-13/);
+ assert.match(weeklyMessage({...row,lang:"ar"}).text,/tn\/ar\/espace-para/);
+ const done=[],claimed=new Set();
+ const result=await processReports([row,row,{...row,shop:"error"}],async r=>{if(claimed.has(r.shop))return false;claimed.add(r.shop);return true},async r=>{if(r.shop==="error")throw Error()},async(r,status)=>done.push(status));
+ assert.deepEqual(done,["sent","failed"]);
+ assert.deepEqual(result,{sent:1,failed:1});
+});

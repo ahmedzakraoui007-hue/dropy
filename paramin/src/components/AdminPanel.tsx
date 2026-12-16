@@ -279,6 +279,7 @@ export default function AdminPanel({
           </span>
         </div>
         <nav className="mt-5 flex gap-1 overflow-auto lg:mt-12 lg:flex-col">
+          <a href={(ar?"/ar":"")+"/espace-para/statistiques/crm"} className="shrink-0 rounded-xl bg-brand-tint p-3 font-semibold text-brand-deep">{t("CRM et virements","العملاء والتحويلات")}</a>
           {tabs.map((label, i) => {
             const Icon = icons[i];
             return (
