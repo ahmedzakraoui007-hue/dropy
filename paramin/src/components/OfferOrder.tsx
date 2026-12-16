@@ -1,6 +1,6 @@
 "use client";
 
-import { Children, createContext, useContext, useState, type ReactNode } from "react";
+import { Children, createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 const Limit = createContext(Infinity);
 const Order = createContext<number[] | null>(null);
@@ -11,6 +11,8 @@ export function OfferOrder({ totals, labels, children, ar }: {
   labels: { price: string; total: string; help: string };
   children: ReactNode;
 }) {
+  const [ready,enable]=useState(false);
+  useEffect(()=>enable(true),[]);
   const [all,expand]=useState(false);
   const [delivered, setDelivered] = useState(false);
   const indices = delivered ? totals.map((_, i) => i).sort((a, b) =>
@@ -22,7 +24,7 @@ export function OfferOrder({ totals, labels, children, ar }: {
       {totals.length > 1 && totals.some(value => value != null) && <div className="my-4">
         <div className="grid max-w-xl grid-cols-2 gap-1 rounded-2xl bg-mist p-1">
           {[false, true].map(total => (
-            <button key={String(total)} type="button" aria-pressed={total === delivered}
+            <button disabled={!ready} key={String(total)} type="button" aria-pressed={total === delivered}
               className="rounded-xl px-2 py-3 text-sm font-semibold aria-pressed:bg-brand aria-pressed:text-paper"
               onClick={() => setDelivered(total)}>
               {total ? labels.total : labels.price}
@@ -32,7 +34,7 @@ export function OfferOrder({ totals, labels, children, ar }: {
         {delivered && <p className="mt-2 text-sm text-ink-soft">{labels.help}</p>}
       </div>}
       <Limit.Provider value={all||totals.length<=6?Infinity:6}>{children}</Limit.Provider>
-      {totals.length>6&&<button type="button" className="my-3 w-full rounded-xl border border-brand py-3 font-semibold text-brand-deep" aria-expanded={all} onClick={()=>expand(!all)}>{ar?all?"عرض أقل":"عرض كل العروض":all?"Réduire la liste":"Voir toutes les offres"} · {totals.length}</button>}
+      {totals.length>6&&<button disabled={!ready} type="button" className="my-3 w-full rounded-xl border border-brand py-3 font-semibold text-brand-deep" aria-expanded={all} onClick={()=>expand(!all)}>{ar?all?"عرض أقل":"عرض كل العروض":all?"Réduire la liste":"Voir toutes les offres"} · {totals.length}</button>}
     </Order.Provider>
   );
 }
