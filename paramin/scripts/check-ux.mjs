@@ -1,0 +1,64 @@
+import {chromium} from "@playwright/test";
+import assert from "node:assert/strict";
+const base=process.argv[2]||"http://localhost:3276";
+const browser=await chromium.launch({channel:"chrome"});
+try{
+ for(const width of [390,360,1366]){
+  const ar=width===360;
+  const page=await browser.newPage({viewport:{width,height:844},isMobile:width<500,hasTouch:width<500});
+  page.setDefaultTimeout(45000);
+  const errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.route(/\/api\/(journey|view)|\/go\/|\/script.js/,r=>r.abort());
+  const root=base+(ar?"/ar":"");
+  const go=async path=>{
+   const r=await page.goto(root+path,{waitUntil:"domcontentloaded"});
+   assert(r.ok(),path+" "+r.status());
+   await page.waitForTimeout(900);
+   console.log(width,path,await page.evaluate(()=>document.body.scrollHeight));
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  };
+  const shot=async name=>{if(width===390)await page.screenshot({path:"data/newux-"+name+".png"})};
+  await go("/");
+  await shot("home");
+  await go("/produit/svr-sebiaclear-micro-peel-150ml-e0986ff7");
+  await shot("product");
+  await page.getByRole("button",{name:ar?"تكبير الصورة":"Agrandir la photo"}).click();
+  await page.locator("dialog[open]").waitFor();
+  await page.keyboard.press("Escape");
+  const more=page.getByRole("button",{name:ar?/عرض كل العروض/:/Voir toutes les offres/});
+  await more.click();
+  await page.getByRole("button",{name:ar?/عرض أقل/:/Réduire la liste/}).waitFor();
+  await page.context().addCookies([{name:"pm_fav",value:"e0986ff7%7Cd89e32e8",url:base}]);
+  await go("/favoris");
+  await shot("basket");
+  const best=page.locator("#single-basket");
+  await best.waitFor();
+  const y=await best.evaluate(e=>e.getBoundingClientRect().top);
+  console.log("basket y",y);
+  assert(y<740);
+  await page.locator('main button[aria-pressed=true]').last().click();
+  await page.getByRole("button",{name:ar?"تراجع":"Annuler",exact:true}).click();
+  await page.waitForFunction(()=>decodeURIComponent(document.cookie).includes("e0986ff7")&&decodeURIComponent(document.cookie).includes("d89e32e8"));
+  await page.getByText(ar?"متابعة مجموع السلّة":"Suivre le total de ce panier",{exact:true}).click();
+  await page.locator("main input[name=name]").fill("Test");
+  await page.locator("main select[name=days]").selectOption("30");
+  await page.getByRole("button",{name:ar?"حفظ روتيني":"Enregistrer ma routine"}).click();
+  await page.getByRole("link",{name:ar?"عرض روتيني":"Voir ma routine"}).waitFor();
+  await page.context().clearCookies({name:"pm_fav"});
+  await go("/suivi");
+  await page.getByText("Test",{exact:true}).waitFor();
+  await page.waitForFunction(()=>!!document.querySelector("main section p[role=status]")&&!document.querySelector("main section p[role=status]").textContent.includes("…"));
+  await page.getByRole("button",{name:ar?"استرجاع السلّة":"Reprendre le panier"}).click();
+  await page.waitForURL("**/favoris");
+  await best.waitFor();
+  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+  await page.context().setOffline(true);
+  await page.goto(root+"/recherche?q=offline",{waitUntil:"domcontentloaded"});
+  await page.getByText(ar?"لا يوجد اتصال بالإنترنت":"Connexion interrompue").waitFor();
+  await page.context().setOffline(false);
+  assert.deepEqual(errors,[]);
+  console.log(width,"OK");
+  await page.close();
+ }
+}finally{await browser.close()}

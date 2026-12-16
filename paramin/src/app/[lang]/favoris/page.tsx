@@ -1,3 +1,5 @@
+import Routine from "@/components/Routine";
+import BasketUndo from "@/components/BasketUndo";
 import { currentOffers } from "@/lib/current-offers";
 import BasketArea from "@/components/BasketArea";
 import BasketComparison from "@/components/BasketComparison";
@@ -91,21 +93,16 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
           <ShoppingBasket className="h-5 w-5 stroke-[2.5]" aria-hidden />
         </span>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{t.shortBasket}</h1>
+          <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{t.shortBasket}{products.length>0 && <span className="ms-2 text-lg text-brand">{products.reduce((n,p)=>n+p.quantity,0)}</span>}</h1>
           <p className="text-sm text-ink-soft">{t.favSub}</p>
         </div>
       </div>
 
-      <Link href={lp(lang, "/recherche")} className="mt-4 inline-flex rounded-xl bg-brand px-5 py-3 font-semibold text-paper hover:bg-brand-deep">{t.moreProducts}</Link>
-      <ImportList lang={lang} />
+      <BasketUndo ar={lang==="ar"}/>
       {favs.length > 0 && <section className="mt-6 rounded-2xl border border-line p-4">
         <h2 className="text-xl font-semibold">{t.compare}</h2>
         <p className="mt-1 text-sm text-ink-soft">{t.basketNote}</p>
         {showArea && <BasketArea area={area} ar={lang==="ar"}/>}
-        <BasketComparison products={products} settings={settings} lang={lang} area={area}/>
-        {products.length > 0 && <BasketTools labels={t.basketTools} items={products.map(p => ({
-          id: p.id, title: p.title, quantity: p.quantity, url: abs(lang, "/produit/" + p.slug),
-        }))} />}
         {favs.filter(f => !getProductById(f.id)).map(f => (
           <div key={f.id} className="mt-3 flex flex-wrap items-center gap-2">
             <span>{t.missingFavorite} ({f.id})</span>
@@ -136,7 +133,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
             <h3 className="font-medium text-brand-deep">{split ? t.singleBasket : t.knownBest} · {getShop(winner.shop)?.name ?? winner.shop}</h3>
             <p className="mt-1 text-3xl font-bold text-brand-deep"><bdi>{fmt(winner.total)} {cur}</bdi></p>
             <p className="mt-1 text-sm">{t.subtotal} · {fmt(winner.subtotal)} {cur} · {t.shippingCost} · {fmt(winner.ship)} {cur}</p>
-            {gap > 0 && <p className="mt-2 text-sm font-medium">{lang==="ar" ? "باقي للتوصيل المجاني" : "Montant restant pour la livraison offerte"} · {fmt(gap)} {cur}</p>}
+            {gap > 0 && gap <= Math.min(20,winner.subtotal*0.25) && <p className="mt-2 text-sm font-medium">{lang==="ar" ? "باقي للتوصيل المجاني" : "Montant restant pour la livraison offerte"} · {fmt(gap)} {cur}</p>}
             {buy(winner)}
             <ul className="mt-4 divide-y divide-line rounded-xl bg-paper px-4">
               {automatic(winner.shop) && winner.lines.map(line => (
@@ -156,7 +153,15 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
             {alternatives}
           </details>
         ) : alternatives}
+        {complete && <Routine lang={lang} area={area} save/>}
+        <BasketComparison products={products} settings={settings} lang={lang} area={area}/>
+        {products.length > 0 && <BasketTools labels={t.basketTools} items={products.map(p => ({
+          id: p.id, title: p.title, quantity: p.quantity, url: abs(lang, "/produit/" + p.slug),
+        }))} />}
       </section>}
+      <Link href={lp(lang, "/recherche")} className="mt-4 inline-flex rounded-xl bg-brand-tint px-5 py-3 font-semibold text-brand-deep">{t.moreProducts}</Link>
+      <ImportList lang={lang} />
+
       {items.length ? (
         <>
           <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

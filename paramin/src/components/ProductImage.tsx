@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 const big = (url: string) => url.replace(/-\d{2,4}x\d{2,4}(?=\.(?:jpe?g|png|webp|gif)(?:\?|$))/i, "");
 
 export default function ProductImage({ images, alt, className = "", lazy = true, large = false, priority = false }: { images: string[]; alt: string; className?: string; lazy?: boolean; large?: boolean; priority?: boolean }) {
-  const list = large ? [...new Set(images.flatMap((u) => [big(u), u]))] : images;
+  const sorted=[...images].sort((a,b)=>Number(/black[-_]?friday|destock|soldes|flash[-_]?sale/i.test(a))-Number(/black[-_]?friday|destock|soldes|flash[-_]?sale/i.test(b)));
+  const list = large ? [...new Set(sorted.flatMap((u) => [big(u), u]))] : sorted;
   const [i, setI] = useState(0);
   const ref = useRef<HTMLImageElement>(null);
 

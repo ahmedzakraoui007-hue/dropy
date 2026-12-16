@@ -91,6 +91,7 @@ export function WatchList({ lang, labels }: { lang: Lang; labels?: Labels }) {
   > | null>(null);
   const [error, setError] = useState(false);
   const ar = lang === "ar";
+  const [returned,restock]=useState<string[]>([]);
   const [notify, setNotify] = useState(false);
   const [supported, setSupported] = useState(false);
   useEffect(() => {
@@ -104,17 +105,18 @@ export function WatchList({ lang, labels }: { lang: Lang; labels?: Labels }) {
     const check = () => {
       if (document.visibilityState !== "visible") return;
       try {
-        const drops = rows.filter(r => r.now != null && r.was != null && r.now < r.was);
+        const drops = rows.filter(r => r.now != null && (returned.includes(r.id) || r.was == null || r.now < r.was));
         const signature = drops.map(r => r.id + ":" + r.now).sort().join(",");
-        if (!signature || localStorage.getItem("pm-notified") === signature) return;
-        new Notification(ar ? "انخفاض الأسعار في باراميني" : "Baisse de prix sur Paramini", {
-          body: drops.length + (ar ? " من المنتجات المتابَعة بسعر أقل" : " produit(s) suivi(s) moins cher(s)"), tag: "paramini-prices"
+        if (!signature) {localStorage.removeItem("pm-notified");return;}
+        if ( localStorage.getItem("pm-notified") === signature) return;
+        new Notification(ar ? "مستجدات باراميني" : "Actualités de vos produits Paramini", {
+          body: drops.length + (ar ? " منتجات بسعر أقل أو متوفّرة مجدداً" : " produit(s) en baisse ou de nouveau disponible(s)"), tag: "paramini-prices"
         });
         localStorage.setItem("pm-notified", signature);
       } catch { setSupported(false); }
     };
     check();
-  }, [rows, notify, ar]);
+  }, [rows, notify, ar, returned]);
   const [retry, setRetry] = useState(0);
   const fmt = (n: number) =>
     n.toFixed(3).replace(".", ",") + (ar ? " د.ت" : " DT");
@@ -123,7 +125,14 @@ export function WatchList({ lang, labels }: { lang: Lang; labels?: Labels }) {
     async function update() {
       try {
         const data = await watchPrices(serializeFavs(read()));
-        if (active) setRows(data);
+        if (active) {
+          try{
+            const unavailable=JSON.parse(localStorage.getItem("pm-unavailable")||"[]");
+            restock(data.filter(x=>x.now!==null&&Array.isArray(unavailable)&&unavailable.includes(x.id)).map(x=>x.id));
+            localStorage.setItem("pm-unavailable",JSON.stringify(data.filter(x=>x.now===null).map(x=>x.id)));
+          }catch{}
+          setRows(data);
+        }
       } catch {
         if (active) setError(true);
       }
@@ -179,7 +188,7 @@ export function WatchList({ lang, labels }: { lang: Lang; labels?: Labels }) {
         } catch { setSupported(false); }
       }}>
       {notify ? (ar ? "إيقاف تنبيهات المتصفّح" : "Désactiver les notifications du navigateur") :
-        (ar ? "نبّهني عند فتح القائمة إذا انخفض السعر" : "Signaler les baisses à l’ouverture de ma liste")}
+        (ar ? "نبّهني عند فتح القائمة إذا انخفض السعر أو عاد المنتج" : "Signaler les baisses à l’ouverture de ma liste et les retours en stock")}
     </button>}
     <ul className="divide-y divide-line">
       {rows.map((r) => {
@@ -204,7 +213,7 @@ export function WatchList({ lang, labels }: { lang: Lang; labels?: Labels }) {
                     : "Aucune offre récente"
                   : fmt(r.now)}
               </span>
-              {r.was == null && r.now != null && (
+              {(r.was == null || returned.includes(r.id)) && r.now != null && (
                 <span className="rounded-full bg-brand-tint px-2 py-1 text-xs font-semibold text-brand-deep">
                   {ar ? "رجع متوفّر" : "De nouveau disponible"}
                 </span>

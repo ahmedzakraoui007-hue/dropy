@@ -9,6 +9,7 @@ export default function InstallApp({lang}: {lang: Lang}) {
   const [event, setEvent] = useState<InstallEvent>();
   const [ios, setIos] = useState(false);
   useEffect(() => {
+    if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("/paramini-sw.js").catch(()=>{});
     if (matchMedia("(display-mode: standalone)").matches) return;
     setIos(/iphone|ipad/i.test(navigator.userAgent));
     function capture(e: Event) {

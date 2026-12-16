@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Clock, Search, Tag, LayoutGrid, X } from "lucide-react";
+import { Mic, ScanBarcode, Clock, Search, Tag, LayoutGrid, X } from "lucide-react";
 
 type Suggest = {
   products: { slug: string; title: string; brand: string | null; image: string | null; price: number | null; shops: number; inStock: boolean }[];
@@ -43,6 +43,29 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
   const big = size === "lg";
+  const [voice,available]=useState(false);
+  const [listening,listen]=useState(false);
+  const [problem,fail]=useState(false);
+  type Speech={lang:string;start:()=>void;abort:()=>void;onresult:(e:{results:{transcript:string}[][]})=>void;onerror:()=>void;onend:()=>void};
+  const speech=useRef<Speech|null>(null);
+  useEffect(()=>{
+    if(!big)return;
+    const w=window as Window & {SpeechRecognition?:new()=>Speech;webkitSpeechRecognition?:new()=>Speech};
+    const Recognition=w.SpeechRecognition||w.webkitSpeechRecognition;
+    if(!Recognition)return;
+    try{speech.current=new Recognition();available(true)}catch{return}
+    return ()=>speech.current?.abort();
+  },[big]);
+  function dictate(){
+    const r=speech.current;
+    if(!r)return;
+    if(listening){r.abort();return}
+    r.lang=lang==="ar"?"ar-TN":"fr-FR";
+    r.onresult=e=>{setQ(e.results[0][0].transcript.trim().slice(0,120));setOpen(true);inputRef.current?.focus()};
+    r.onend=()=>listen(false);
+    r.onerror=()=>{fail(true);listen(false)};
+    try{fail(false);r.start();listen(true)}catch{fail(true);listen(false)}
+  }
 
   useEffect(() => {
     const term = q.trim();
@@ -153,7 +176,7 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
             setOpen(true);
           }}
           onKeyDown={onKey}
-          placeholder={labels.placeholder}
+          placeholder={big?(lang==="ar"?"منتج أو علامة":"Produit ou marque"):labels.placeholder}
           aria-label={labels.placeholder}
           aria-expanded={showPanel}
           aria-controls={showPanel ? listId : undefined}
@@ -167,11 +190,14 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
             <X className="h-4 w-4" />
           </button>
         ) : null}
+        {big&&!q&&<a href={prefix+"/scanner"} aria-label={lang==="ar"?"مسح المنتج":"Scanner un produit"} className="grid w-11 shrink-0 place-items-center text-brand-deep sm:hidden"><ScanBarcode size={20}/></a>}
         <button aria-label={labels.button} className="grid min-w-12 shrink-0 place-items-center bg-brand px-3 font-semibold text-paper transition hover:bg-brand-deep sm:px-5">
           <Search className="size-5 sm:hidden" aria-hidden />
           <span className="hidden sm:inline">{labels.button}</span>
         </button>
       </form>
+      {big&&voice&&<button type="button" aria-pressed={listening} className="mt-1 inline-flex min-h-11 items-center gap-2 px-2 text-sm font-semibold text-brand-deep" onClick={dictate}><Mic size={16}/>{listening?(lang==="ar"?"إيقاف":"Arrêter"):(lang==="ar"?"بحث صوتي":"Dicter ma recherche")}</button>}
+      {problem&&<p role="status" className="text-sm">{lang==="ar"?"تعذر الإملاء. اكتب بحثك.":"Dictée indisponible. Saisissez votre recherche."}</p>}
 
       {showPanel ? (
         <div id={listId} role="listbox" aria-label={labels.placeholder} className="absolute inset-x-0 top-full z-50 mt-1 max-h-[min(55dvh,26rem)] overflow-auto overscroll-contain rounded-2xl border border-line bg-paper py-2 shadow-lg">

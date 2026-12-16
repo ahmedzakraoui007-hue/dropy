@@ -34,6 +34,7 @@ type Row = {
 };
 type Point = { point: string; n: number; previous: number };
 type Report = {
+  steps?:{name:string;reached:number;exits:number}[];
   flags: number;
   review: { name: string; href: string; volume: boolean }[];
   shipping?: {checked:string;rows:{id:string;name:string;state:string;fees:number[];thresholds:number[];sources:string[];checks:{url:string;status:number}[];configured:{fee:number|null;freeFrom:number|null}}[]};
@@ -356,6 +357,16 @@ export default function AdminPanel({
         {tab === 0 && (
           <>
             <BusinessPlan ar={ar} stores={d.shops.length}/>
+            {d.steps?.length ? <section className={card}>
+             <h2 className="font-semibold">{t("Parcours sans clic marchand","مسارات دون نقرة نحو المتجر")}</h2>
+             <p className="my-2 text-sm">{t("Sessions inactives depuis 30 min sans clic marchand après chaque étape. Les groupes peuvent se recouper.","جلسات غير نشطة منذ 30 دقيقة دون انتقال للمتجر بعد كل مرحلة. قد تتداخل المجموعات.")}</p>
+             {Object.entries({search:t("Recherche","البحث"),view:t("Fiche produit","صفحة المنتج"),compare:t("Comparateur","المقارنة"),add:t("Ajout","الإضافة"),basket:t("Panier","السلّة")}).map(([k,label])=>{
+               const s=d.steps?.find(x=>x.name===k);
+               if(!s)return null;
+               const lost=s.reached-s.exits;
+               return <div key={k} className="my-3 text-sm"><div className="flex justify-between gap-2"><span>{label}</span><b dir="ltr">{lost} / {s.reached} · {pct(lost,s.reached)}</b></div><div className="mt-1 h-2 rounded-full bg-mist"><div className="h-full rounded-full bg-deal" style={{width:pct(lost,s.reached).replace(" ","")}}/></div></div>
+             })}
+            </section>:null}
             <section className={card}>
               <h2 className="font-semibold">
                 {t("Priorités du jour", "أولويات اليوم")}

@@ -15,7 +15,7 @@ import { brandCategories, displayPrice, fmt, usualSaving, getCatalog, getProduct
 import { fmtDate, getT } from "@/lib/i18n";
 import { abs, alternates, fullImage, lp, type Lang } from "@/lib/site";
 import ProductCard from "@/components/ProductCard";
-import ProductImage from "@/components/ProductImage";
+import PhotoZoom from "@/components/PhotoZoom";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import ShareButtons from "@/components/ShareButtons";
 import { validGtin } from "@/lib/market";
@@ -171,7 +171,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
 
       <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-2 md:gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-10 [&>*]:min-w-0">
         <div className="mx-auto aspect-square w-full max-w-[240px] rounded-xl border border-line bg-paper p-1 md:max-w-none md:p-6">
-          <ProductImage images={p.images} alt={p.title} lazy={false} priority className="h-full w-full object-contain" />
+          <PhotoZoom key={p.id} images={p.images} title={p.title} ar={lang==="ar"}/>
         </div>
 
         <div className="contents md:block">
@@ -265,7 +265,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
         <h2 id="offres" className="scroll-mt-40 border-b border-line pb-2 text-lg font-semibold md:text-xl">
           {t.offersTitle} <span className="text-base font-normal text-ink-soft">· {t.offersSub(shown.length)}</span>
         </h2>
-        <OfferOrder totals={inStock.map(o => ship.get(o.shop)?.total ?? null)} labels={{ price: t.bareSort, total: t.deliveredSort, help: t.sortHelp }}>
+        <OfferOrder ar={lang==="ar"} totals={inStock.map(o => ship.get(o.shop)?.total ?? null)} labels={{ price: t.bareSort, total: t.deliveredSort, help: t.sortHelp }}>
         <ul className="mt-3 space-y-3 md:hidden">
           <OrderedRows>{shown.map((o) => {
             const best = o.inStock && o === cheapest;

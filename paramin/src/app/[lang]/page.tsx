@@ -26,7 +26,7 @@ import Faq from "@/components/Faq";
 
 export const revalidate = 3600;
 
-const ROWS = ["solaire", "visage", "bebe-maman", "cheveux", "complements"];
+const ROWS = ["solaire", "visage"];
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
 
@@ -140,7 +140,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
   const s = stats();
   const [sponsorships,settings]=await Promise.all([getSponsorships(),getShopSettings()]);
   const sponsor = pickSponsor(sponsorships, "home");
-  const demand = demandProducts(DEMAND, 14);
+  const demand = demandProducts(DEMAND, 8);
   const used = new Set(demand.map((p) => p.id));
   const deals = everydayDeals(30).filter((p) => !used.has(p.id));
   const grid = deals.slice(0, 10);
@@ -151,12 +151,12 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
   const check=ex?assess(ex,settings):null;
   const exStock = check && !check.conflict && !check.unusual ? check.offers : [];
   const rows = ROWS.map((c) => {
-    const items = popularIn(c, 10, used);
+    const items = popularIn(c, 6, used);
     items.forEach((p) => used.add(p.id));
     return { c, items };
   }).filter((r) => r.items.length >= 4);
   const cats = categoryCounts();
-  const topBrands = brands().slice(0, 40);
+  const topBrands = brands().slice(0, 18);
   const shops = [...activeShops()].sort((a, b) => b.offers - a.offers);
   const seo = homeSeo[lang];
   const v = { count: s.products.toLocaleString("fr-FR"), shops: s.shops, year: new Date().getFullYear() };
@@ -194,7 +194,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
 
         </div>
         {ex && exStock.length >= 2 ? (
-          <Link href={lp(lang, `/produit/${ex.slug}`)} className="group relative block rounded-2xl border border-line bg-paper p-4 sm:p-6 shadow-[0_18px_40px_-20px_rgba(6,122,52,0.45)] transition hover:shadow-xl">
+          <Link href={lp(lang, `/produit/${ex.slug}`)} className="group relative hidden sm:block rounded-2xl border border-line bg-paper p-4 sm:p-6 shadow-[0_18px_40px_-20px_rgba(6,122,52,0.45)] transition hover:shadow-xl">
             <p className="text-xs font-semibold uppercase tracking-wide text-brand">{t.exampleTitle}</p>
             <div className="mt-3 flex items-center gap-4">
               <span className="h-16 w-16 shrink-0 sm:h-24 sm:w-24">
@@ -220,7 +220,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
 
       <BasketReturn lang={lang}/>
       <RecentlyViewed lang={lang}/>
-      <nav className="pt-8" aria-label={t.categories}>
+      <nav className="pt-4 sm:pt-8" aria-label={t.categories}>
         <ul className="scrollbar-none -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-6">
           {CATEGORY_IDS.filter((c) => c !== "autres" && cats[c]).map((c, i) => (
             <li key={c} className="w-[29%] shrink-0 snap-start sm:w-auto">
@@ -265,7 +265,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
           <SectionHead title={t.demandTitle} sub={t.demandSub} icon={Flame} tone="brand" />
           <Carousel label={t.demandTitle} prev={t.prev} next={t.next}>
             {demand.map((p, i) => (
-              <ProductCard key={p.id} p={p} t={t} lang={lang} priority={i < 4} />
+              <ProductCard key={p.id} p={p} t={t} lang={lang} priority={i < 2} />
             ))}
           </Carousel>
         </Band>
@@ -309,7 +309,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
       <Band tone="violet">
         <SectionHead title={t.guidesHome} sub={t.guidesHomeSub} href={lp(lang, "/guides")} more={t.seeAll} icon={BookOpen} tone="violet" />
         <ul className="grid grid-cols-1 gap-2.5 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          {GUIDES.slice(0, 12).map((g, i) => (
+          {GUIDES.slice(0, 6).map((g, i) => (
             <li key={g.slug}>
               <Link href={lp(lang, `/guide/${g.slug}`)} className="group flex items-center gap-3 rounded-xl bg-paper px-3 py-3 font-medium shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-bold text-white num" style={{ background: CAT_COLORS[i % CAT_COLORS.length] }}>
@@ -362,6 +362,8 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
         </div>
         <div>
           <SectionHead title={t.shopsBlock} href={lp(lang, "/paras")} more={t.seeAll} />
+          <details className="rounded-xl border border-line px-4">
+            <summary className="cursor-pointer py-3 font-semibold text-brand-deep">{lang==="ar"?"عرض كل المتاجر":"Afficher les boutiques"} · {shops.length}</summary>
           <ul className="divide-y divide-line text-sm">
             {shops.map((sh) => (
               <li key={sh.id} className="flex items-center justify-between py-1.5">
@@ -372,6 +374,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
               </li>
             ))}
           </ul>
+          </details>
           <p className="mt-4 rounded-lg border border-line p-4 text-sm">
             {t.paraLine}{" "}
             <Link href={lp(lang, "/ajouter-ma-para")} className="font-medium text-brand hover:underline">

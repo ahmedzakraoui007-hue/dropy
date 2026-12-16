@@ -2,13 +2,16 @@
 
 import { Children, createContext, useContext, useState, type ReactNode } from "react";
 
+const Limit = createContext(Infinity);
 const Order = createContext<number[] | null>(null);
 
-export function OfferOrder({ totals, labels, children }: {
+export function OfferOrder({ totals, labels, children, ar }: {
+  ar:boolean;
   totals: (number | null)[];
   labels: { price: string; total: string; help: string };
   children: ReactNode;
 }) {
+  const [all,expand]=useState(false);
   const [delivered, setDelivered] = useState(false);
   const indices = delivered ? totals.map((_, i) => i).sort((a, b) =>
     (totals[a] ?? Infinity) - (totals[b] ?? Infinity) || a - b
@@ -28,7 +31,8 @@ export function OfferOrder({ totals, labels, children }: {
         </div>
         {delivered && <p className="mt-2 text-sm text-ink-soft">{labels.help}</p>}
       </div>}
-      {children}
+      <Limit.Provider value={all||totals.length<=6?Infinity:6}>{children}</Limit.Provider>
+      {totals.length>6&&<button type="button" className="my-3 w-full rounded-xl border border-brand py-3 font-semibold text-brand-deep" aria-expanded={all} onClick={()=>expand(!all)}>{ar?all?"عرض أقل":"عرض كل العروض":all?"Réduire la liste":"Voir toutes les offres"} · {totals.length}</button>}
     </Order.Provider>
   );
 }
@@ -36,5 +40,6 @@ export function OfferOrder({ totals, labels, children }: {
 export function OrderedRows({ children }: { children: ReactNode }) {
   const indices = useContext(Order);
   const rows = Children.toArray(children);
-  return indices ? indices.map(i => rows[i]) : rows;
+  const ordered=indices?[...indices.map(i=>rows[i]),...rows.slice(indices.length)]:rows;
+  return ordered.slice(0,useContext(Limit));
 }
