@@ -23,12 +23,14 @@ export default function PriceAlertForm({
   lang,
   labels,
   inline = false,
+  low,
 }: {
   price: number;
   product: string;
   lang: string;
   labels: Labels;
   inline?: boolean;
+  low?:number;
 }) {
   const prefix = inline ? "alert-" + product : "alert";
   const [email, setEmail] = useState("");
@@ -56,6 +58,9 @@ export default function PriceAlertForm({
       </h2>
       <p className="mt-1 text-sm text-ink-soft">{labels.sub}</p>
       <div className="mt-3 flex flex-wrap gap-2">
+        {low!=null && low>0 && low<price && <button id="low-target" type="button" aria-pressed={value===low.toFixed(3)} onClick={()=>setValue(low.toFixed(3))} className="scroll-mt-40 min-h-11 rounded-xl border border-brand px-3 text-sm text-brand-deep aria-pressed:bg-brand-tint">
+          {ar?"أدنى سعر في 30 يوم":"Plus bas sur 30 jours"} · <bdi>{low.toFixed(3)} {ar?"د.ت":"DT"}</bdi>
+        </button>}
         {[0, 5, 10].map((pct) => {
           const v = pct
             ? (Math.floor(Math.round(price * 1000) * (100 - pct) / 100) / 1000).toFixed(3)

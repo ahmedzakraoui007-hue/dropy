@@ -86,7 +86,14 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   const giftDeal = cheapest && !cheapest.gift ? inStock.find((o) => o.gift && o.price <= Math.min(cheapest.price * 1.05, cheapest.price + 3)) ?? null : null;
   const avg = inStock.length ? inStock.reduce((a, o) => a + o.price, 0) / inStock.length : null;
   const ppu = pricePerUnit(p, cheapest?.price ?? null);
-  const sizes = otherSizes(r.product);
+  const sizes = otherSizes(r.product).flatMap(s=>{
+    const offer=s.offers.find(o=>o.inStock && !settings[o.shop]?.excluded_products?.includes(s.id) && Date.parse(o.checkedAt??"")>=Date.now()-72*3600000);
+    if(!offer || (s.inStockCount>=4 && s.medianPrice && offer.price<s.medianPrice*0.4))return [];
+    const unit=pricePerUnit(s,offer.price);
+    const relative=ppu && unit && ppu.unit===unit.unit && !priceWarning && Date.parse(cheapest?.checkedAt??"")>=Date.now()-72*3600000 ? unit.value/ppu.value : null;
+    return [{...s,price:offer.price,unit,relative}];
+  }).sort((a,b)=>(a.relative??Infinity)-(b.relative??Infinity)||a.price-b.price);
+  const saving=sizes[0]?.relative!=null ? Math.floor(100*(1-sizes[0].relative)) : 0;
   const similar = search({ category: p.category, brand: p.brandSlug ?? undefined, perPage: 14, onlyCompared: true })
     .items.filter((x) => x.id !== p.id && !sizes.some((s) => s.id === x.id))
     .slice(0, 6);
@@ -107,14 +114,15 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
           </div>
 
           {sizes.length ? (
-            <div className="mt-6">
+            <div id="formats" className="mt-6 scroll-mt-28">
               <p className="text-sm font-medium">{t.otherSizes}</p>
               <ul className="mt-2 divide-y divide-line rounded-md border border-line text-sm">
                 {sizes.slice(0, 5).map((s) => (
                   <li key={s.id}>
                     <Link href={lp(lang, `/produit/${s.slug}`)} className="flex items-center justify-between gap-3 px-3 py-2 hover:bg-mist">
-                      <span className="truncate" dir="auto">{s.title}</span>
-                      <span className="shrink-0 font-medium num">{fmt(displayPrice(s))} {cur}</span>
+                      <span className="min-w-0 break-words" dir="auto">{s.title}</span>
+                      <span className="shrink-0 font-medium num">{fmt(s.price)} {cur}
+                        {s.unit && <small className="block text-ink-soft">{fmt(s.unit.value)} {cur} {t.perUnit[s.unit.unit]}</small>}</span>
                     </Link>
                   </li>
                 ))}
@@ -129,6 +137,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
     history.series.length > 1 && Date.parse(history.series[0][0]) <= Date.now() - 30 * 86400000 &&
     history.low30 && history.high30 && cheapest.price <= history.low30[1] && cheapest.price < history.high30[1];
 
+  const targetLow = !priceWarning && history.low30 && cheapest && history.low30[1]<cheapest.price && history.series.length>1 && Date.parse(cheapest.checkedAt??"")>=Date.now()-72*3600000 ? history.low30[1] : undefined;
   const ld = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -181,7 +190,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
               {p.brand}
             </Link>
           ) : null}
-          <Remember slug={p.slug} title={p.title}/>
+          <Remember brand={p.brand || undefined} brandSlug={p.brandSlug || undefined} slug={p.slug} title={p.title}/>
           <h1 dir="auto" className="mt-0.5 break-words text-xl font-semibold leading-snug md:text-[28px]">{p.title}</h1>
           <PartnerRatings p={p} lang={lang} />
           </div>
@@ -214,7 +223,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
           </div>
 
           {cheapest ? (
-            <div id="best-price" className="col-span-full mt-2 md:mt-5 rounded-2xl border border-brand/20 bg-paper p-4 shadow-sm md:p-5">
+            <div id="best-price" className="col-span-full mt-2 md:mt-5 rounded-3xl border border-brand/20 bg-gradient-to-br from-brand-tint via-paper to-paper p-4 shadow-sm md:p-5">
               <p className="text-sm text-ink-soft">
                 {t.bestPrice} {t.at} <Link prefetch={false} href={lp(lang, "/paras/" + cheapest.shop)} className="font-medium text-ink underline underline-offset-4">{shopName(cheapest.shop)}</Link>
               </p>
@@ -246,6 +255,10 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                 </a>
               )}
               {inStock.length > 1 && <a className="mt-2 block py-3 text-center text-sm font-semibold text-brand underline underline-offset-4" href="#offres">{t.offerCount(inStock.length)}</a>}
+              {(saving>0 || targetLow!=null) && <div className="mt-2 divide-y divide-line border-t border-line text-sm font-medium text-brand-deep">
+                {saving>0 && <a href="#formats" className="block py-3 hover:underline">{lang==="ar"?"حجم آخر أوفر بنفس الكمية":"Autre format à quantité égale"} · <bdi>−{saving}%</bdi></a>}
+                {targetLow!=null && process.env.PARAMIN_ALERTS!=="0" && <a href="#low-target" className="block py-3 hover:underline">{lang==="ar"?"اضبط تنبيه على أدنى سعر في 30 يوم":"Choisir le plus bas sur 30 jours comme seuil"} · <bdi>{fmt(targetLow)} {cur}</bdi></a>}
+              </div>}
               {giftDeal ? (
                 <p className="mt-3 flex items-start gap-2 rounded-lg bg-deal-tint px-3 py-2 text-sm font-medium text-deal">
                   <Gift className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
@@ -440,7 +453,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
       <FeedbackBoundary fallback={null}><Feedback product={p.id} ar={lang==="ar"}/></FeedbackBoundary>
       <PriceHistory {...history} now={cheapest?.price ?? null} t={t} lang={lang} />
       {process.env.PARAMIN_ALERTS !== "0" && cheapest ? (
-        <PriceAlertForm price={cheapest.price} product={p.id} lang={lang} labels={{ title: t.alertTitle, sub: t.alertSub, email: t.alertEmail, target: t.alertTarget, btn: t.alertBtn, ok: t.alertOk, err: t.alertErr, tooMany: t.alertTooMany, fail: t.alertFail, consent: t.alertConsent }} />
+        <PriceAlertForm low={targetLow} price={cheapest.price} product={p.id} lang={lang} labels={{ title: t.alertTitle, sub: t.alertSub, email: t.alertEmail, target: t.alertTarget, btn: t.alertBtn, ok: t.alertOk, err: t.alertErr, tooMany: t.alertTooMany, fail: t.alertFail, consent: t.alertConsent }} />
       ) : null}
 
       <section className="mt-10 max-w-4xl">
@@ -485,11 +498,11 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate text-xs text-ink-soft">
-                {t.bestPrice} · {shopName(cheapest.shop)}
+                {bestDelivered ? (lang==="ar"?"مع التوصيل":"Livraison incluse") : (lang==="ar"?"دون التوصيل":"Hors livraison")} · {shopName(bestDelivered?.shop ?? cheapest.shop)}
               </p>
-              <p className="text-lg font-semibold leading-tight text-brand num">{fmt(cheapest.price)} {cur}</p>
+              <p className="text-lg font-semibold leading-tight text-brand num">{fmt(bestDelivered?.total ?? cheapest.price)} {cur}</p>
             </div>
-            <a href={`/go/${p.id}/${cheapest.shop}`} rel="nofollow sponsored noopener" target="_blank" className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-brand px-4 py-2.5 text-sm font-medium text-paper">
+            <a href={`/go/${p.id}/${bestDelivered?.shop ?? cheapest.shop}`} rel="nofollow sponsored noopener" target="_blank" className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-brand px-4 py-2.5 text-sm font-medium text-paper">
               {t.seeOffer} <ExternalLink className="h-4 w-4" />
             </a>
           </div>

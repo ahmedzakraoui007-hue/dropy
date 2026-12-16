@@ -44,8 +44,11 @@ export const norm = (s: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
-const SIZE_WORDS = /\b\d+(?:[.,]\d+)?\s?(?:ml|g|gr|l|cl|mg|caps|capsules|gelules|comprimes|cp|sachets|ampoules)\b|\b\d+\b/g;
-const baseKey = (p: Product) => (p.brandSlug ? `${p.brandSlug}|${norm(p.title).replace(SIZE_WORDS, " ").replace(/\s+/g, " ").trim()}` : "");
+const SIZE_WORDS = /\b\d+(?:[.,]\d+)?\s*(?:ml|g|gr|kg|l|cl|caps|capsules|gelules|comprimes|cp|sachets|ampoules)\b/gi;
+export function formatFamily(p: Pick<Product,"brandSlug"|"title"|"category">) {
+  const title=norm(p.title.replace(SIZE_WORDS," ").replace(/\+/g," plus "));
+  return p.brandSlug && title ? [p.brandSlug,p.category,title].join("|") : "";
+}
 
 function empty(): Indexed {
   return { generatedAt: new Date(0).toISOString(), shops: [], products: [], hay: [], bySlug: new Map(), byId: new Map(), byBase: new Map(), shopMap: new Map(), mtime: 0 };
@@ -95,7 +98,7 @@ function load(): Indexed {
       if (byBase) return byBase;
       byBase = new Map<string, Product[]>();
       for (const product of c.products) {
-        const key = baseKey(product);
+        const key = formatFamily(product);
         if (!key) continue;
         const group = byBase.get(key);
         if (group) group.push(product);
@@ -159,6 +162,12 @@ export function pricePerUnit(p: Pick<Product,"size"|"title"|"minPrice">, price =
 }
 
 const vocabulary = new Map([
+  ["ecrant","solaire"], ["ekran","solaire"], ["sunblock","solaire"],
+  ["ch3ar cheye7","cheveux sec"], ["ch3ar yti7","chute cheveux"], ["tas9ot cha3r","chute cheveux"],
+  ["cha3r","cheveux"], ["wejh","visage"], ["wajh","visage"], ["bichra dehnia","peau grasse"],
+  ["تساقط الشعر","chute cheveux"], ["شعري يطيح","chute cheveux"],
+  ["كريم وجه","creme visage"], ["شامبوان","shamp"], ["لاروش بوزاي","la roche posay"],
+  ["ceravae","cerave"], ["ceravee","cerave"], ["bioderam","bioderma"], ["la rocheposay","la roche posay"],
   ["للشعر الجاف", "cheveux sec"], ["شعر جاف", "cheveux sec"], ["للشعر", "cheveux"],
   ["للبشرة الدهنية","peau grasse"], ["بشرة دهنية","peau grasse"], ["بشرة جافة","peau seche"],
   ["صابون","savon"], ["زدادة","bebe"], ["كريم شمس","solaire"], ["واقي","solaire"],
@@ -384,9 +393,9 @@ export function suggest(q: string, catNames: Record<string, string>) {
 
 export function otherSizes(p: Product, limit = 8) {
   const c = load();
-  const key = baseKey(p);
+  const key = formatFamily(p);
   if (!key) return [];
-  return (c.byBase.get(key) || []).filter((x) => x.id !== p.id).sort((a, b) => b.inStockCount - a.inStockCount).slice(0, limit);
+  return (c.byBase.get(key) || []).filter((x) => x.id !== p.id && !!x.size && x.size!==p.size).sort((a, b) => b.inStockCount - a.inStockCount).slice(0, limit);
 }
 
 export function topDeals(limit = 12, category?: string, brand?: string) {

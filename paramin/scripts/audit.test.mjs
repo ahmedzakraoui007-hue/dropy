@@ -7,6 +7,12 @@ const load = createJiti(import.meta.url, { alias: { "@": path.resolve("src") } }
 const { basketQuotes, delivered } = load("../src/lib/shipping.ts");
 const { parseFavs, serializeFavs } = load("../src/lib/fav.ts");
 const { searchText } = load("../src/lib/catalog.ts");
+test("Tunisian search, mixed scripts and brand typos",()=>{
+  assert.equal(searchText("شعري يطيح"),"chute cheveux");
+  assert.equal(searchText("ceravee wejh ٥٠"),"cerave visage 50");
+  assert.equal(searchText("ch3ar cheye7"),"cheveux sec");
+  assert.equal(searchText("bioderam ekran"),"bioderma solaire");
+});
 
 test("recherche arabe, accents, chiffres et termes inconnus", () => {
   assert.equal(searchText("وَاقِي الشَّمْس ٥٠"), "solaire 50");
@@ -337,4 +343,13 @@ test("choix des visuels et solution de repli",()=>{
  const clean="https://store.tn/svr-sebiaclear-400ml.jpg";
  assert.deepEqual(chooseImages([ad,clean,clean,"https://store.tn/vente-flash.jpg"],"SVR Sebiaclear"),[clean]);
  assert.deepEqual(chooseImages([ad],"SVR"),[ad]);
+});
+
+test("format comparison preserves strength, SPF and shade",()=>{
+  const {formatFamily}=load("../src/lib/catalog.ts");
+  const key=title=>formatFamily({title,category:"visage",brandSlug:"test"});
+  assert.equal(key("Gel 200 ml"),key("Gel 400ml"));
+  assert.notEqual(key("Gel 20mg 200ml"),key("Gel 10mg 400ml"));
+  assert.notEqual(key("Écran SPF 50+ 50ml"),key("Écran SPF 30 100ml"));
+  assert.notEqual(key("Teinte 01 30ml"),key("Teinte 02 50ml"));
 });

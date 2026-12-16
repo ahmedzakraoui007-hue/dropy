@@ -46,11 +46,13 @@ export default function BuyBasket({
     return () => window.removeEventListener("pageshow", reset);
   }, []);
   async function buy(event: React.MouseEvent<HTMLButtonElement>) {
+    if (busy) return;
     const button = event.currentTarget;
     setBusy(true);
     setFailed(false);
     try {
       const url = await prepareBasket(shop, ids);
+      if (!button.isConnected) return;
       if (url) {
         button.dispatchEvent(
           new CustomEvent("pm-basket-outbound", {
@@ -75,7 +77,7 @@ export default function BuyBasket({
         aria-busy={busy}
         disabled={busy}
         onClick={buy}
-        className="min-h-11 rounded-xl bg-brand px-5 py-3 font-semibold text-white disabled:opacity-60"
+        className="min-h-12 w-full rounded-xl bg-brand hover:bg-brand-deep sm:w-auto px-5 py-3 font-semibold text-white disabled:opacity-60"
       >
         {busy
           ? t.prepareBasket
@@ -83,7 +85,7 @@ export default function BuyBasket({
             ? (lang === "ar" ? "عاود المحاولة" : "Réessayer avec") + " " + name
             : variant==="b" ? (lang==="ar"?"نقل السلّة إلى ":"Transférer mon panier chez ")+name : t.buyBasket + " " + name}
       </button>
-      <p className="mt-1 text-xs text-ink-soft">{t.transferNotice}</p>
+      <p aria-live="polite" className="mt-1 text-xs text-ink-soft">{busy ? (lang==="ar"?"نتثبّت من توفّر المنتجات قبل فتح المتجر…":"Vérification des disponibilités avant d’ouvrir la boutique…") : t.transferNotice}</p>
       {failed && (
         <p role="alert" className="mt-2 text-sm">
           {t.transferFailed}

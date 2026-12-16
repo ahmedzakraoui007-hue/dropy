@@ -7,9 +7,10 @@ import { Camera, ImagePlus, Search, X } from "lucide-react";
 
 type Labels = { start: string; stop: string; hint: string; looking: string; notFound: string; searchInstead: string; noCamera: string; manual: string; placeholder: string; go: string };
 type Detector = { detect: (src: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
-type Status = "idle" | "scanning" | "looking" | "missing" | "error";
+type Status = "idle" | "scanning" | "looking" | "network" | "missing" | "error";
 
 const FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e"];
+const digits = (s:string) => s.replace(/[٠-٩۰-۹]/g, d => String(d.charCodeAt(0) & 15));
 const valid = (code: string) => /^\d{8,14}$/.test(code);
 
 export default function Scanner({ productBase, searchBase, labels, query = "" }: { productBase: string; searchBase: string; labels: Labels; query?: string }) {
@@ -32,7 +33,7 @@ export default function Scanner({ productBase, searchBase, labels, query = "" }:
 
   const lookup = useCallback(
     async (raw: string) => {
-      const c = raw.replace(/\D/g, "");
+      const c = digits(raw).replace(/\D/g, "");
       if (!valid(c) || busy.current) return;
       busy.current = true;
       stop();
@@ -40,7 +41,8 @@ export default function Scanner({ productBase, searchBase, labels, query = "" }:
       setStatus("looking");
       if (navigator.vibrate) navigator.vibrate(60);
       try {
-        const r = await fetch(`/api/ean?code=${c}`);
+        const r = await fetch(`/api/ean?code=${c}`, {signal:AbortSignal.timeout(10000)});
+        if(!r.ok) throw Error();
         const j = (await r.json()) as { slug: string | null };
         if (j.slug) {
           router.push(`${productBase}${j.slug}?${query}source=scan`);
@@ -48,7 +50,7 @@ export default function Scanner({ productBase, searchBase, labels, query = "" }:
         }
         setStatus("missing");
       } catch {
-        setStatus("missing");
+        setStatus("network");
       } finally {
         busy.current = false;
       }
@@ -198,6 +200,10 @@ export default function Scanner({ productBase, searchBase, labels, query = "" }:
       </form>}
       <div aria-live="polite">
         {photoError && <p role="alert" className="mt-3 text-sm text-deal">{ar ? "صوّر الباركود بوضوح أو اكتب الرقم." : "Photo illisible. Cadrez le code-barres en entier ou saisissez son numéro."}</p>}
+        {status === "network" && <div role="alert" className="mt-3 rounded-xl bg-mist p-3">
+          {ar?"تعذّر التحقق من الباركود.":"Vérification du code indisponible."}
+          <button type="button" className="ms-2 min-h-11 font-semibold text-brand underline" onClick={()=>lookup(code)}>{ar?"عاود المحاولة":"Réessayer"}</button>
+        </div>}
         {status === "error" ? <p className="mt-3 rounded-xl bg-deal-tint px-4 py-3 text-sm text-deal">{labels.noCamera}</p> : null}
         {status === "missing" ? (
           <div className="mt-3 rounded-xl border border-line px-4 py-3 text-sm">
@@ -219,7 +225,7 @@ export default function Scanner({ productBase, searchBase, labels, query = "" }:
       >
         <label htmlFor="ean" className="text-sm font-medium">{labels.manual}</label>
         <div className="mt-1.5 flex gap-2">
-          <input id="ean" inputMode="numeric" autoComplete="off" dir="ltr" value={manual} onChange={(e) => setManual(e.target.value.replace(/[^\d\s]/g, ""))} placeholder={labels.placeholder} className="min-w-0 flex-1 rounded-xl border border-line px-3 py-2.5 num focus:border-brand focus:outline-none" />
+          <input id="ean" inputMode="numeric" autoComplete="off" dir="ltr" value={manual} onChange={(e) => setManual(digits(e.target.value).replace(/[^\d\s]/g, ""))} placeholder={labels.placeholder} className="min-w-0 flex-1 rounded-xl border border-line px-3 py-2.5 num focus:border-brand focus:outline-none" />
           <button type="submit" disabled={!ready || status==="looking" || !valid(manual.replace(/\D/g, ""))} className="rounded-xl bg-ink px-4 py-2.5 font-semibold text-white disabled:opacity-40">
             {labels.go}
           </button>
