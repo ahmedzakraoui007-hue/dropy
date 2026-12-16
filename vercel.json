@@ -1,0 +1,4 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "if [ -f scripts/vercel-ignore.sh ]; then bash scripts/vercel-ignore.sh; else exit 1; fi"
+}

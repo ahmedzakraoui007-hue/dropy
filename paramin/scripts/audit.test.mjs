@@ -396,3 +396,11 @@ test("separate gift thresholds from delivery",async()=>{
  const {chooseImages}=load("../src/lib/image-choice.ts");
  assert.deepEqual(chooseImages(["https://shop.tn/default-img.png","https://shop.tn/image_non_dispo.webp"],"Gel"),[]);
 });
+
+test("closed shops leave the public list, unless every source is stale",()=>{
+ const {liveShops}=load("../src/lib/catalog.ts");
+ const shops=[{id:"open",offers:2},{id:"closed",offers:1},{id:"empty",offers:0}];
+ const offer=(shop,unverified)=>({shop,price:10,unverified});
+ assert.deepEqual([...liveShops(shops,[{offers:[offer("open"),offer("closed",true)]},{offers:[offer("open",true)]}])],["open"]);
+ assert.deepEqual([...liveShops(shops,[{offers:[offer("open",true),offer("closed",true)]}])],["open","closed"]);
+});
