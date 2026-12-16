@@ -5,6 +5,7 @@ import { fmtDate, getT } from "@/lib/i18n";
 import { abs, alternates, hasCatalogFilter, lp, type Lang } from "@/lib/site";
 import { getShopSettings } from "@/lib/shop-settings";
 import { shippingOf } from "@/lib/shipping";
+import { shopDescription } from "@/lib/seo-title";
 import Results, { type ListParams } from "@/components/Results";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import JsonLd from "@/components/JsonLd";
@@ -15,7 +16,7 @@ function profile(id: string, lang: Lang) {
   const shop = activeShops().find(s => s.id === id);
   if (!shop) notFound();
   const path = "/paras/" + id;
-  const title = shop.name + (lang === "ar" ? " تونس | أسعار المنتجات والتوصيل" : " Tunisie | Prix des produits et livraison");
+  const title = shop.name + (lang === "ar" ? " | الأسعار والتوصيل مقارنة" : " : prix et livraison comparés");
   const description = lang === "ar"
     ? "تصفّح منتجات " + shop.name + " وقارن أسعارها مع بقية المتاجر في تونس. آخر تحديث " + fmtDate(shop.crawledAt, lang)
     : "Retrouvez les produits de " + shop.name + " et comparez leurs prix avec les autres parapharmacies en Tunisie. Relevé du " + fmtDate(shop.crawledAt, lang) + ".";
@@ -24,7 +25,12 @@ function profile(id: string, lang: Lang) {
 
 export async function generateMetadata({params, searchParams}: Props) {
   const {id, lang} = await params;
-  const {title, description, path} = profile(id, lang);
+  const {shop, title, path} = profile(id, lang);
+  const {fee, freeFrom} = shippingOf(id, (await getShopSettings())[id]);
+  const description = shopDescription(shop.name, {
+    products: shop.offers, others: activeShops().length - 1,
+    fee: fee ? fmt(fee) : null, freeFrom: freeFrom ? fmt(freeFrom) : null, date: fmtDate(shop.crawledAt, lang)
+  }, lang === "ar");
   return {title, description, alternates: alternates(lang, path),
     robots: hasCatalogFilter(await searchParams) ? {index:false, follow:true} : undefined};
 }
