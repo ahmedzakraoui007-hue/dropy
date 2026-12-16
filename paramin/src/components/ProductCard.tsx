@@ -26,7 +26,7 @@ export default function ProductCard({ p, t, lang, priority = false, offer }: { p
           {p.title}
         </h3>
         <div className="mt-auto pt-2">
-          {p.minPrice == null ? <span className="block text-[13px] font-medium text-alert">{t.outOfStock}</span> : null}
+          {p.minPrice == null ? <span className="block text-[13px] font-medium text-alert">{p.offers.some(o=>o.unverified)?t.checkPrice:t.outOfStock}</span> : null}
           {best && <span className="block text-xl font-bold leading-tight text-brand-deep num">{fmt(price)} {lang === "ar" ? "د.ت" : "DT"}</span>}
           {best && unit && <span className="block text-xs text-ink-soft num">{fmt(unit.value)} {lang === "ar" ? "د.ت" : "DT"} {t.perUnit[unit.unit]}</span>}
           {best ? <span className="block truncate text-[13px] text-ink-soft">{t.atShop(getShop(best.shop)?.name ?? best.shop)}</span> : null}

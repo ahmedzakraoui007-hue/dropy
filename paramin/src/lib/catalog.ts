@@ -1,9 +1,9 @@
-import { matchPresentation } from "./offer-check.mjs";
+import { cleanOffers } from "./offer-check.mjs";
 import { searchIntent } from "./intent";
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-export type Offer = { checkedAt?: string | null; shop: string; price: number; regular: number | null; inStock: boolean; url: string; name: string; gift?: string };
+export type Offer = { unverified?:boolean; checkedAt?: string | null; shop: string; price: number; regular: number | null; inStock: boolean; url: string; name: string; gift?: string };
 export type Product = {
   id: string;
   slug: string;
@@ -63,9 +63,9 @@ function load(): Indexed {
   }
   if (g.__paramin && g.__paramin.mtime === mtime) return g.__paramin;
   const c = JSON.parse(readFileSync(file, "utf8")) as Catalog;
+  const now=Date.now();
   for (const p of c.products) {
-    if(!/ampoule/i.test(p.title)) continue;
-    const filtered=matchPresentation(p.title,p.offers);
+    const filtered=cleanOffers(p.title,p.offers,now);
     if(filtered===p.offers) continue;
     const stock=filtered.filter((o:Offer)=>o.inStock);
     p.offers=filtered;
@@ -75,6 +75,7 @@ function load(): Indexed {
     p.maxPrice=stock[stock.length-1]?.price ?? null;
     p.medianPrice=stock[Math.floor(stock.length/2)]?.price ?? null;
   }
+  c.products=c.products.filter(p=>p.offers.length>0);
   let byBase: Map<string, Product[]> | undefined;
   const byId = new Map(c.products.map((p) => [p.id, p]));
   if (byId.size !== c.products.length) {

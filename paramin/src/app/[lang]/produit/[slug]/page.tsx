@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: Lan
   const price = p.minPrice != null ? fmt(p.minPrice) : null;
   const n = p.inStockCount || p.shopsCount;
   const title = ar ? `سعر ${p.title} في تونس${price ? ` من ${price} د.ت` : ""}` : `${p.title} : prix en Tunisie${price ? ` dès ${price} DT` : ""}`;
-  const description = ar
+  const description = !price && p.offers.some(o=>o.unverified) ? (ar ? p.title+" في تونس. تثبّت من السعر والتوفّر لدى المتجر." : p.title+" en Tunisie. Prix et stock à confirmer chez le vendeur.") : ar
     ? `قارن سعر ${p.title} في ${n} بارافارماسي${price ? `، أرخص سعر ${price} د.ت` : ""}. الأسعار والمخزون محدثة.`
     : `Comparez le prix de ${p.title} dans ${n} parapharmacie${n > 1 ? "s" : ""} en Tunisie${price ? ` : le moins cher à ${price} DT` : ""}. Prix et stock mis à jour.`;
   const shortTitle = ar ? `${p.title}${price ? ` من ${price} د.ت` : ""}` : `${p.title}${price ? ` dès ${price} DT` : ""}`;
@@ -71,6 +71,8 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   const pt = getPT(lang);
   const c = getCatalog();
   const inStock = p.offers.filter((o) => o.inStock);
+  const uncertain=!inStock.length && p.offers.some(o=>o.unverified);
+  const unavailable=uncertain?(lang==="ar"?"السعر والتوفّر يحتاجان إلى تأكيد من المتجر.":"Prix et stock à confirmer chez le vendeur. Derniers relevés ci-dessous."):t.noStockText(p.title, fmtDate(c.generatedAt,lang));
   const shown = inStock.length ? inStock : p.offers;
   const gone = inStock.length ? p.offers.filter((o) => !o.inStock) : [];
   const ship = new Map(shown.map((o) => [o.shop, delivered(o.price, shippingOf(o.shop, settings[o.shop]))]));
@@ -151,7 +153,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
     sku: p.id,
     ...(p.ean && validGtin(p.ean) ? { ["gtin" + p.ean.length]: p.ean } : {}),
     category: t.catNames[p.category],
-    offers: {
+    offers: uncertain?undefined:{
       "@type": "AggregateOffer",
       priceCurrency: "TND",
       lowPrice: (cheapest ?? p.offers[0]).price.toFixed(3),
@@ -234,7 +236,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
               <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <p className="text-[34px] font-semibold leading-none text-brand num">{fmt(cheapest.price)} {cur}</p>
-                  <p className="mt-2 text-sm text-ink-soft">{ship.get(cheapest.shop)?.total == null ? t.unknownFee : t.shipTotal(fmt(ship.get(cheapest.shop)?.total))}</p>
+                  <p className="mt-2 text-sm text-ink-soft">{ship.get(cheapest.shop)?.total == null ? (cheapest.shop==="mypharmacy" ? (lang==="ar"?"مصاريف التوصيل تظهر في سلّة MyPharmacy":"Livraison calculée dans le panier MyPharmacy") : cheapest.shop==="soinbeaute" ? (lang==="ar"?"التوصيل حسب المنطقة عند الطلب":"Livraison selon la région, précisée à la commande") : t.unknownFee) : t.shipTotal(fmt(ship.get(cheapest.shop)?.total))}</p>
                   <p className="mt-1 text-xs text-ink-soft">{checked(cheapest.checkedAt)}</p>
                   {atLow && <p className="mt-2 text-sm font-semibold text-brand-deep">{t.recentLow}</p>}
                   {ppu ? (
@@ -275,7 +277,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
               {usual.dt >= 0.5 && usual.pct <= 0.6 ? <p className="mt-3 border-t border-line pt-3 text-sm text-deal">{t.youSave(fmt(usual.dt), String(Math.round(usual.pct * 100)))}</p> : null}
             </div>
           ) : (
-            <p className="col-span-full mt-5 rounded-lg border border-line bg-mist p-4 text-sm">{t.noStockText(p.title, today)}</p>
+            <p className="col-span-full mt-5 rounded-lg border border-line bg-mist p-4 text-sm">{unavailable}</p>
           )}
 
         </div>
@@ -304,7 +306,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                       {settings[o.shop]?.partner ? <span className="whitespace-nowrap rounded border border-brand px-1.5 py-0.5 text-[11px] font-medium text-brand">{pt.partnerBadge}</span> : null}
                     </p>
                     <p className="mt-0.5 text-xs text-ink-soft">
-                      <span className={o.inStock ? "font-medium text-brand" : "font-medium text-alert"}>{o.inStock ? t.inStock : t.outOfStock}</span> · {checked(o.checkedAt)}
+                      <span className={o.inStock ? "font-medium text-brand" : "font-medium text-alert"}>{o.inStock ? t.inStock : o.unverified ? t.checkPrice : t.outOfStock}</span> · {checked(o.checkedAt)}
                     </p>
                   </div>
                   <div className="shrink-0 text-end">
@@ -391,7 +393,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                     ) : null}
                   </td>
                   <td className="py-3.5 pe-4">
-                    <span className={`text-sm ${o.inStock ? "text-brand" : "text-alert"}`}>{o.inStock ? t.inStock : t.outOfStock}</span>
+                    <span className={`text-sm ${o.inStock ? "text-brand" : "text-alert"}`}>{o.inStock ? t.inStock : o.unverified ? t.checkPrice : t.outOfStock}</span>
                     <span className="block text-xs text-ink-soft">{checked(o.checkedAt)}</span>
                   </td>
                   <td className="py-3.5 pe-4 text-end">
@@ -432,7 +434,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
               {gone.map((o) => (
                 <li key={o.shop} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-ink-soft">
                   <span>
-                    <span className="font-medium text-ink">{shopName(o.shop)}</span> · <span className="text-alert">{t.outOfStock}</span>
+                    <span className="font-medium text-ink">{shopName(o.shop)}</span> · <span className="text-alert">{o.unverified?t.checkPrice:t.outOfStock}</span>
                   </span>
                   <span className="text-xs num">
                     {t.lastPrice} {fmt(o.price)} {cur} · {checked(o.checkedAt)}
@@ -484,7 +486,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">
           {cheapest
             ? t.whereText({ title: p.title, n: inStock.length, min: fmt(cheapest.price), shopMin: shopName(cheapest.shop), max: fmt(priciest.price), shopMax: shopName(priciest.shop), diff: fmt(diff), pct, avg: fmt(avg), date: today })
-            : t.noStockText(p.title, today)}
+            : unavailable}
         </p>
       </section>
 

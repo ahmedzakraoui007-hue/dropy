@@ -11,7 +11,7 @@ export function analyze(pages) {
   const fees=new Set(), thresholds=new Set(), sources=[];
   let regional=false, checkout=false;
   for(const {url,text=""} of pages) {
-    const clean=text.replace(/\s+/g," ").replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-1632));
+    const clean=text.replace(/\s+/g," ").replace(/(\d+(?:[.,]\d+)?\s*(?:DT|TND)) livraison offerte dès (\d+(?:[.,]\d+)?\s*(?:DT|TND)) cadeaux? offerts? dès/giu,"livraison offerte dès $1. Cadeau offert dès $2").replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-1632));
     const area=/grand tunis.{0,30}autres régions|grand tunis.{0,350}livraison est au tarif.{0,220}reste du territoire tunisien/i.test(clean) || /(?:frais|tarifs?|livraison).{0,90}(?:selon|varient|dépend).{0,40}(?:région|zone|ville|gouvernorat|poids|destination)/i.test(clean.replace(/délais?[^.?!]{0,100}/gi,""));
     const cart=/(?:livraison|frais|expédition).{0,130}(?:dans votre panier|avant (?:la )?validation|avant l.{0,4}enregistrement|au moment de la commande)/i.test(clean);
     const zones=clean.match(/Grand Tunis (\d+(?:[.,]\d+)?) DT Autres régions (\d+(?:[.,]\d+)?) DT/i);
@@ -31,7 +31,7 @@ export function analyze(pages) {
   return {state,fees:[...fees],thresholds:[...thresholds],sources,checks:pages.map(({url,status})=>({url,status}))};
 }
 
-async function collect(shop){
+export async function collect(shop){
   const root=new URL(shop.url);
   const allowed=u=>u.protocol==="https:" && !u.username && !u.password && !u.port && u.hostname.replace(/^www\./,"")===root.hostname.replace(/^www\./,"");
   const pages=[], queue=new Set([root.href]);

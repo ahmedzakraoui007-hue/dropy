@@ -1,4 +1,4 @@
-import { matchPresentation } from "../src/lib/offer-check.mjs";
+import { matchPresentation, incompatibleGroups } from "../src/lib/offer-check.mjs";
 import { readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { shops } from "./shops.mjs";
@@ -342,7 +342,7 @@ async function main() {
       const target = groups.get(owner);
       const shops = new Set(target.map((o) => o.shop));
       const m1 = medianOf(target), m2 = medianOf(list);
-      if (!list.some((o) => shops.has(o.shop)) && m1 > 0 && m2 > 0 && m1 / m2 < 1.3 && m2 / m1 < 1.3) {
+      if (!incompatibleGroups(list,target) && !list.some((o) => shops.has(o.shop)) && m1 > 0 && m2 > 0 && m1 / m2 < 1.3 && m2 / m1 < 1.3) {
         for (const o of list) {
           o.oldKey = o.oldKey || key;
           target.push(o);
@@ -498,7 +498,7 @@ async function main() {
     const targets = list.map((o) => looseMatch(o, key));
     groupShops.set(key, shops);
     const target = targets[0];
-    if (!target || target === key || !targets.every((x) => x === target) || [...shops].some((sh) => groupShops.get(target)?.has(sh))) continue;
+    if (!target || target === key || incompatibleGroups(list,groups.get(target)??[]) || !targets.every((x) => x === target) || [...shops].some((sh) => groupShops.get(target)?.has(sh))) continue;
     groups.delete(key);
     groupShops.delete(key);
     for (const o of list) {
@@ -547,9 +547,11 @@ async function main() {
     const title = (mixed.length ? picked : titleCase(picked)).replace(/^\p{Ll}/u, (ch) => ch.toUpperCase());
     const brandKey = list.find((o) => o.brandKey)?.brandKey || null;
     offersOut = matchPresentation(title, offersOut);
+    if(!offersOut.length)continue;
     const inStock = offersOut.filter((o) => o.inStock);
     const ean = key.startsWith("ean:") ? key.slice(4) : null;
-    const eans = [...new Set(list.map((o) => o.rawEan).filter((e) => e && /^\d{8,14}$/.test(e) && e !== ean))].slice(0, 12);
+    const compatible = matchPresentation(title,list);
+    const eans = [...new Set(compatible.map((o) => o.rawEan).filter((e) => e && /^\d{8,14}$/.test(e) && e !== ean))].slice(0, 12);
     products.push({
       id: pid,
       slug: `${slugify(title)}-${pid}`,
@@ -558,9 +560,9 @@ async function main() {
       brandSlug: brandKey ? slugify(brandKey) : null,
       ean,
       ...(eans.length ? { eans } : {}),
-      size: list.find((o) => o.size)?.size || null,
+      size: compatible.find((o) => o.size)?.size || null,
       category: categorize(title, list.flatMap((o) => o.categories || [])),
-      images: [...new Set([...offersOut.filter((o) => !PROMO_IMAGE_SHOPS.has(o.shop)), ...offersOut].map((x) => list.find((o) => o.shop === x.shop && o.image)?.image).concat(list.map((o) => o.image)).filter(Boolean))].slice(0, 4),
+      images: [...new Set([...offersOut.filter((o) => !PROMO_IMAGE_SHOPS.has(o.shop)), ...offersOut].map((x) => compatible.find((o) => o.shop === x.shop && o.image)?.image).concat(compatible.map((o) => o.image)).filter(Boolean))].slice(0, 4),
       minPrice: inStock.length ? inStock[0].price : null,
       maxPrice: inStock.length ? inStock[inStock.length - 1].price : null,
       medianPrice: inStock.length ? inStock[Math.floor(inStock.length / 2)].price : null,
@@ -581,6 +583,11 @@ async function main() {
 
   if (!products.length || new Set(products.map(p => p.id)).size !== products.length || new Set(products.map(p => p.slug)).size !== products.length) throw new Error("Catalogue vide ou identifiants en conflit");
   if (products.some(p => p.offers.some(o => !Number.isFinite(o.price) || o.price <= 0))) throw new Error("Prix invalide");
+  const liveIds=new Set(products.map(p=>p.id));
+  const previousIds={"4c43c2a5":"9c398bdf","656fab46":"9c398bdf","1cfb76cc":"8c4e4a97","628211c5":"aa89051d"};
+  for(const [from,to] of Object.entries(previousIds)){
+    if(!liveIds.has(from)&&liveIds.has(to)&&!aliases[from])aliases[from]=to;
+  }
   const catalog = { generatedAt: new Date().toISOString(), shops: shopStats, products, aliases };
   const pendingCatalog = new URL("../data/catalog." + process.pid + ".tmp", import.meta.url);
   await writeFile(pendingCatalog, JSON.stringify(catalog));

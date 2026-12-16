@@ -244,9 +244,9 @@ test("Meta payé uniquement avec source et support compatibles", () => {
 test("notes partenaires autorisées, sans données individuelles", async () => {
   const {validateRatings} = await import("./import-ratings.mjs");
   const row = {id:"abc",shop:"test",ean:"1234567890123",average:4.2,count:12,date:"2025-01-01",authorized:true,author:"test"};
-  const catalog = {products:[{id:"abc",ean:row.ean,offers:[{shop:"test"}]}],shops:[{id:"test"}]};
+  const catalog = {products:[{id:"abc",ean:row.ean,offers:[{shop:"test",url:"https://shop.tn/p"}]}],shops:[{id:"test",url:"https://shop.tn"}]};
   assert.equal(validateRatings([row],catalog).abc[0].author,undefined);
-  for (const invalid of [{authorized:false},{count:0},{average:6},{ean:"00000000"},{date:"2025-02-30"},{shop:"other"}])
+  for (const invalid of [{source:"https://other.tn/p"},{authorized:false},{count:0},{average:6},{ean:"00000000"},{date:"2025-02-30"},{shop:"other"}])
     assert.throws(()=>validateRatings([{...row,...invalid}],catalog));
   assert.throws(()=>validateRatings([row,row],catalog));
 });
@@ -373,4 +373,26 @@ test("comparisons require matching product type, volume and recent stock",()=>{
  assert.equal(alternatives(p,items,{a:{excluded_products:["y"]}},30).length,0);
  items[1].offers[0].checkedAt="2020-01-01";
  assert.equal(alternatives(p,items,{},30).length,0);
+});
+
+test("offer conflicts, expiry and suspicious reference prices",async()=>{
+ const {matchPresentation,incompatibleGroups,cleanOffers}=await import("../src/lib/offer-check.mjs");
+ for(const [name,other] of [["SPF 50","SPF 30"],["20 comprimés","30 comprimés"],["Soin 10mg","Soin 20 mg"],["Gel 200ml","Gel 400 ml"]]){
+   assert(incompatibleGroups([{name}],[{name:other}]));
+   assert.equal(matchPresentation(name,[{name:other},{name}]).length,1);
+ }
+ assert.equal(matchPresentation("Gel 0,5 l",[{name:"Gel 500 ml"}]).length,1);
+ const now=Date.now();
+ const result=cleanOffers("Gel",[{price:10,regular:11,inStock:true,checkedAt:new Date(now-73*3600000).toISOString()},{price:12,regular:120,inStock:true,checkedAt:new Date(now).toISOString()}],now);
+ assert.equal(result[0].price,12);
+ assert.equal(result[0].regular,null);
+ assert.equal(result[1].inStock,false);
+ assert(result[1].unverified);
+});
+test("separate gift thresholds from delivery",async()=>{
+ const {analyze}=await import("./shipping-report.mjs");
+ const report=analyze([{text:"99 DT livraison offerte dès 300 DT cadeau offert dès",status:200}]);
+ assert.deepEqual(report.thresholds,[99]);
+ const {chooseImages}=load("../src/lib/image-choice.ts");
+ assert.deepEqual(chooseImages(["https://shop.tn/default-img.png","https://shop.tn/image_non_dispo.webp"],"Gel"),[]);
 });

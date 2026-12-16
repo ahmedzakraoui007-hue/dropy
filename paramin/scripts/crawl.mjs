@@ -63,7 +63,7 @@ export async function crawlWoo(shop) {
   const maxPages = shop.maxPages || MAX_PAGES;
   for (let page = 1; page <= maxPages; page++) {
     const size = shop.pageSize || 100;
-    const qs = shop.noPerPage ? `page=${page}` : `per_page=${size}&page=${page}&orderby=id&order=asc`;
+    const qs = shop.defaultOrder ? "page="+page+"&per_page="+size : shop.noPerPage ? `page=${page}` : `per_page=${size}&page=${page}&orderby=id&order=asc`;
     const { data } = await getJson(`${shop.url}${shop.apiPath || "/wp-json/wc/store/v1/products"}?${qs}`);
     if (!Array.isArray(data)) throw new Error("Réponse WooCommerce invalide");
     if (data.length === 0) break;

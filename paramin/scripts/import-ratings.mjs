@@ -13,9 +13,14 @@ export function validateRatings(rows, catalog) {
     if (!Number.isFinite(average) || average < 1 || average > 5 || !Number.isSafeInteger(count) || count < 1 ||
         !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) ||
         new Date(date).toISOString().slice(0,10) !== date || Date.parse(date) > Date.now()) throw Error("Note ou date invalide");
+    const source=new URL(p.offers.find(o=>o.shop===shop).url);
+    const root=new URL(catalog.shops.find(s=>s.id===shop).url);
+    if(source.protocol!=="https:" || source.hostname.replace(/^www\./,"")!==root.hostname.replace(/^www\./,"") ||
+       source.port || source.username || source.password || source.pathname==="/" || source.hash ||
+       (row.source!=null && row.source!==source.href)) throw Error("Source non vérifiable");
     const entries = result[id] ??= [];
     if (entries.some(r => r.shop === shop)) throw Error("Doublon");
-    entries.push({shop, ean, average, count, date});
+    entries.push({shop, ean, average, count, date, source:source.href});
   }
   return result;
 }
