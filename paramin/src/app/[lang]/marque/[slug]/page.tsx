@@ -8,6 +8,7 @@ import Link from "next/link";
 import StatsIntro from "@/components/StatsIntro";
 import { brandCategories, brands, brandAvailability, fmt } from "@/lib/catalog";
 import { getT } from "@/lib/i18n";
+import { brandTitle } from "@/lib/seo-title";
 import { abs, alternates, hasCatalogFilter, lp, type Lang } from "@/lib/site";
 function brandSummary(name:string,v:ReturnType<typeof brandAvailability>,ar:boolean){
   if(!v.count)return ar?"اطّلع على منتجات "+name+" وتابع توفّرها في تونس.":"Retrouvez les références "+name+" et surveillez leur disponibilité en Tunisie.";
@@ -22,8 +23,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   if (!b) return {};
   const v = brandAvailability(slug);
   const ar=lang==="ar";
-  const price=v.min==null?"":(ar?" من "+fmt(v.min)+" د.ت":" dès "+fmt(v.min)+" DT");
-  const title=b.name+(ar?" في تونس | الأسعار":" Tunisie | Prix")+price;
+  const title=brandTitle(b.name,v,v.min==null?null:fmt(v.min),ar);
   const description=brandSummary(b.name,v,ar);
   return {
     title:{absolute:title},

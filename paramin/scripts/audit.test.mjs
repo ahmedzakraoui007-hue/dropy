@@ -404,3 +404,18 @@ test("closed shops leave the public list, unless every source is stale",()=>{
  assert.deepEqual([...liveShops(shops,[{offers:[offer("open"),offer("closed",true)]},{offers:[offer("open",true)]}])],["open"]);
  assert.deepEqual([...liveShops(shops,[{offers:[offer("open",true),offer("closed",true)]}])],["open","closed"]);
 });
+
+test("search titles keep price and country, without doubling the country",()=>{
+ const {productTitle,brandTitle,shopDescription}=load("../src/lib/seo-title.ts");
+ const long="La Roche-Posay Effaclar Gel Moussant Purifiant 400ml";
+ assert.equal(productTitle("Strex 60 gélules","45,000",false),"Strex 60 gélules : prix en Tunisie dès 45,000 DT");
+ assert.equal(productTitle(long,"63,725",false),"Prix "+long+" en Tunisie dès 63,725 DT");
+ assert.match(productTitle(long,"63,725",true),/^سعر .* في تونس من/);
+ assert.equal(brandTitle("SVR",{count:245,shops:36},"9,000",false),"SVR Tunisie | Prix de 245 produits dans 36 paras");
+ assert.equal(brandTitle("Tunisie Para Shop",{count:2,shops:1},"3,000",false),"Tunisie Para Shop | Prix dès 3,000 DT");
+ assert.equal(brandTitle("Minoxidil",{count:0,shops:0},null,false),"Minoxidil Tunisie | Prix");
+ const base={products:10,others:37,date:"16 décembre 2026"};
+ assert.match(shopDescription("X",{...base,fee:"7,000",freeFrom:"99,000"},false),/Livraison 7,000 DT, offerte à partir de 99,000 DT\./);
+ assert.match(shopDescription("X",{...base,fee:null,freeFrom:"99,000"},false),/Livraison offerte à partir de 99,000 DT\./);
+ assert.doesNotMatch(shopDescription("X",{...base,fee:null,freeFrom:null},false),/Livraison|null/);
+});

@@ -33,6 +33,7 @@ import { productHistory } from "@/lib/history";
 import { getShopSettings } from "@/lib/shop-settings";
 import { delivered, shippingOf } from "@/lib/shipping";
 import { getPT } from "@/lib/i18n-partner";
+import { productTitle } from "@/lib/seo-title";
 
 export const revalidate = 86400;
 export const generateStaticParams = () => [];
@@ -44,13 +45,12 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: Lan
   const ar = lang === "ar";
   const price = p.minPrice != null ? fmt(p.minPrice) : null;
   const n = p.inStockCount || p.shopsCount;
-  const title = ar ? `سعر ${p.title} في تونس${price ? ` من ${price} د.ت` : ""}` : `${p.title} : prix en Tunisie${price ? ` dès ${price} DT` : ""}`;
+  const title = productTitle(p.title, price, ar);
   const description = !price && p.offers.some(o=>o.unverified) ? (ar ? p.title+" في تونس. تثبّت من السعر والتوفّر لدى المتجر." : p.title+" en Tunisie. Prix et stock à confirmer chez le vendeur.") : ar
     ? `قارن سعر ${p.title} في ${n} بارافارماسي${price ? `، أرخص سعر ${price} د.ت` : ""}. الأسعار والمخزون محدثة.`
     : `Comparez le prix de ${p.title} dans ${n} parapharmacie${n > 1 ? "s" : ""} en Tunisie${price ? ` : le moins cher à ${price} DT` : ""}. Prix et stock mis à jour.`;
-  const shortTitle = ar ? `${p.title}${price ? ` من ${price} د.ت` : ""}` : `${p.title}${price ? ` dès ${price} DT` : ""}`;
   return {
-    title: { absolute: title.length > 70 ? shortTitle : title },
+    title: { absolute: title },
     description,
     alternates: alternates(lang, `/produit/${slug}`),
     robots: p.shopsCount < 2 ? { index: false, follow: true } : undefined,

@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: Lan
   const { lang } = await params;
   const n = activeShops().length;
   return {
-    title: lang === "ar" ? `${n} بارافارماسي تونسية على الإنترنت مقارنة` : `${n} parapharmacies en ligne en Tunisie comparées`,
+    title: lang === "ar" ? `${n} بارافارماسي تونسية على الإنترنت مقارنة` : `Parapharmacie en ligne Tunisie : ${n} sites comparés`,
     description: lang === "ar" ? "قائمة البارافارماسيات التونسية على الإنترنت اللي نقارنو أسعارها كل يوم." : "La liste des parapharmacies tunisiennes en ligne dont Paramini compare les prix chaque jour : nombre de produits et date de mise à jour.",
     alternates: alternates(lang, "/paras"),
   };
