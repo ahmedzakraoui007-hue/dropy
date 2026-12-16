@@ -213,6 +213,19 @@ function oneEdit(a: string, b: string) {
     (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
 }
 
+export function splitJoined(token:string, words:Map<string,number>) {
+  if(!/^[a-z]{7,24}$/.test(token) || words.has(token))return token;
+  let match="";
+  for(let i=3;i<=token.length-3;i++){
+    const left=token.slice(0,i),right=token.slice(i);
+    if(left.length===3 && !["gel","svr"].includes(left) || right.length===3 && right!=="gel")continue;
+    if((words.get(left)??0)<12 || (words.get(right)??0)<12)continue;
+    if(match)return token;
+    match=left+" "+right;
+  }
+  return match||token;
+}
+
 function queryTokens(c: Indexed, query: string) {
   const tokens = searchText(query).split(" ").filter(Boolean);
   if (!tokens.some(word => /^[a-z]{5,24}$/.test(word))) return tokens;
@@ -221,7 +234,7 @@ function queryTokens(c: Indexed, query: string) {
     dictionary = new Map<string, number>();
     for (const title of c.hay) {
       for (const word of title.split(" ")) {
-        if (/^[a-z]{4,25}$/.test(word)) dictionary.set(word, (dictionary.get(word) ?? 0) + 1);
+        if (word==="gel" || word==="svr" || /^[a-z]{4,25}$/.test(word)) dictionary.set(word, (dictionary.get(word) ?? 0) + 1);
       }
     }
     dictionaries.set(c, dictionary);
@@ -232,11 +245,11 @@ function queryTokens(c: Indexed, query: string) {
   return tokens.map(token => {
     if (!/^[a-z]{5,24}$/.test(token) || words.has(token)) return token;
     if(cache.has(token)) return cache.get(token)!;
-    let candidate = token;
+    let candidate = splitJoined(token,words);
     let frequency = 1;
     for (const [word, count] of words) {
       if (word.includes(token)) { candidate=token; break; }
-      if (count > frequency && oneEdit(token, word)) {
+      if (!candidate.includes(" ") && count > frequency && oneEdit(token, word)) {
         candidate = word;
         frequency = count;
       }
@@ -244,7 +257,7 @@ function queryTokens(c: Indexed, query: string) {
     if(cache.size>=512)cache.clear();
     cache.set(token,candidate);
     return candidate;
-  });
+  }).flatMap(t=>t.split(" "));
 }
 
 function matchScore(h: string, tokens: string[]) {

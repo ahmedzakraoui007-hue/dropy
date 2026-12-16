@@ -1,3 +1,5 @@
+import { alternatives } from "@/lib/alternatives";
+import ProductImage from "@/components/ProductImage";
 import { WatchButton } from "@/components/WatchList";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { Remember } from "@/components/RecentlyViewed";
@@ -86,6 +88,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   const giftDeal = cheapest && !cheapest.gift ? inStock.find((o) => o.gift && o.price <= Math.min(cheapest.price * 1.05, cheapest.price + 3)) ?? null : null;
   const avg = inStock.length ? inStock.reduce((a, o) => a + o.price, 0) / inStock.length : null;
   const ppu = pricePerUnit(p, cheapest?.price ?? null);
+  const cheaper=alternatives(p,c.products,settings,cheapest?.price);
   const sizes = otherSizes(r.product).flatMap(s=>{
     const offer=s.offers.find(o=>o.inStock && !settings[o.shop]?.excluded_products?.includes(s.id) && Date.parse(o.checkedAt??"")>=Date.now()-72*3600000);
     if(!offer || (s.inStockCount>=4 && s.medianPrice && offer.price<s.medianPrice*0.4))return [];
@@ -179,7 +182,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
       />
 
       <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-2 md:gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-10 [&>*]:min-w-0">
-        <div className="mx-auto aspect-square w-full max-w-[240px] rounded-xl border border-line bg-paper p-1 md:max-w-none md:p-6">
+        <div className="mx-auto aspect-square w-full max-w-[240px] overflow-hidden rounded-3xl border border-line bg-paper p-2 shadow-sm md:max-w-none md:p-8">
           <PhotoZoom key={p.id} images={p.images} title={p.title} ar={lang==="ar"}/>
         </div>
 
@@ -259,6 +262,10 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                 {saving>0 && <a href="#formats" className="block py-3 hover:underline">{lang==="ar"?"حجم آخر أوفر بنفس الكمية":"Autre format à quantité égale"} · <bdi>−{saving}%</bdi></a>}
                 {targetLow!=null && process.env.PARAMIN_ALERTS!=="0" && <a href="#low-target" className="block py-3 hover:underline">{lang==="ar"?"اضبط تنبيه على أدنى سعر في 30 يوم":"Choisir le plus bas sur 30 jours comme seuil"} · <bdi>{fmt(targetLow)} {cur}</bdi></a>}
               </div>}
+              {cheaper.length>0 && <a href="#alternatives" className="flex min-h-11 items-center justify-between gap-2 border-t border-line py-2 text-sm font-medium text-brand-deep hover:underline">
+                <span>{lang==="ar"?"ماركات أخرى بنفس الحجم":"Autres marques, même volume"}</span>
+                <bdi className="shrink-0">{lang==="ar"?"من":"Dès"} {fmt(cheaper[0].price)} {cur}</bdi>
+              </a>}
               {giftDeal ? (
                 <p className="mt-3 flex items-start gap-2 rounded-lg bg-deal-tint px-3 py-2 text-sm font-medium text-deal">
                   <Gift className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
@@ -451,6 +458,22 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
         {cheapest && <p className="mt-1 text-ink-soft">{checked(cheapest.checkedAt)}</p>}
       </section>
       <FeedbackBoundary fallback={null}><Feedback product={p.id} ar={lang==="ar"}/></FeedbackBoundary>
+      {cheaper.length>0 && <section id="alternatives" className="mt-8 scroll-mt-32 rounded-3xl bg-mist p-4 md:p-6">
+        <h2 className="text-lg font-semibold">{lang==="ar"?"أقل سعرا بنفس الحجم":"Moins cher à volume égal"}</h2>
+        <p className="mb-4 mt-1 text-sm text-ink-soft">{lang==="ar"?"السعر دون التوصيل. قد تختلف التركيبة والاستعمالات.":"Prix hors livraison. Les compositions et les usages peuvent différer."}</p>
+        <div className="grid gap-3 md:grid-cols-3">
+          {cheaper.map(({item,price})=><Link key={item.id} prefetch={false} href={lp(lang,"/produit/"+item.slug)} className="flex min-w-0 items-center gap-3 rounded-2xl border border-line bg-paper p-3 hover:border-brand">
+            <ProductImage images={item.images} alt={item.title} className="size-16 shrink-0 object-contain"/>
+            <div className="min-w-0">
+              <p dir="auto" className="break-words text-sm font-medium">{item.title}</p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <bdi className="font-bold text-brand-deep">{fmt(price)} {cur}</bdi>
+                <bdi className="rounded-full bg-brand-tint px-2 py-1 text-xs font-semibold text-brand-deep">−{fmt(cheapest.price-price)} {cur}</bdi>
+              </div>
+            </div>
+          </Link>)}
+        </div>
+      </section>}
       <PriceHistory {...history} now={cheapest?.price ?? null} t={t} lang={lang} />
       {process.env.PARAMIN_ALERTS !== "0" && cheapest ? (
         <PriceAlertForm low={targetLow} price={cheapest.price} product={p.id} lang={lang} labels={{ title: t.alertTitle, sub: t.alertSub, email: t.alertEmail, target: t.alertTarget, btn: t.alertBtn, ok: t.alertOk, err: t.alertErr, tooMany: t.alertTooMany, fail: t.alertFail, consent: t.alertConsent }} />

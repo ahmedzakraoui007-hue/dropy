@@ -353,3 +353,24 @@ test("format comparison preserves strength, SPF and shade",()=>{
   assert.notEqual(key("Écran SPF 50+ 50ml"),key("Écran SPF 30 100ml"));
   assert.notEqual(key("Teinte 01 30ml"),key("Teinte 02 50ml"));
 });
+
+test("joined search preserves known words and numbers",()=>{
+ const {splitJoined}=load("../src/lib/catalog.ts");
+ const words=new Map([["gel",200],["nettoyant",43],["creme",120],["visage",51]]);
+ assert.equal(splitJoined("gelnettoyant",words),"gel nettoyant");
+ assert.equal(splitJoined("cremevisage",words),"creme visage");
+ assert.equal(splitJoined("creme50",words),"creme50");
+ words.set("cremevisage",1);
+ assert.equal(splitJoined("cremevisage",words),"cremevisage");
+});
+test("comparisons require matching product type, volume and recent stock",()=>{
+ const {alternatives}=load("../src/lib/alternatives.ts");
+ const now=new Date().toISOString();
+ const make=(brandSlug,title,price)=>({id:brandSlug,category:"visage",brandSlug,title,inStockCount:2,offers:["a","b"].map(shop=>({shop,price,checkedAt:now,inStock:true}))});
+ const p=make("x","Gel nettoyant 200ml",30);
+ const items=[p,make("y","Gel nettoyant 200 ml",20),make("z","Gel nettoyant 100ml",10),make("w","Gel nettoyant bébé 200ml",12),make("v","Gel nettoyant 200ml",35)];
+ assert.deepEqual(alternatives(p,items,{},30).map(r=>r.item.id),["y"]);
+ assert.equal(alternatives(p,items,{a:{excluded_products:["y"]}},30).length,0);
+ items[1].offers[0].checkedAt="2020-01-01";
+ assert.equal(alternatives(p,items,{},30).length,0);
+});

@@ -9,10 +9,12 @@ type Line = { id: string; name: string; quantity: number };
 export default function GuidedBasket({
   lang,
   shop,
+  name,
   lines,
 }: {
   lang: Lang;
   shop: string;
+  name: string;
   lines: Line[];
 }) {
   const ar = lang === "ar";
@@ -49,7 +51,7 @@ export default function GuidedBasket({
     <div className="my-3 rounded-2xl border border-line bg-paper p-3">
       <div className="flex items-center justify-between gap-2 font-semibold">
         <span>
-          {t("Panier guidé MyPharmacy", "سلّة MyPharmacy خطوة بخطوة")}
+          {t("Panier guidé " + name, "سلّة " + name + " خطوة بخطوة")}
         </span>
         <span role="status" dir="ltr" className="shrink-0 text-sm text-brand">
           {done.length} / {lines.length}
@@ -58,12 +60,12 @@ export default function GuidedBasket({
       <p className="mt-2 text-sm text-ink-soft">
         {next
           ? t(
-              "Ouvrez chaque fiche, ajoutez la quantité indiquée chez MyPharmacy puis revenez cocher l’article ici.",
-              "افتح كل منتج وزيد الكمية في MyPharmacy، وبعد ارجع وعلّم عليه هنا.",
+              "Ouvrez chaque fiche, ajoutez la quantité indiquée chez " + name + " puis revenez cocher l’article ici.",
+              "افتح كل منتج وزيد الكمية في " + name + "، وبعد ارجع وعلّم عليه هنا.",
             )
           : t(
-              "Liste cochée. Vérifiez votre panier sur MyPharmacy avant de commander.",
-              "كمّلت القائمة. تثبّت من السلّة على MyPharmacy قبل الطلب.",
+              "Liste cochée. Vérifiez votre panier sur " + name + " avant de commander.",
+              "كمّلت القائمة. تثبّت من السلّة على " + name + " قبل الطلب.",
             )}
       </p>
       {lines.map((l) => (
@@ -103,7 +105,7 @@ export default function GuidedBasket({
                 : "bg-brand-tint text-brand-deep")
             }
           >
-            {t("Ouvrir chez MyPharmacy", "افتح في MyPharmacy")}{" "}
+            {t("Ouvrir chez " + name, "افتح في " + name)}{" "}
             <ArrowUpRight aria-hidden className="size-4" />
           </a>
         </div>

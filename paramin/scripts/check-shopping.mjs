@@ -11,6 +11,8 @@ try {
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   };
   await go("/produit/svr-sebiaclear-gel-moussant-200-ml-022dd3c0");
+  await p.locator('a[href="#alternatives"]').click();
+  assert(await p.locator("#alternatives a").count()>0);
   await p.locator('a[href="#formats"]').click();
   assert.match(await p.locator("#formats").innerText(),/400/);
   await go("/produit/svr-topialyse-huile-lavante-1l-7fbbc584");
@@ -19,8 +21,13 @@ try {
   assert(Number(await p.locator("#alert-target").inputValue())>0);
   await go("/");
   await p.getByText(/Comparer les prix de SVR/i).first().waitFor();
+  assert.equal(await p.evaluate(()=>localStorage.getItem("pm-viewed")),null);
+  await p.getByRole("button",{name:/Garder mes 5/}).click();
+  await p.reload();
+  await p.getByText(/Enregistrement actif/).waitFor();
   await p.getByRole("button",{name:"Effacer",exact:true}).first().click();
   assert.equal(await p.evaluate(()=>sessionStorage.getItem("pm-viewed")),null);
+  assert.equal(await p.evaluate(()=>localStorage.getItem("pm-viewed")),null);
   console.log("formats, alert threshold, session brand and clear OK");
   let requests=0;
   await p.route("**/api/ean?*",r=>{

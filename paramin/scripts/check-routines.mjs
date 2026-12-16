@@ -21,6 +21,14 @@ try{
  await button.scrollIntoViewIfNeeded();
  await page.waitForFunction(v=>window.beacons.includes("cart_"+v),variant);
  assert((await button.innerText()).startsWith(ar?"نقل السلّة إلى":"Acheter chez"));
+ await page.route("**/favoris",route=>route.request().method()==="POST"?route.abort():route.continue());
+ await button.click();
+ const guided=page.locator("#single-basket").getByRole("checkbox");
+ await guided.first().check();
+ assert.equal(await guided.count(),2);
+ assert(await guided.first().isChecked());
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.unroute("**/favoris");
  await page.getByText(ar?"متابعة مجموع السلّة":"Suivre le total de ce panier",{exact:true}).click();
  const select=page.locator("main form select").filter({has:page.locator('option[value="5"]')});
  for(let i=1;i<=5;i++){

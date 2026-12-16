@@ -10,11 +10,13 @@ export default function BuyBasket({
   shop,
   name,
   ids,
+  fallback,
   lang,
 }: {
   shop: string;
   name: string;
   ids: string[];
+  fallback: React.ReactNode;
   lang: "fr" | "ar";
 }) {
   const { t } = getT(lang);
@@ -91,6 +93,7 @@ export default function BuyBasket({
           {t.transferFailed}
         </p>
       )}
+      {failed && fallback}
     </div>
   );
 }

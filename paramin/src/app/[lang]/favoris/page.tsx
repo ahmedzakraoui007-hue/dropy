@@ -59,10 +59,11 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
   const automatic = (shop: string) => wooBasketShops.has(shop) || shopifyBasketShops.has(shop);
   const buy = (q: (typeof quotes)[number]) => {
     const name = getShop(q.shop)?.name ?? q.shop;
-    if(q.shop==="mypharmacy") return <GuidedBasket lang={lang} shop={q.shop} lines={q.lines.map(line=>({id:line.id,name:lineName(line),quantity:line.quantity}))}/>;
+    const guide = <GuidedBasket lang={lang} name={name} shop={q.shop} lines={q.lines.map(line=>({id:line.id,name:lineName(line)+" · "+fmt(line.price)+" "+cur,quantity:line.quantity}))}/>;
     if (automatic(q.shop)) {
-      return <BuyBasket shop={q.shop} name={name} ids={q.lines.map(line => line.id)} lang={lang} />;
+      return <BuyBasket fallback={guide} shop={q.shop} name={name} ids={q.lines.map(line => line.id)} lang={lang} />;
     }
+    if(q.lines.length>1 || q.shop==="mypharmacy") return guide;
     return <div className="my-3 space-y-2">
       <p className="text-sm text-ink-soft">{t.manualBasket}</p>
       {q.lines.map(line => <a key={line.id} href={"/go/" + line.id + "/" + q.shop} target="_blank" rel="nofollow sponsored noopener" className="flex min-h-11 items-center rounded-xl bg-brand px-4 py-2 font-semibold text-white">
