@@ -7,7 +7,7 @@ try {
   await p.route("**/*",r=>/\/api\/(view|journey)|\/go\/|\/script.js/.test(r.request().url())?r.abort():r.continue());
   const go=async path=>{
     assert((await p.goto(process.argv[2]+path,{waitUntil:"domcontentloaded"})).ok());
-    await p.waitForTimeout(800);
+    if(!path.endsWith("/scanner")) await p.waitForTimeout(800);
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   };
   await go("/produit/svr-sebiaclear-gel-moussant-200-ml-022dd3c0");
@@ -29,6 +29,7 @@ try {
   });
   await go("/ar/scanner");
   await p.fill("#ean","١٢٣٤٥٦٧٨");
+  assert.equal(await p.inputValue("#ean"),"12345678");
   await p.locator("form:has(#ean) button").click();
   await p.getByRole("button",{name:"عاود المحاولة"}).click();
   await p.getByText(/12345678/).first().waitFor();

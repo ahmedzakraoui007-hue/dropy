@@ -225,7 +225,7 @@ export default function Scanner({ productBase, searchBase, labels, query = "" }:
       >
         <label htmlFor="ean" className="text-sm font-medium">{labels.manual}</label>
         <div className="mt-1.5 flex gap-2">
-          <input id="ean" inputMode="numeric" autoComplete="off" dir="ltr" value={manual} onChange={(e) => setManual(digits(e.target.value).replace(/[^\d\s]/g, ""))} placeholder={labels.placeholder} className="min-w-0 flex-1 rounded-xl border border-line px-3 py-2.5 num focus:border-brand focus:outline-none" />
+          <input id="ean" disabled={!ready || status==="looking"} aria-busy={!ready} inputMode="numeric" autoComplete="off" dir="ltr" value={manual} onChange={(e) => setManual(digits(e.target.value).replace(/[^\d\s]/g, ""))} placeholder={labels.placeholder} className="min-w-0 flex-1 rounded-xl border border-line px-3 py-2.5 num focus:border-brand focus:outline-none" />
           <button type="submit" disabled={!ready || status==="looking" || !valid(manual.replace(/\D/g, ""))} className="rounded-xl bg-ink px-4 py-2.5 font-semibold text-white disabled:opacity-40">
             {labels.go}
           </button>
