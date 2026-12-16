@@ -24,6 +24,13 @@ async function refreshSession(req: NextRequest, makeRes: () => NextResponse) {
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   const query = req.nextUrl.searchParams;
+  const legacy = pathname.match(/^\/(ar\/)?marque\/(la-grande-para|tunisiepara|ml-para-tunisie)$/);
+  if(legacy){
+    const url=req.nextUrl.clone();
+    const shop=legacy[2]==="la-grande-para"?"lagrandepara":legacy[2]==="ml-para-tunisie"?"mlpara":"tunisiepara";
+    url.pathname="/"+(legacy[1]??"")+"paras/"+shop;
+    return NextResponse.redirect(url,308);
+  }
   if (req.method === "GET" && (pathname === "/" || pathname === "/ar") &&
       metaSource(query).meta &&
       !query.has("q") && !query.has("code")) {

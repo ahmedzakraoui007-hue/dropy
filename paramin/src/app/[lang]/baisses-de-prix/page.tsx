@@ -1,3 +1,6 @@
+import { assess } from "@/lib/quality";
+import { getShopSettings } from "@/lib/shop-settings";
+import ShareButtons from "@/components/ShareButtons";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { activeShops, CATEGORY_IDS, fmt, getCatalog, getShop, promos } from "@/lib/catalog";
@@ -12,14 +15,13 @@ export const revalidate = 3600;
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ lang: Lang }>; searchParams: Promise<{ cat?: string }> }): Promise<Metadata> {
   const { lang } = await params;
   const { cat } = await searchParams;
-  const { t } = getT(lang);
-  const n = promos(1e9).length;
+  const title=lang==="ar"?"تخفيضات البارافارماسي في تونس | Paramini":"Promos parapharmacie Tunisie · Baisses sur 7 jours | Paramini";
   return {
-    title: { absolute: t.dropsMetaTitle(n) },
-    description: t.dropsMeta(n, activeShops().length),
+    title:{absolute:title},
+    description:lang==="ar"?"قارن انخفاض الأسعار بالدينار في آخر أسبوع والتخفيضات المعلنة من المتاجر حسب النسبة.":"Comparez les baisses de prix mesurées sur une semaine en dinars et les promotions annoncées par les boutiques, classées par pourcentage.",
     alternates: alternates(lang, "/baisses-de-prix"),
     robots: cat ? { index: false, follow: true } : undefined,
-    openGraph: { title: t.dropsMetaTitle(n), url: lp(lang, "/baisses-de-prix") },
+    openGraph: { title, url: lp(lang, "/baisses-de-prix") },
   };
 }
 
@@ -40,6 +42,7 @@ function Card({ href, images, brand, title, price, was, pct, shop, lang }: { hre
         <div className="mt-auto pt-2.5">
           <span className="text-lg font-semibold leading-tight text-brand num">{fmt(price)} {cur}</span>{" "}
           <s className="text-xs text-ink-soft num">{fmt(was)} {cur}</s>
+          <span className="block text-sm font-medium text-deal num">−{fmt(was-price)} {cur}</span>
           <span className="mt-0.5 block text-xs text-ink-soft">{t.atShop(shop)}</span>
         </div>
       </div>
@@ -52,8 +55,18 @@ export default async function Drops({ params, searchParams }: { params: Promise<
   const { cat: rawCat } = await searchParams;
   const { t } = getT(lang);
   const cat = rawCat && (CATEGORY_IDS as readonly string[]).includes(rawCat) ? rawCat : undefined;
-  const drops = weeklyDrops(7, 120).filter((d) => !cat || d.p.category === cat).slice(0, 24);
-  const list = promos(48, cat);
+  const settings=await getShopSettings();
+  const now=Date.now();
+  const drops=weeklyDrops(7,Infinity).filter(d=>{
+    if(cat && d.p.category!==cat)return false;
+    const result=assess(d.p,settings,now);
+    return !result.conflict && !result.unusual && result.offers.length>=2 && result.offers[0].price===d.now && result.offers[0].shop===d.p.offers.find(o=>o.inStock)?.shop;
+  }).sort((a,b)=>(b.before-b.now)-(a.before-a.now)||b.pct-a.pct).slice(0,24);
+  const list=promos(Infinity,cat).filter(x=>{
+    const r=assess(x.p,settings,now);
+    return !r.conflict && !r.unusual && r.offers.some(o=>o.shop===x.offer.shop);
+  }).sort((a,b)=>b.pct-a.pct).slice(0,48);
+  const ar=lang==="ar";
   const shops = activeShops().length;
   const base = lp(lang, "/baisses-de-prix");
   const cats = CATEGORY_IDS.filter((c) => c !== "autres");
@@ -76,8 +89,9 @@ export default async function Drops({ params, searchParams }: { params: Promise<
         {lang === "ar" ? "اختيارات حتى 50 د.ت" : "La sélection à 50 DT maximum"}
       </Link>
       <section className="pt-8">
-        <h2 className="text-lg font-semibold md:text-xl">{t.dropsWeek}</h2>
-        <p className="mb-4 text-sm text-ink-soft">{t.dropsWeekSub}</p>
+        <ShareButtons url={abs(lang,"/baisses-de-prix")+(cat?"?cat="+cat:"")} text={t.dropsTitle} labels={{share:t.share, whatsapp:t.shareWhatsapp,facebook:t.shareFacebook,copy:t.copyLink,copied:t.copied}}/>
+        <h2 className="mt-3 text-lg font-semibold md:text-xl">{ar?"أكبر انخفاض بالدينار خلال 7 أيام":"Les plus fortes baisses en dinars sur 7 jours"}</h2>
+        <p className="mb-4 text-sm text-ink-soft">{ar?"نقارن أقل سعر مسجّل منذ أسبوع بأقل سعر متوفر لدى متجرين على الأقل دون التوصيل.":"Écart entre le minimum relevé il y a 7 jours et le dernier minimum hors livraison. Au moins deux boutiques en stock, vérifiées depuis moins de 72 h."}</p>
         {drops.length ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {drops.map((d) => (
@@ -85,12 +99,12 @@ export default async function Drops({ params, searchParams }: { params: Promise<
             ))}
           </div>
         ) : (
-          <p className="rounded-md bg-mist p-4 text-sm text-ink-soft">{t.dropsWeekEmpty}</p>
+          <p className="rounded-md bg-mist p-4 text-sm text-ink-soft">{ar?"لا توجد تخفيضات تستوفي الشروط حاليا.":"Aucune baisse ne remplit ces critères pour le moment."}</p>
         )}
       </section>
 
       <section className="pt-10">
-        <h2 className="text-lg font-semibold md:text-xl">{t.promosTitle}</h2>
+        <h2 className="text-lg font-semibold md:text-xl">{t.promosTitle} · {ar?"حسب النسبة":"par pourcentage"}</h2>
         <p className="mb-4 text-sm text-ink-soft">{t.promosSub}</p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {list.map((x) => (
@@ -98,7 +112,7 @@ export default async function Drops({ params, searchParams }: { params: Promise<
           ))}
         </div>
       </section>
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "ItemList", name: t.dropsTitle, url: abs(lang, "/baisses-de-prix"), itemListElement: list.slice(0, 20).map((x, i) => ({ "@type": "ListItem", position: i + 1, url: abs(lang, `/produit/${x.p.slug}`), name: x.p.title })) }} />
+      {!!(drops.length||list.length) && <JsonLd data={{ "@context": "https://schema.org", "@type": "ItemList", name: t.dropsTitle, url: abs(lang, "/baisses-de-prix"), itemListElement: (drops.length?drops:list).slice(0, 20).map((x, i) => ({ "@type": "ListItem", position: i + 1, url: abs(lang, `/produit/${x.p.slug}`), name: x.p.title })) }} />}
     </div>
   );
 }

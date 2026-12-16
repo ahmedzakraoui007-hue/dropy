@@ -35,6 +35,10 @@ export default function SiteAnalytics() {
     if (/^\/(ar\/)?espace-para(\/|$)/.test(location.pathname)) return;
     const query = new URLSearchParams(location.search);
     const {meta}=metaSource(query);
+    const channel=query.get("utm_content")??"";
+    if(navigator.doNotTrack!=="1" && query.get("utm_source")==="paramini" && query.get("utm_medium")==="referral" && query.get("utm_campaign")==="invitation" && ["native","whatsapp","facebook","copy"].includes(channel)){
+      track("Referral landing",{channel});
+    }
     if(!meta && query.get("utm_source"))document.cookie="pm_meta_visit=; Path=/; Max-Age=0; SameSite=Lax";
     const state = () => document.cookie.match(/(?:^|; )pm_meta_visit=([12])(?:;|$)/)?.[1];
     const save = (value: string) => { document.cookie = "pm_meta_visit=" + value + "; Path=/; Max-Age=1800; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : ""); };

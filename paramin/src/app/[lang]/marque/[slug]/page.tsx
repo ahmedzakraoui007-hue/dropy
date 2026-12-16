@@ -6,23 +6,29 @@ import Results, { type ListParams } from "@/components/Results";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import Link from "next/link";
 import StatsIntro from "@/components/StatsIntro";
-import { brandCategories, brands, stats } from "@/lib/catalog";
+import { brandCategories, brands, brandAvailability, fmt } from "@/lib/catalog";
 import { getT } from "@/lib/i18n";
 import { abs, alternates, hasCatalogFilter, lp, type Lang } from "@/lib/site";
-import { brandSeo } from "@/content/seo";
-
-const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
+function brandSummary(name:string,v:ReturnType<typeof brandAvailability>,ar:boolean){
+  if(!v.count)return ar?"اطّلع على منتجات "+name+" وتابع توفّرها في تونس.":"Retrouvez les références "+name+" et surveillez leur disponibilité en Tunisie.";
+  return ar ? name+" في تونس. "+v.count+" منتج متوفر لدى "+v.shops+" بارافارماسي. تثبّت من الحجم والتوصيل قبل الشراء."
+    : name+" en Tunisie. "+v.count+(v.count===1?" référence disponible":" références disponibles")+" chez "+v.shops+(v.shops===1?" parapharmacie.":" parapharmacies.")+" Consultez les formats et les frais de livraison avant de commander.";
+}
 
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ lang: Lang; slug: string }>; searchParams: Promise<ListParams> }): Promise<Metadata> {
   const { lang, slug } = await params;
   const sp = await searchParams;
   const b = brands().find((x) => x.slug === slug);
   if (!b) return {};
-  const v = { brand: b.name, count: b.count, shops: stats().shops, year: new Date().getFullYear() };
-  const seo = brandSeo[lang];
+  const v = brandAvailability(slug);
+  const ar=lang==="ar";
+  const price=v.min==null?"":(ar?" من "+fmt(v.min)+" د.ت":" dès "+fmt(v.min)+" DT");
+  const title=b.name+(ar?" في تونس | الأسعار":" Tunisie | Prix")+price;
+  const description=brandSummary(b.name,v,ar);
   return {
-    title: { absolute: getT(lang).t.brandTitle(b.name, v.shops, v.year) },
-    description: fill(seo.description, v),
+    title:{absolute:title},
+    description,
+    openGraph:{title,description,url:abs(lang,"/marque/"+slug)},
     alternates: alternates(lang, `/marque/${slug}`),
     robots: b.count < 2 || hasCatalogFilter(sp) ? { index: false, follow: true } : undefined,
   };
@@ -35,7 +41,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { t } = getT(lang);
   const sp = await searchParams;
   const cats = brandCategories(slug);
-  const v = { brand: b.name, count: b.count, shops: stats().shops, year: new Date().getFullYear() };
+  const v = brandAvailability(slug);
   return (
     <>
     {!hasCatalogFilter(sp) && <JsonLd data={{"@context":"https://schema.org","@type":"CollectionPage",name:b.name,url:abs(lang,"/marque/"+slug),about:{"@type":"Brand",name:b.name}}} />}
@@ -46,7 +52,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       fixed={{ brand: slug }}
       title={b.name}
       schema
-      intro={<StatsIntro lang={lang} t={t} filter={{ brand: slug }} lead={fill(brandSeo[lang].intro, v)} />}
+      intro={<StatsIntro lang={lang} t={t} filter={{ brand: slug }} lead={brandSummary(b.name,v,lang==="ar")} />}
       between={
         cats.length ? (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">

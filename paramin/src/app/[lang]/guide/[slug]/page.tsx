@@ -1,9 +1,10 @@
+import ShareButtons from "@/components/ShareButtons";
 import SponsoredBlock from "@/components/SponsoredBlock";
 import { getSponsorships, pickSponsor, sponsorProducts } from "@/lib/sponsors";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { activeShops, fmt, getCatalog, getShop, guideProducts, savings } from "@/lib/catalog";
+import { activeShops, fmt, getCatalog, getShop, guideProducts, pricePerUnit, formatFamily, savings } from "@/lib/catalog";
 import { fmtDate, getT } from "@/lib/i18n";
 import { abs, alternates, LANGS, lp, type Lang } from "@/lib/site";
 import { GUIDES, getGuide } from "@/content/guides";
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: Lan
   const { t } = getT(lang);
   const d = guideProducts(g.cat, g.match, g.exclude);
   const title = t.guideMetaTitle(g[lang].name, monthLabel(lang));
-  return { title: { absolute: `${title} · Paramini` }, description: t.guideMeta(g[lang].name, d.count, activeShops().length, fmt(d.min)), alternates: alternates(lang, `/guide/${slug}`), openGraph: { title, url: lp(lang, `/guide/${slug}`) } };
+  return { title: { absolute: `${title} · Paramini` }, description: d.min==null?g[lang].intro:lang==="ar"?g[lang].name+" في تونس. "+d.compared+" منتج لدى متجرين على الأقل، من "+fmt(d.min)+" د.ت. قارن الأحجام والتوصيل.":g[lang].name+" en Tunisie dès "+fmt(d.min)+" DT. "+d.compared+" références chez au moins deux vendeurs. Comparez les formats et le coût de livraison.", alternates: alternates(lang, `/guide/${slug}`), openGraph: { title, url: lp(lang, `/guide/${slug}`) } };
 }
 
 export default async function GuidePage({ params }: { params: Promise<{ lang: Lang; slug: string }> }) {
@@ -42,6 +43,15 @@ export default async function GuidePage({ params }: { params: Promise<{ lang: La
     ...(d.min != null ? [{ q: t.guideFaqPrice(txt.name), a: t.guideFaqPriceA(fmt(d.min), fmt(d.max), fmt(d.median)) }] : []),
     { q: t.guideFaqUpdate, a: t.guideFaqUpdateA(date, shops) },
   ];
+  const ar=lang==="ar";
+  const units=d.items.flatMap(item=>{
+    const unit=pricePerUnit(item);
+    const family=formatFamily(item);
+    if(!unit || !family || !item.minPrice || unit.unit==="u" || (item.medianPrice && item.minPrice<item.medianPrice*0.4))return [];
+    return [{item,unit,family}];
+  });
+  const first=units.find(a=>units.some(b=>a.family===b.family && a.unit.unit===b.unit.unit && a.item.size!==b.item.size));
+  const pair=first?units.filter(b=>b.family===first.family && b.unit.unit===first.unit.unit).sort((a,b)=>a.unit.value-b.unit.value):[];
   const sponsor = pickSponsor(await getSponsorships(), "guide", g.cat);
   const others = GUIDES.filter((x) => x.slug !== g.slug && x.cat === g.cat).concat(GUIDES.filter((x) => x.cat !== g.cat)).slice(0, 8);
   return (
@@ -52,6 +62,18 @@ export default async function GuidePage({ params }: { params: Promise<{ lang: La
         <p className="mt-2 max-w-3xl leading-relaxed text-ink-soft">{txt.intro}</p>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed">{t.guideData({ n: d.count, c: d.compared, s: shops, min: fmt(d.min), max: fmt(d.max), shop: d.topShop || "", pct: d.topShopPct, date })}</p>
 
+        <aside className="mt-5 rounded-2xl bg-brand-tint p-4 text-brand-deep">
+          <h2 className="font-semibold">{ar?"كيف تقارن قبل الشراء؟":"Quel format revient moins cher ?"}</h2>
+          <p className="mt-1 text-sm">{ar?"قارن نفس التركيبة والحجم. إذا اختلف الحجم، احسب سعر 100 مل أو 100 غ، ثم أضف التوصيل.":"Vérifiez la formule et la contenance. À formule identique, comparez le prix pour 100 ml ou 100 g, puis ajoutez la livraison."}</p>
+          {pair.length ? <div className="mt-3 grid gap-2 sm:grid-cols-2">{pair.map(({item,unit})=><Link prefetch={false} className="rounded-xl bg-paper p-3 text-sm hover:underline" href={lp(lang,"/produit/"+item.slug)} key={item.id}>
+            <bdi>{item.title}</bdi>
+            <strong className="mt-1 block"><bdi>{fmt(item.minPrice)} {ar?"د.ت":"DT"} · {fmt(unit.value)} {ar?"د.ت":"DT"} {t.perUnit[unit.unit]}</bdi></strong>
+          </Link>)}</div>:
+            <p className="mt-2 text-sm">{ar?"مثال حسابي. منتج بـ 29 د.ت مع 8 د.ت توصيل يكلّف 37 د.ت، أي أكثر من 34 د.ت مع توصيل مجاني.":"Exemple de calcul. Un article à 29 DT avec 8 DT de livraison revient à 37 DT. Le même article à 34 DT livré gratuitement coûte 3 DT de moins."}</p>}
+          <Link href={lp(lang,"/baisses-de-prix?cat="+g.cat)} className="mt-2 inline-block py-2 text-sm font-semibold underline">{ar?"تراجع الأسعار في هذا القسم":"Voir les baisses de prix de cette catégorie"}</Link>
+        </aside>
+        <ShareButtons url={abs(lang,"/guide/"+slug)} text={t.guideH1(txt.name)} labels={{ share:t.share, whatsapp:t.shareWhatsapp, facebook:t.shareFacebook, copy:t.copyLink, copied:t.copied }}/>
+        <JsonLd data={{"@context":"https://schema.org","@type":"CollectionPage",name:t.guideH1(txt.name),description:txt.intro,inLanguage:ar?"ar-TN":"fr-TN",url:abs(lang,"/guide/"+slug),dateModified:getCatalog().generatedAt,publisher:{"@type":"Organization",name:"Paramini",url:abs(lang,"/")}}}/>
         <section className="pt-8">
           <h2 className="mb-3 border-b border-line pb-2 text-lg font-semibold md:text-xl">{t.guideTable(txt.name)}</h2>
           <div className="overflow-hidden rounded-lg border border-line">

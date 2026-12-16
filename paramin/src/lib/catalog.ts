@@ -498,6 +498,20 @@ export function listStats(f: { category?: string; brand?: string }) {
 
 export const BRAND_CAT_MIN = 4;
 
+export function brandAvailability(slug:string) {
+  const c=load();
+  const shops=new Set<string>();
+  let count=0,min=Infinity;
+  for(const i of indexesForBrand(c,slug)){
+    const item=c.products[i];
+    if(item.minPrice==null)continue;
+    count++;
+    min=Math.min(min,item.minPrice);
+    for(const offer of item.offers)if(offer.inStock)shops.add(offer.shop);
+  }
+  return {count,shops:shops.size,min:count?min:null};
+}
+
 export function brandCategories(brandSlug: string) {
   const m: Record<string, number> = {};
   const c = load();
