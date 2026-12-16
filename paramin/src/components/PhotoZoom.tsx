@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {chooseImages} from "@/lib/image-choice";
 import ProductImage from "./ProductImage";
 import {ZoomIn,X} from "lucide-react";
 
@@ -9,7 +10,7 @@ export default function PhotoZoom({images,title,ar}:{images:string[];title:strin
  const [open,show]=useState(false);
  const [ready,enable]=useState(false);
  useEffect(()=>enable(true),[]);
- const photos=[...new Set(images)].slice(0,6);
+ const photos=chooseImages(images,title).slice(0,6);
  if(!photos.length)return <span>—</span>;
  return <>
   <button type="button" disabled={!ready} className="relative block size-full cursor-zoom-in" aria-label={ar?"تكبير الصورة":"Agrandir la photo"} onClick={()=>{show(true);ref.current?.showModal()}}>

@@ -108,9 +108,10 @@ export default async function Dashboard({
   const ar = lang==="ar";
   const reasons: Record<string,string> = ar ? {value:"الجودة والسعر",use:"الاستعمال",packaging:"التغليف",other:"دون تحديد"} : {value:"Qualité-prix",use:"Utilisation",packaging:"Emballage",other:"Sans précision"};
   const shippingReport=catalog.shippingReport ?? firstReport;
+  const {data:cartTest}=await client.rpc("paramin_basket_test",{days:period});
   const {data:steps}=await client.rpc("paramin_steps",{days:period});
   const data = {
-    steps,
+    steps,cartTest,
     shipping: {checked:shippingReport.checked, rows:shippingReport.rows.map(row=>({
       ...row, name:getShop(row.id)?.name ?? row.id, configured:shippingOf(row.id,settings[row.id])
     }))},

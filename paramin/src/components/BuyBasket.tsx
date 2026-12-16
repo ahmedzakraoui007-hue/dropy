@@ -2,7 +2,7 @@
 
 import { journey } from "@/lib/journey";
 import { track } from "@vercel/analytics";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { prepareBasket } from "@/lib/prepare-basket";
 import { getT } from "@/lib/i18n";
 
@@ -18,6 +18,26 @@ export default function BuyBasket({
   lang: "fr" | "ar";
 }) {
   const { t } = getT(lang);
+  const control=useRef<HTMLButtonElement>(null);
+  const [variant,setVariant]=useState<"a"|"b">("a");
+  useEffect(()=>{
+    const el=control.current;
+    if(!el||navigator.doNotTrack==="1")return;
+    try{
+      const v=sessionStorage.getItem("pm-cart-test")||(crypto.getRandomValues(new Uint8Array(1))[0]<128?"a":"b");
+      if(v!=="a"&&v!=="b")return;
+      sessionStorage.setItem("pm-cart-test",v);
+      setVariant(v);
+      const observer=new IntersectionObserver(entries=>{
+        if(entries.some(e=>e.isIntersecting&&e.intersectionRatio>=0.5)){
+          journey("cart_"+v,undefined,shop);
+          observer.disconnect();
+        }
+      },{threshold:0.5});
+      observer.observe(el);
+      return ()=>observer.disconnect();
+    }catch{}
+  },[shop]);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -51,6 +71,7 @@ export default function BuyBasket({
     <div className="my-3">
       <button
         type="button"
+        ref={control}
         aria-busy={busy}
         disabled={busy}
         onClick={buy}
@@ -60,7 +81,7 @@ export default function BuyBasket({
           ? t.prepareBasket
           : failed
             ? (lang === "ar" ? "عاود المحاولة" : "Réessayer avec") + " " + name
-            : t.buyBasket + " " + name}
+            : variant==="b" ? (lang==="ar"?"نقل السلّة إلى ":"Transférer mon panier chez ")+name : t.buyBasket + " " + name}
       </button>
       <p className="mt-1 text-xs text-ink-soft">{t.transferNotice}</p>
       {failed && (

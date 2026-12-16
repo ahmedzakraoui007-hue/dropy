@@ -34,6 +34,7 @@ type Row = {
 };
 type Point = { point: string; n: number; previous: number };
 type Report = {
+  cartTest?:{variant:string;seen:number;transfers:number}[];
   steps?:{name:string;reached:number;exits:number}[];
   flags: number;
   review: { name: string; href: string; volume: boolean }[];
@@ -356,6 +357,14 @@ export default function AdminPanel({
         </header>
         {tab === 0 && (
           <>
+            <section className={card}>
+             <h2 className="font-semibold">{t("Test du panier · transferts lancés","تجربة السلّة · عمليات النقل")}</h2>
+             <p className="my-2 text-sm">{t("Sessions terminées avec bouton visible. Un transfert ne confirme pas une vente.","جلسات انتهت بعد ظهور الزر. النقل لا يثبت الشراء.")}</p>
+             {["A","B"].map(v=>{
+               const r=d.cartTest?.find(x=>x.variant===v);
+               return <p key={v} className="py-1">{v} · {v==="A"?t("Acheter chez","اشتر من"):t("Transférer mon panier chez","نقل السلّة إلى")} · <b dir="ltr">{r?r.transfers+" / "+r.seen+" · "+pct(r.transfers,r.seen):"—"}</b></p>
+             })}
+            </section>
             <BusinessPlan ar={ar} stores={d.shops.length}/>
             {d.steps?.length ? <section className={card}>
              <h2 className="font-semibold">{t("Parcours sans clic marchand","مسارات دون نقرة نحو المتجر")}</h2>

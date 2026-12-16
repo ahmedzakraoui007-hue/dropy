@@ -320,3 +320,21 @@ test("bilans partenaires bilingues, dédoublonnage et erreurs SMTP",async()=>{
  assert.deepEqual(done,["sent","failed"]);
  assert.deepEqual(result,{sent:1,failed:1});
 });
+
+test("alertes fermées, seuils et domaines",async()=>{
+ const {change,endpoint}=await import("./routine-push.mjs");
+ const row={lang:"fr",baseline:100,due:"2026-12-16",reminded:false};
+ assert.equal(change(row,100,"2026-12-15"),null);
+ assert.equal(change(row,null,"2026-12-16").due,true);
+ assert.equal(change({...row,reminded:true,last_price:90},90,"2026-12-16"),null);
+ assert.equal(change({...row,last_price:90},89,"2026-12-15").drop,true);
+ assert.equal(endpoint("https://fcm.googleapis.com/fcm/send/token"),true);
+ assert.equal(endpoint("https://example.org/fcm/send/token"),false);
+});
+test("choix des visuels et solution de repli",()=>{
+ const {chooseImages}=load("../src/lib/image-choice.ts");
+ const ad="https://parapharmacieplus.tn/media/produits/_1795449051_1795449066.jpg";
+ const clean="https://store.tn/svr-sebiaclear-400ml.jpg";
+ assert.deepEqual(chooseImages([ad,clean,clean,"https://store.tn/vente-flash.jpg"],"SVR Sebiaclear"),[clean]);
+ assert.deepEqual(chooseImages([ad],"SVR"),[ad]);
+});
