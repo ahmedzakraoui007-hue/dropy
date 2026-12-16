@@ -30,6 +30,7 @@ type Indexed = Catalog & {
   byId: Map<string, Product>;
   byBase: Map<string, Product[]>;
   shopMap: Map<string, Shop>;
+  live: Set<string>;
   mtime: number;
 };
 
@@ -50,8 +51,16 @@ export function formatFamily(p: Pick<Product,"brandSlug"|"title"|"category">) {
   return p.brandSlug && title ? [p.brandSlug,p.category,title].join("|") : "";
 }
 
+export function liveShops(shops: Pick<Shop, "id" | "offers">[], products: Pick<Product, "offers">[]) {
+  const listed = shops.filter((s) => s.offers > 0).map((s) => s.id);
+  const checked = new Set<string>();
+  for (const p of products) for (const o of p.offers) if (!o.unverified) checked.add(o.shop);
+  const live = listed.filter((id) => checked.has(id));
+  return new Set(live.length ? live : listed);
+}
+
 function empty(): Indexed {
-  return { generatedAt: new Date(0).toISOString(), shops: [], products: [], hay: [], bySlug: new Map(), byId: new Map(), byBase: new Map(), shopMap: new Map(), mtime: 0 };
+  return { generatedAt: new Date(0).toISOString(), shops: [], products: [], hay: [], bySlug: new Map(), byId: new Map(), byBase: new Map(), shopMap: new Map(), live: new Set(), mtime: 0 };
 }
 
 function load(): Indexed {
@@ -108,6 +117,7 @@ function load(): Indexed {
       return byBase;
     },
     shopMap: new Map(c.shops.map((s) => [s.id, s])),
+    live: liveShops(c.shops, c.products),
     mtime,
   };
   g.__paramin = idx;
@@ -133,7 +143,10 @@ export function resolveProduct(slug: string): { product?: Product; redirect?: st
   return byId ? { redirect: byId.slug } : {};
 }
 export const getProductById = (id: string) => load().byId.get(id);
-export const activeShops = () => load().shops.filter((s) => s.offers > 0);
+export const activeShops = () => {
+  const c = load();
+  return c.shops.filter((s) => c.live.has(s.id));
+};
 
 export const CATEGORY_IDS = ["visage", "solaire", "cheveux", "corps", "bebe-maman", "complements", "maquillage", "homme", "minceur", "bucco-dentaire", "parfum", "materiel", "autres"] as const;
 
@@ -327,7 +340,7 @@ export function search(f: Filters & { excluded?: Set<string>; sort?: SortKey; pa
         e.count++;
         facetBrand.set(p.brandSlug, e);
       }
-      if (okCat && okBrand) for (const o of p.offers) facetShop.set(o.shop, (facetShop.get(o.shop) || 0) + 1);
+      if (okCat && okBrand) for (const o of p.offers) if (c.live.has(o.shop)) facetShop.set(o.shop, (facetShop.get(o.shop) || 0) + 1);
     }
     if (!okCat || !okBrand || !okShop) continue;
     results.push({ p, score });
@@ -549,7 +562,7 @@ function summarize(c: Indexed) {
     total += savings(p);
   }
   const gap = compared ? Math.round((total / compared) * 100) : 0;
-  return { categories, stats: { products: c.products.length, compared, shops: c.shops.filter(s => s.offers > 0).length, gap, generatedAt: c.generatedAt } };
+  return { categories, stats: { products: c.products.length, compared, shops: c.live.size, gap, generatedAt: c.generatedAt } };
 }
 
 const summaries = new WeakMap<Indexed, ReturnType<typeof summarize>>();
