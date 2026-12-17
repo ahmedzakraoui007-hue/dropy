@@ -5,7 +5,7 @@ import type {PublicShopSettings} from "./shop-settings";
 import {basketQuotes,splitBasket} from "./shipping";
 import {assess} from "./quality";
 
-export function quote(raw:string,zone:string|undefined,settings:Record<string,PublicShopSettings>){
+export function compareRoutine(raw:string,zone:string|undefined,settings:Record<string,PublicShopSettings>){
  if(typeof raw!=="string"||raw.length>1800)return null;
  const items=parseFavs(raw);
  if(!items.length)return null;
@@ -19,6 +19,15 @@ export function quote(raw:string,zone:string|undefined,settings:Record<string,Pu
    if(!offers.length||conflict||unusual)return null;
    products.push({...p,offers,quantity:item.quantity??1});
  }
- const single=basketQuotes(products,settings,area)[0]?.total??null;
- return splitBasket(products,settings,single,area)?.total??single;
+ const shop=basketQuotes(products,settings,area)[0];
+ const single=shop?.total??null;
+ const split=splitBasket(products,settings,single,area);
+ const total=split?.total??single;
+ if(total==null)return null;
+ const parcels=split?.parcels??[shop];
+ return {total,single,parcels:parcels.map(q=>({shop:q.shop,total:q.total,ship:q.ship,items:q.lines.map(l=>({title:l.title,quantity:l.quantity}))}))};
+}
+
+export function quote(raw:string,zone:string|undefined,settings:Record<string,PublicShopSettings>){
+ return compareRoutine(raw,zone,settings)?.total??null;
 }

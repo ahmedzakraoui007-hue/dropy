@@ -176,7 +176,7 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
             setOpen(true);
           }}
           onKeyDown={onKey}
-          placeholder={big?(lang==="ar"?"منتج أو علامة":"Produit ou marque"):labels.placeholder}
+          placeholder={big?(lang==="ar"?"مثلاً شامبو تحت 40 دت":"Ex. gel sous 40 DT"):labels.placeholder}
           aria-label={labels.placeholder}
           aria-expanded={showPanel}
           aria-controls={showPanel ? listId : undefined}

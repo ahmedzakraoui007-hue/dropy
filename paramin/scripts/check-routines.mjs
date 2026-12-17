@@ -38,9 +38,12 @@ try{
    await page.waitForFunction(n=>JSON.parse(localStorage.getItem("pm-routine-"+n)||"null")?.name==="Routine "+n,i);
  }
  await page.goto(root+"/suivi",{waitUntil:"domcontentloaded"});
- await page.getByText("Routine 5",{exact:true}).waitFor();
+ await page.getByRole("heading",{name:"Routine 5",exact:true}).waitFor();
  const entries=page.locator("main section").filter({has:page.locator("h2",{hasText:"Routine "})});
  assert.equal(await entries.count(),5);
+ await page.locator('nav a[href="#routine-5"]').waitFor();
+ await page.locator('#routine-1 details summary').first().click();
+ assert.equal(await page.locator('nav a[href^="#routine-"]').count(),5);
  page.once("dialog",d=>d.accept());
  await entries.nth(2).getByRole("button",{name:ar?"حذف":"Supprimer",exact:true}).click();
  await page.waitForFunction(()=>!localStorage.getItem("pm-routine-3"));

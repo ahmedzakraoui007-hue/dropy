@@ -1,4 +1,5 @@
 import { searchIntent } from "@/lib/intent";
+import BudgetPicks from "./BudgetPicks";
 import Collapsible from "./Collapsible";
 import Link from "next/link";
 import { SlidersHorizontal, X } from "lucide-react";
@@ -168,7 +169,8 @@ export default function Results({
           ))}
         </div>
       </div>
-      {(fixed.category || fixed.brand || fixed.shop) && !params.min && !params.max && (
+      {basePath==="/recherche" && num(params.max)!=null && r.items.length>0 && <BudgetPicks items={r.items} lang={lang} limit={num(params.max)!} shop={shop}/>}
+      {(fixed.category || fixed.brand || fixed.shop || (basePath==="/recherche" && params.q)) && !params.min && !params.max && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
           <span className="font-medium">{lang === "ar" ? "الحد الأقصى" : "Prix max."}</span>
           {[30, 50, 80].map(limit => (

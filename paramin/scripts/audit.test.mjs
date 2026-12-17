@@ -419,3 +419,44 @@ test("search titles keep price and country, without doubling the country",()=>{
  assert.match(shopDescription("X",{...base,fee:null,freeFrom:"99,000"},false),/Livraison offerte à partir de 99,000 DT\./);
  assert.doesNotMatch(shopDescription("X",{...base,fee:null,freeFrom:null},false),/Livraison|null/);
 });
+
+test("budget phrases in French, Arabic and Tunisian",()=>{
+  const {searchIntent}=load("../src/lib/intent.ts");
+  assert.deepEqual(searchIntent("budget 50 DT"),{q:"",max:50,ascending:false});
+  assert.deepEqual(searchIntent("ميزانية ٣٥ دينار"),{q:"",max:35,ascending:false});
+  for(const [text,q,max] of [["budget 50 DT pour un gel","gel",50],["نحب شامبو في حدود ٤٠ دينار","شامبو",40],["je veux une crème à 29,900 DT max","crème",29.9],["n7eb serum ta7t 40dt","serum",39.999]]){
+    const intent=searchIntent(text);
+    assert.equal(intent.q,q);assert.equal(intent.max,max);
+  }
+});
+test("budget checks delivered price, stale offers, exclusions and unknown shipping",()=>{
+  const {budgetPicks}=load("../src/lib/budget-picks.ts");
+  const items=[{id:"x",title:"Gel",offers:["a","b","c"].map((shop,i)=>({shop,price:10+i,inStock:true,checkedAt:new Date().toISOString()}))}];
+  const settings={b:{shipping_fee:5},c:{shipping_fee:3}};
+  assert.equal(budgetPicks(items,15,settings)[0].shop,"c");
+  assert.equal(budgetPicks(items,14.999,settings).length,0);
+  assert.equal(budgetPicks(items,15,settings,undefined,"b").length,0);
+  settings.c.excluded_products=["x"];
+  assert.equal(budgetPicks(items,15,settings).length,0);
+  items[0].offers[1].checkedAt="2020-01-01";
+  assert.equal(budgetPicks(items,60,settings).length,0);
+});
+test("potential savings deduplicate aliases, ignore missing prices and separate rises",()=>{
+ const {watchSummary,nextDue,reminderDue}=load("../src/lib/savings.ts");
+ assert.equal(reminderDue(Date.parse("2026-12-17T21:00Z"),Date.parse("2026-12-16T23:30Z")),true);
+ assert.equal(reminderDue(Date.parse("2026-12-17T21:00Z"),Date.parse("2026-12-16T22:30Z")),false);
+ const a={slug:"a",was:32,now:29.9};
+ assert.deepEqual(watchSummary([a,a,{slug:"b",was:2,now:3},{slug:"c",now:null,was:20}]),{lower:2.1,higher:1,count:1});
+ assert.equal(nextDue(7,0),604800000);
+ assert.throws(()=>nextDue(120));
+});
+test("Tunis cash flow excludes cancellations, distinguishes pending amounts and confirmed payments",()=>{
+ const {cashSummary,estimateBalance,priorityCategories}=load("../src/lib/commercial-metrics.ts");
+ const row={amount:"490.100",state:"paid",processed_at:"2026-11-30T23:30:00Z"};
+ assert.deepEqual(cashSummary([row,{...row,state:"pending"},{...row,state:"cancelled"},{...row,processed_at:"2026-11-30T22:00:00Z"}],"2026-12-17"),{current:490.1,prior:490.1,paid:1,pending:490.1});
+ assert.equal(estimateBalance(490.1,"500,100"),-10);
+ assert.equal(estimateBalance(0,""),null);
+ assert.equal(estimateBalance(0,"-1"),null);
+ const rows=[9,2,3,1,18].map(diff=>({p:{category:"visage"},diff,mine:{price:20}}));
+ assert.deepEqual(priorityCategories(rows),[{category:"visage",n:4,median:2.5}]);
+});

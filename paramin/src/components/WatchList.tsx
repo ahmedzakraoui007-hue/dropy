@@ -5,6 +5,7 @@ import { Bookmark, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { lp, type Lang } from "@/lib/site";
 import { parseFavs, serializeFavs, type Fav } from "@/lib/fav";
+import { watchSummary } from "@/lib/savings";
 import { watchPrices } from "@/lib/watch-prices";
 
 const key = "pm-watch-v1";
@@ -174,8 +175,17 @@ export function WatchList({ lang, labels }: { lang: Lang; labels?: Labels }) {
         </Link>
       </div>
     );
+  const summary=watchSummary(rows);
+  const amount=(n:number)=>n.toFixed(3).replace(".",",")+(ar?" د.ت":" DT");
   return (
     <>
+    {summary.count>0 && <section className="my-5 rounded-3xl bg-brand-deep p-5 text-white">
+      <h2 className="font-semibold">{ar?"التوفير الممكن":"Mes économies possibles"}</h2>
+      <bdi className="mt-1 block text-3xl font-bold num">{amount(summary.lower)}</bdi>
+      <p className="mt-2 text-sm">{ar?"عدد المنتجات التي انخفض سعرها":"Produits en baisse"} · {summary.count}</p>
+      <p className="mt-1 text-sm">{ar?"قطعة واحدة من كل منتج انخفض سعره، دون التوصيل.":"Une unité de chaque produit en baisse depuis son ajout, hors livraison."}</p>
+      {summary.higher>0 && <p className="mt-2 text-sm">{ar?"ارتفاع أسعار بقية المنتجات":"Hausses sur les autres produits"} · <bdi>+{amount(summary.higher)}</bdi></p>}
+    </section>}
     {supported && <button type="button" className="my-2 block min-h-11 rounded-xl bg-brand-tint px-3 text-sm font-semibold text-brand-deep"
       aria-pressed={notify} onClick={async () => {
         try {

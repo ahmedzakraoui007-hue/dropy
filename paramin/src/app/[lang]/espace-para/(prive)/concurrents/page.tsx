@@ -1,3 +1,7 @@
+import {priorityCategories} from "@/lib/commercial-metrics";
+import {getShopSettings} from "@/lib/shop-settings";
+import {getT} from "@/lib/i18n";
+import {assess} from "@/lib/quality";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { redirect } from "next/navigation";
@@ -24,8 +28,15 @@ export default async function Competitors({ params, searchParams }: { params: Pr
   };
   const base = lp(lang, "/espace-para/concurrents");
 
-  if (sp.vs && getShop(sp.vs)) {
-    const rows = versus(shop.id, sp.vs);
+  if (sp.vs && sp.vs!==shop.id && getShop(sp.vs)) {
+    const settings=await getShopSettings();
+    const rows=versus(shop.id,sp.vs).filter(r=>{
+      const {offers,conflict,unusual}=assess(r.p,settings);
+      return !conflict&&!unusual&&offers.includes(r.mine)&&offers.includes(r.theirs);
+    });
+    const groups=priorityCategories(rows);
+    const {t}=getT(lang);
+    const ar=lang==="ar";
     const name = getShop(sp.vs)!.name;
     return (
       <div>
@@ -33,6 +44,13 @@ export default async function Competitors({ params, searchParams }: { params: Pr
           <ArrowLeft className="h-4 w-4 rtl:rotate-180" /> {pt.allCompetitors}
         </Link>
         <h2 className="mt-2 text-lg font-semibold">{pt.vsTitle(name)}</h2>
+        {groups.length>0&&<section className="my-4 rounded-2xl bg-brand-tint p-4">
+          <h3 className="font-bold text-brand-deep">{ar?"أقسام تستحق المراجعة":"Catégories à examiner"}</h3>
+          <p className="my-2 text-sm">{ar?"حسب عدد المنتجات الأرخص عند المنافس. الفارق الوسيط دون التوصيل، من 3 منتجات.":"Par nombre de références moins chères chez le concurrent. Écart médian hors livraison sur au moins trois références."}</p>
+          {groups.map(g=><div key={g.category} className="flex flex-wrap justify-between gap-2 border-t border-brand/20 py-2">
+            <span>{t.catNames[g.category]??g.category} · {g.n}</span><strong><bdi>+{fmt(g.median)} {ar?"د.ت":"DT"}</bdi></strong>
+          </div>)}
+        </section>}
         <p className="mb-3 text-sm text-ink-soft">{pt.showing(Math.min(100, rows.length), rows.length)}</p>
         <ul className="divide-y divide-line rounded-lg border border-line text-sm">
           {rows.slice(0, 100).map((r) => (

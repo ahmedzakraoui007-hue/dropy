@@ -44,9 +44,9 @@ async function main(){
    if(!event)continue;
    matched++;
    if(!send)continue;
-   const valid=await table().select("token").eq("token",r.token).maybeSingle();
+   const valid=await table().select("token,due,reminded").eq("token",r.token).maybeSingle();
    if(valid.error)throw Error("check");
-   if(!valid.data)continue;
+   if(!valid.data||valid.data.due!==r.due||valid.data.reminded!==r.reminded)continue;
    try{
     await webpush.sendNotification({endpoint:sub.endpoint,keys:{auth:sub.keys.auth,p256dh:sub.keys.p256dh}},JSON.stringify(event),{TTL:43200,timeout:12000});
    }catch(err){
@@ -54,7 +54,8 @@ async function main(){
     else failed++;
     continue;
    }
-   if((await table().update({last_price:event.drop?total:r.last_price,reminded:r.reminded||event.due}).eq("token",r.token)).error)throw Error("update");
+   const update=table().update({last_price:event.drop?total:r.last_price,reminded:r.reminded||event.due}).eq("token",r.token);
+   if((await (r.due?update.eq("due",r.due):update.is("due",null))).error)throw Error("update");
   }
  }
  console.log({count,matched,failed,send});

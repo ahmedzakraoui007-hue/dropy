@@ -1,3 +1,5 @@
+import CashPanel from "@/components/CashPanel";
+import {cashSummary} from "@/lib/commercial-metrics";
 import Link from "next/link";
 import {notFound,redirect} from "next/navigation";
 import {supabaseServer} from "@/lib/supabase";
@@ -14,7 +16,7 @@ export default async function CRM({params,searchParams}:{params:Promise<{lang:La
  const db=await supabaseServer();
  if(!(await db.auth.getUser()).data.user)redirect(lp(lang,"/espace-para/connexion"));
  if((await db.rpc("is_admin")).data!==true)notFound();
- const [crm,bills]=await Promise.all([db.from("paramin_crm").select("*").order("follow_up",{nullsFirst:false}).order("company"),db.from("paramin_renewals").select("id,shop,state,amount,requested_at,expires").order("requested_at",{ascending:false})]);
+ const [crm,bills]=await Promise.all([db.from("paramin_crm").select("*").order("follow_up",{nullsFirst:false}).order("company"),db.from("paramin_renewals").select("id,shop,state,amount,requested_at,processed_at,expires").order("requested_at",{ascending:false})]);
  if(crm.error||bills.error)return <p role="alert">{t("Données indisponibles","البيانات غير متوفرة")}</p>;
  const rows=crm.data as Lead[];
  const stages:Record<string,string>={new:t("À contacter","جديد"),contact:t("En discussion","قيد التفاوض"),pilot:t("Pilote","تجربة"),won:t("Signé","عقد موقّع"),lost:t("Clos","مغلق")};
@@ -42,6 +44,7 @@ export default async function CRM({params,searchParams}:{params:Promise<{lang:La
  <section className="grid gap-3 rounded-2xl bg-[#103f35] p-5 text-white sm:grid-cols-3">
  {[t("Relances dues","متابعات مستحقة"),t("Contrats signés par mois","قيمة العقود الشهرية"),t("Virements à vérifier","تحويلات تنتظر التأكيد")].map((s,i)=><div key={i}>{s}<b className="block text-2xl">{[rows.filter(due).length,fmt(rows.filter(x=>x.stage==="won").reduce((n,x)=>n+Number(x.monthly),0))+" DT",pending.length][i]}</b></div>)}
  </section>
+ <CashPanel ar={ar} month={today.slice(0,7)} summary={cashSummary(bills.data,today)}/>
  <h2 className="text-xl font-semibold">{t("Abonnements","الاشتراكات")}</h2>
  {!pending.length&&<p>{t("Aucun virement en attente","لا تحويلات معلقة")}</p>}
  {pending.map(b=><details key={b.id} className="rounded-xl border border-line p-4">
