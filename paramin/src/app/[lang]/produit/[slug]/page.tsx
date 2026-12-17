@@ -492,7 +492,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
 
       {sponsor ? (
         <div className="mt-10">
-          <SponsoredBlock s={sponsor} products={sponsorProducts(sponsor, p.category, 4, p.id)} placement="product" lang={lang} compact />
+          <SponsoredBlock s={sponsor} products={await sponsorProducts(sponsor, p.category, 4, p.id)} placement="product" lang={lang} compact />
         </div>
       ) : null}
 

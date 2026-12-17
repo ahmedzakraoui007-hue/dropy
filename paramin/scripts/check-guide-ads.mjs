@@ -23,7 +23,8 @@ try {
       assert.equal(response.status(),200);
       await page.locator("main").first().evaluate(el=>el.scrollIntoView({block:"end",behavior:"instant"}));
     };
-    await visit(width===1366?"/guide/creme-solaire-visage":"/guides");
+    await page.route("**/api/sponsor",r=>r.fulfill({status:204}));
+    await visit("/guides");
     assert.equal(await page.locator('meta[name="google-adsense-account"]').first().getAttribute("content"),"ca-pub-7100526837240580");
     const accept = page.getByRole("button",{name:lang?"قبول":"Accepter",exact:true});
     if(mode==="outside"){

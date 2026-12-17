@@ -273,7 +273,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
 
       {sponsor ? (
         <div className="pt-10">
-          <SponsoredBlock s={sponsor} products={sponsorProducts(sponsor)} placement="home" lang={lang} />
+          <SponsoredBlock s={sponsor} products={await sponsorProducts(sponsor)} placement="home" lang={lang} />
         </div>
       ) : null}
 

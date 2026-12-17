@@ -1,3 +1,4 @@
+import { guidesForProduct } from "@/content/guides";
 import GuideAd from "@/components/GuideAd";
 import ShareButtons from "@/components/ShareButtons";
 import SponsoredBlock from "@/components/SponsoredBlock";
@@ -54,6 +55,7 @@ export default async function GuidePage({ params }: { params: Promise<{ lang: La
   const first=units.find(a=>units.some(b=>a.family===b.family && a.unit.unit===b.unit.unit && a.item.size!==b.item.size));
   const pair=first?units.filter(b=>b.family===first.family && b.unit.unit===first.unit.unit).sort((a,b)=>a.unit.value-b.unit.value):[];
   const sponsor = pickSponsor(await getSponsorships(), "guide", g.cat);
+  const paid = sponsor ? await sponsorProducts(sponsor, g.cat, 4, undefined, p => guidesForProduct(p).includes(g)) : [];
   const others = GUIDES.filter((x) => x.slug !== g.slug && x.cat === g.cat).concat(GUIDES.filter((x) => x.cat !== g.cat)).slice(0, 8);
   return (
     <>
@@ -126,9 +128,9 @@ export default async function GuidePage({ params }: { params: Promise<{ lang: La
           </div>
         </section>
 
-        {sponsor ? (
+        {sponsor && paid.length >= 2 ? (
           <div className="pt-8">
-            <SponsoredBlock s={sponsor} products={sponsorProducts(sponsor, g.cat)} placement="guide" lang={lang} compact />
+            <SponsoredBlock s={sponsor} products={paid} placement="guide" lang={lang} compact />
           </div>
         ) : null}
 
@@ -155,7 +157,7 @@ export default async function GuidePage({ params }: { params: Promise<{ lang: La
         </section>
       </div>
       <Faq title={t.faqTitle} items={faq} />
-      {["creme-solaire-visage", "spray-solaire-corps", "serum-vitamine-c", "acide-hyaluronique", "gel-nettoyant-visage", "eau-micellaire", "creme-hydratante-visage", "deodorant"].includes(g.slug) && <GuideAd key={g.slug} lang={lang} />}
+      {paid.length < 2 && ["creme-solaire-visage", "spray-solaire-corps", "serum-vitamine-c", "acide-hyaluronique", "gel-nettoyant-visage", "eau-micellaire", "creme-hydratante-visage", "deodorant"].includes(g.slug) && <GuideAd key={g.slug} lang={lang} />}
       <JsonLd data={{ "@context": "https://schema.org", "@type": "ItemList", name: t.guideH1(txt.name), url: abs(lang, `/guide/${g.slug}`), itemListElement: d.items.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: abs(lang, `/produit/${p.slug}`), name: p.title })) }} />
     </>
   );

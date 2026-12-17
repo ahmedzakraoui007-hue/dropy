@@ -29,6 +29,13 @@ try{
       await p.locator("main section h2").waitFor();
       const link=await p.locator('main a[href^="mailto:"]').first().getAttribute("href");
       assert(new URL(link).searchParams.get("subject").toLowerCase().includes(key));
+      const preview=p.locator("main details").filter({has:p.locator("summary")}).last();
+      await preview.locator("summary").click();
+      const items=await preview.locator("li").count();
+      assert(items>=2 && items<=4);
+      const quote=new URL(await preview.locator('a[href^="mailto:"]').getAttribute("href"));
+      assert.equal(quote.searchParams.get("body").split("\n")[1],key);
+      assert.equal(quote.searchParams.get("body").split("\n").length,items+4);
       await check();
       console.log(width,mode,await p.locator("main section b").allTextContents());
     }

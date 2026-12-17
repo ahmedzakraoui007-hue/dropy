@@ -579,6 +579,26 @@ export const GUIDES: Guide[] = [
       tips: ["نقص الحديد يتأكد بتحليل دم: اسأل طبيبك.", "قارن السوم حسب يوم الاستعمال.", "الحديد خير يتاخذ بعيد على التاي والقهوة."],
     },
   },
+  {
+    slug: "bain-de-bouche", cat: "bucco-dentaire", match: /\bbain de bouche\b/, exclude: /\b(pack|lot|duo|coffret)\b/,
+    fr: { name: "bain de bouche", intro: "Un flacon de 300 ml à 12 DT revient à 4 DT les 100 ml. À 18 DT pour 500 ml, le coût descend à 3,60 DT. Comparez la même formule avant de choisir le grand format.", tips: ["Vérifiez si la formule est prête à l’emploi ou à diluer.", "Distinguez les versions avec et sans alcool.", "Pour un seul flacon, ajoutez la livraison au prix affiché."] },
+    ar: { name: "غسول الفم", intro: "قارورة 300 مل بـ12 د تكلف 4 د لكل 100 مل. قارورة 500 مل بـ18 د تكلف 3.60 د لكل 100 مل. قارن نفس التركيبة قبل اختيار الحجم الكبير.", tips: ["تأكد إذا كان الغسول جاهزًا أو يتطلب التخفيف.", "ميّز بين الأنواع التي تحتوي على الكحول والخالية منه.", "أضف كلفة التوصيل لسعر القارورة."] },
+  },
+  {
+    slug: "brosse-a-dents-manuelle", cat: "bucco-dentaire", match: /\bbrosse a dents?\b/, exclude: /electri|recharge|prothese|sonic|brossette|\b(pack|lot|duo|coffret)\b/,
+    fr: { name: "brosse à dents manuelle", intro: "Deux brosses de la même gamme peuvent avoir une tête ou une souplesse différente. Repérez la référence sur le manche ou l’emballage avant de comparer les prix en Tunisie.", tips: ["Comparez séparément les modèles adultes et enfants.", "Vérifiez la mention souple, médium ou extra-souple.", "Pour plusieurs brosses, divisez le prix du lot par leur nombre."] },
+    ar: { name: "فرشاة أسنان يدوية", intro: "قد تختلف فرشتان من المجموعة نفسها في حجم الرأس أو نعومة الشعيرات. ابحث عن المرجع على المقبض أو الغلاف قبل مقارنة الأسعار في تونس.", tips: ["افصل بين فرش الأطفال والكبار.", "تأكد من درجة نعومة الشعيرات.", "اقسم سعر المجموعة على عدد الفرش."] },
+  },
+  {
+    slug: "apres-shampoing", cat: "cheveux", match: /\bapres shampo+ing\b/, exclude: /\b(pack|lot|duo|coffret)\b/,
+    fr: { name: "après-shampoing", intro: "Pour retrouver votre après-shampoing, comparez le nom de la gamme et le volume. Un flacon de shampoing et son soin démêlant ont souvent un emballage presque identique.", tips: ["Repérez la mention après-shampoing ou conditioner.", "Vérifiez si le soin se rince.", "Comparez le prix pour 100 ml puis le total livré."] },
+    ar: { name: "بلسم الشعر", intro: "للعثور على بلسمك قارن اسم المجموعة والحجم. غالبًا ما تتشابه عبوة الشامبو مع عبوة البلسم.", tips: ["ابحث عن كلمة بلسم أو conditioner.", "تأكد إن كان المنتج يُشطف.", "قارن سعر 100 مل ثم المبلغ مع التوصيل."] },
+  },
+  {
+    slug: "mousse-nettoyante-visage", cat: "visage", match: /\bmousse nettoyante\b/, exclude: /\b(pack|lot|duo|coffret|intime|corps)\b/,
+    fr: { name: "mousse nettoyante visage", intro: "Une recharge et un flacon pompe peuvent contenir le même volume de mousse nettoyante. Vérifiez le conditionnement si vous achetez cette référence pour la première fois.", tips: ["Distinguez une mousse prête à l’emploi d’un gel moussant.", "Vérifiez la compatibilité de la recharge avec votre flacon.", "À volume égal, comparez le coût avec livraison."] },
+    ar: { name: "رغوة تنظيف الوجه", intro: "قد تحتوي عبوة إعادة التعبئة والقارورة بالمضخة على نفس الحجم. تأكد من نوع العبوة عند شراء المنتج لأول مرة.", tips: ["ميّز بين الرغوة الجاهزة والجل الرغوي.", "تحقق من توافق عبوة التعبئة مع قارورتك.", "عند تساوي الحجم قارن السعر مع التوصيل."] },
+  },
 ];
 
 export const getGuide = (slug: string) => GUIDES.find((g) => g.slug === slug);

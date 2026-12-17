@@ -73,7 +73,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         </div>
         {sponsor ? (
           <div className="mb-6">
-            <SponsoredBlock s={sponsor} products={sponsorProducts(sponsor, id)} placement="category" lang={lang} compact />
+            <SponsoredBlock s={sponsor} products={await sponsorProducts(sponsor, id)} placement="category" lang={lang} compact />
           </div>
         ) : null}
         {guidesForCategory(id).length ? (

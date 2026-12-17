@@ -1,3 +1,4 @@
+import { guidesForProduct } from "@/content/guides";
 import JsonLd from "@/components/JsonLd";
 import BrandInsights from "@/components/BrandInsights";
 import type { Metadata } from "next";
@@ -6,7 +7,7 @@ import Results, { type ListParams } from "@/components/Results";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import Link from "next/link";
 import StatsIntro from "@/components/StatsIntro";
-import { brandCategories, brands, brandAvailability, fmt } from "@/lib/catalog";
+import { getCatalog, brandCategories, brands, brandAvailability, fmt } from "@/lib/catalog";
 import { getT } from "@/lib/i18n";
 import { brandTitle } from "@/lib/seo-title";
 import { abs, alternates, hasCatalogFilter, lp, type Lang } from "@/lib/site";
@@ -41,6 +42,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { t } = getT(lang);
   const sp = await searchParams;
   const cats = brandCategories(slug);
+  const counts = new Map<ReturnType<typeof guidesForProduct>[number], number>();
+  if (!hasCatalogFilter(sp)) {
+    for (const product of getCatalog().products) {
+      if (product.brandSlug !== slug || product.inStockCount < 2) continue;
+      for (const guide of guidesForProduct(product)) counts.set(guide, (counts.get(guide) ?? 0) + 1);
+    }
+  }
+  const related = [...counts].sort((a,b) => b[1]-a[1]).slice(0,3);
   const v = brandAvailability(slug);
   return (
     <>
@@ -68,6 +77,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     >
       <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: t.allBrands, path: "/marques" }, { name: b.name, path: `/marque/${slug}` }]} />
     </Results>
+    {related.length > 0 && <nav aria-label={t.guidesNav} className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 pt-5 text-sm">
+      <strong>{t.guidesNav}</strong>
+      {related.map(([guide])=><Link key={guide.slug} prefetch={false} className="rounded-full border border-line px-3 py-2 text-brand-deep hover:border-brand" href={lp(lang,"/guide/"+guide.slug)}>{guide[lang].name}</Link>)}
+    </nav>}
     {!hasCatalogFilter(sp) && <div className="mx-auto max-w-7xl px-4 py-4">
       <Link prefetch={false} href={lp(lang,"/ajouter-ma-para/diagnostic")+"?brand="+encodeURIComponent(slug)} className="inline-block rounded-xl bg-brand-tint p-4 text-sm font-semibold text-brand-deep">
         {lang==="ar"?"تمثل هذه العلامة؟ اكتشف التوفر وفوارق الأسعار":"Vous représentez cette marque ? Voir sa disponibilité et ses écarts de prix"}

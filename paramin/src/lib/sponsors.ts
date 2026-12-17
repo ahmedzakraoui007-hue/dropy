@@ -1,4 +1,7 @@
-import { getCatalog, getProductById, type Product } from "./catalog";
+import { getCatalog, type Product } from "./catalog";
+
+import { assess } from "./quality";
+import { getShopSettings, type PublicShopSettings } from "./shop-settings";
 
 export type Placement = "home" | "category" | "guide" | "product";
 export type Sponsorship = { id: number; brand_slug: string | null; shop: string | null; label: string; tagline_fr: string | null; tagline_ar: string | null; placements: string[]; categories: string[]; product_ids: string[] };
@@ -33,36 +36,28 @@ export function shopPriceFor(p: Product, shop: string) {
   return p.offers.find((o) => o.shop === shop && o.inStock)?.price ?? null;
 }
 
-export function sponsorProducts(s: Sponsorship, category?: string, limit = 6, exclude?: string): Product[] {
-  if (s.shop) {
-    const shop = s.shop;
-    const ok = (p: Product) => {
-      const mine = shopPriceFor(p, shop);
-      return mine != null && p.minPrice != null && mine <= p.minPrice * 1.03 && p.inStockCount >= 2 && p.images.length > 0 && (!category || p.category === category) && p.id !== exclude && !/coffret|pack|offert|\+/i.test(p.title);
-    };
-    const chosen = s.product_ids.map((id) => getProductById(id)).filter((p): p is Product => Boolean(p && ok(p)));
-    const rest = getCatalog().products.filter(ok).sort((a, b) => b.inStockCount - a.inStockCount);
-    const seen = new Set<string>();
-    const out: Product[] = [];
-    for (const p of [...chosen, ...rest]) {
-      if (seen.has(p.id)) continue;
-      seen.add(p.id);
-      out.push(p);
-      if (out.length >= limit) break;
+type Campaign = Pick<Sponsorship, "shop" | "brand_slug" | "product_ids">;
+
+export function selectCampaign(products: Product[], settings: Record<string, PublicShopSettings>, s: Campaign, limit = 6, category?: string, exclude?: string, matches?: (p: Product) => boolean) {
+  if (!!s.shop === !!s.brand_slug) return [];
+  const now = Date.now();
+  const priority = new Map(s.product_ids.map((id, i) => [id, i]));
+  const candidates: Product[] = [];
+  for (const p of products) {
+    if (p.id === exclude || (category && p.category !== category) || !p.images.length || p.inStockCount < 2) continue;
+    if (s.shop ? !p.offers.some(o => o.shop === s.shop && o.inStock) : p.brandSlug !== s.brand_slug) continue;
+    if (/coffret|pack|offert|\+/i.test(p.title) || (matches && !matches(p))) continue;
+    const { offers, conflict, unusual } = assess(p, settings, now);
+    if (conflict || unusual || offers.length < 2 || offers[0].price !== p.minPrice) continue;
+    if (s.shop) {
+      const mine = offers.find(o => o.shop === s.shop);
+      if (!mine || mine.price > offers[0].price * 1.03 || mine.price !== shopPriceFor(p, s.shop)) continue;
     }
-    return out;
+    candidates.push(p);
   }
-  const chosen = s.product_ids.map((id) => getProductById(id)).filter((p): p is Product => Boolean(p && p.inStockCount >= 1 && p.images.length && (!category || p.category === category)));
-  const rest = getCatalog()
-    .products.filter((p) => p.brandSlug === s.brand_slug && p.inStockCount >= 2 && p.images.length && (!category || p.category === category) && !/coffret|pack|offert|\+/i.test(p.title))
-    .sort((a, b) => b.inStockCount - a.inStockCount);
-  const seen = new Set<string>();
-  const out: Product[] = [];
-  for (const p of [...chosen, ...rest]) {
-    if (seen.has(p.id) || p.id === exclude) continue;
-    seen.add(p.id);
-    out.push(p);
-    if (out.length >= limit) break;
-  }
-  return out;
+  return candidates.sort((a,b) => (priority.get(a.id) ?? Infinity) - (priority.get(b.id) ?? Infinity) || b.inStockCount - a.inStockCount).slice(0,limit);
+}
+
+export async function sponsorProducts(s: Sponsorship, category?: string, limit = 6, exclude?: string, matches?: (p: Product) => boolean) {
+  return selectCampaign(getCatalog().products, await getShopSettings(), s, limit, category, exclude, matches);
 }

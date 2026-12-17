@@ -7,6 +7,35 @@ const load = createJiti(import.meta.url, { alias: { "@": path.resolve("src") } }
 const { basketQuotes, delivered } = load("../src/lib/shipping.ts");
 const { parseFavs, serializeFavs } = load("../src/lib/fav.ts");
 const { searchText } = load("../src/lib/catalog.ts");
+test("Sponsored offers require current comparable stock, correct brand and a competitive shop",()=>{
+  const {selectCampaign}=load("../src/lib/sponsors.ts");
+  const product={id:"p",brandSlug:"a",category:"visage",title:"Gel 100 ml",images:["img"],inStockCount:2,minPrice:10,
+    offers:["a","b"].map((shop,i)=>({shop,price:i?10.3:10,inStock:true,checkedAt:new Date().toISOString()}))};
+  const shop={shop:"b",brand_slug:null,product_ids:["p"]};
+  const brand={brand_slug:"a",shop:null,product_ids:["p"]};
+  const eligible=(s,settings={})=>selectCampaign([product],settings,s).length;
+  assert.equal(eligible(shop),1);
+  assert.equal(eligible(brand),1);
+  assert.equal(eligible({...brand,brand_slug:"other"}),0);
+  assert.equal(eligible(shop,{b:{excluded_products:["p"]}}),0);
+  assert.equal(selectCampaign([product],{},shop,4,"visage",undefined,()=>false).length,0);
+  product.offers[1].price=10.301;
+  assert.equal(eligible(shop),0);
+  product.offers[1].name="Gel 200 ml";
+  assert.equal(eligible(brand),0);
+  product.offers[1].name="Gel 100 ml";
+  product.offers[1].checkedAt=new Date(0).toISOString();
+  assert.equal(eligible(brand),0);
+});
+test("New bilingual guides include the target formats and exclude refills or bundles as specified",()=>{
+  const {guidesForProduct}=load("../src/content/guides.ts");
+  for(const [category,title,slug] of [["bucco-dentaire","Brosse à dents souple","brosse-a-dents-manuelle"],["bucco-dentaire","Bain de bouche","bain-de-bouche"],["cheveux","Après-shampooing","apres-shampoing"],["visage","Mousse nettoyante","mousse-nettoyante-visage"]]){
+    const match=name=>guidesForProduct({category,title:name}).find(g=>g.slug===slug);
+    assert(match(title)?.ar.intro && match(title)?.fr.intro);
+    assert(!match("Coffret "+title));
+    if(slug==="brosse-a-dents-manuelle") assert(!match(title+" électrique"));
+  }
+});
 test("Tunisian search, mixed scripts and brand typos",()=>{
   assert.equal(searchText("شعري يطيح"),"chute cheveux");
   assert.equal(searchText("ceravee wejh ٥٠"),"cerave visage 50");

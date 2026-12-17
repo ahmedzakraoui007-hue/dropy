@@ -37,6 +37,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
           <Link href={root+"?mode=brand"} className="rounded-xl border border-white/50 px-4 py-3 font-semibold">{ar?"علامة أو موزّع":"Marque ou distributeur"}</Link>
         </div>
       </section>
+      <p className="mt-4 text-sm text-ink-soft">{ar?"اختر متجرك أو علامتك في التحليل لمعاينة المنتجات المؤهلة لحملة ممولة وطلب عرض دون التزام.":"Choisissez votre boutique ou votre marque dans le diagnostic pour prévisualiser les produits éligibles à une campagne sponsorisée et demander un devis sans engagement."}</p>
       <h2 className="mt-8 text-xl font-bold">{t.addTitle}</h2>
       <p className="mt-2 max-w-2xl leading-relaxed text-ink-soft">{t.addSub}</p>
       <p className="mt-2 text-sm text-ink-soft">{t.homeIntro(s.products.toLocaleString("fr-FR"), s.shops, "").replace(/[^.]*\.\s*$/, "")}</p>

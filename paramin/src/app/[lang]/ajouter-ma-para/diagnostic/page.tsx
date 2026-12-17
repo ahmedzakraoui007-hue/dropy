@@ -1,3 +1,4 @@
+import {selectCampaign,shopPriceFor} from "@/lib/sponsors";
 import Link from "next/link";
 import {activeShops,brands,fmt,getCatalog} from "@/lib/catalog";
 import {getShopSettings} from "@/lib/shop-settings";
@@ -15,7 +16,9 @@ export default async function Page({params,searchParams}:{params:Promise<{lang:L
   const selected=list.find(x=>x.id===(mode?sp.brand:sp.shop));
   const root=lp(lang,"/ajouter-ma-para");
   const c=getCatalog();
-  const r=selected?diagnostic(c.products,await getShopSettings(),mode?undefined:selected.id,mode?selected.id:undefined):null;
+  const settings=selected?await getShopSettings():{};
+  const preview=selected?selectCampaign(c.products,settings,{brand_slug:mode?selected.id:null,shop:mode?null:selected.id,product_ids:[]},4):[];
+  const r=selected?diagnostic(c.products,settings,mode?undefined:selected.id,mode?selected.id:undefined):null;
   const title=mode?t("Où ma marque est-elle disponible ?","أين تتوفر علامتي؟"):t("Comment se situent mes prix ?","كيف تتموقع أسعاري؟");
   const labels=mode?[t("Références en stock","منتجات متوفرة"),t("Boutiques avec stock","متاجر لديها مخزون"),t("Références comparables","منتجات قابلة للمقارنة"),t("Écart moyen min–max","متوسط الفارق بين أدنى وأعلى سعر")]:[t("Références en stock","منتجات متوفرة"),t("Comparables","قابلة للمقارنة"),t("Meilleur prix, égalités incluses","أفضل سعر بما فيه التعادل"),t("Entre 1 millime et 2 DT du meilleur prix","بفارق مليم إلى دينارين")];
   const values=r?(mode?[r.available,r.stores,r.compared,r.spread==null?"—":fmt(r.spread)+" DT"]:[r.available,r.compared,r.wins,r.close]):[];
@@ -39,6 +42,18 @@ export default async function Page({params,searchParams}:{params:Promise<{lang:L
     </section>}
     <p>{mode?t("Étude sur devis pour marques et distributeurs. Choisissez les références et la fréquence du rapport de disponibilité et d’écarts de prix. Les données de trafic privées restent confidentielles.","دراسة حسب الطلب للعلامات والموزعين. حدد المنتجات ودورية تقارير التوفر وفوارق الأسعار. بيانات الزيارات الخاصة تبقى سرية."):t("Utilisez votre adresse professionnelle. Notre équipe vérifie que vous représentez la boutique avant de donner accès aux données privées. Aucun plugin requis pour suivre les clics.","استعمل بريدك المهني. نتحقق من صفتك قبل إتاحة البيانات الخاصة. متابعة النقرات لا تتطلب إضافة.")}</p>
     {(mode||selected)&&<a className="inline-block rounded-xl bg-brand px-5 py-3 font-semibold text-white" href={"mailto:"+CONTACT_EMAIL+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(subject+"\n"+body+"\n")}>{action}</a>}
+    {selected && <details className="rounded-2xl border border-line p-4">
+      <summary className="cursor-pointer font-semibold text-brand-deep">{t("Prévisualiser une campagne sponsorisée","معاينة حملة ممولة")}</summary>
+      <p className="mt-3 text-sm text-ink-soft">{t("Simulation sans publication. Deux offres comparables minimum par produit. Le classement par prix reste indépendant. Le bilan distingue les affichages visibles et les clics sur les fiches.","معاينة دون نشر. عرضان قابلان للمقارنة على الأقل لكل منتج. يبقى الترتيب حسب السعر مستقلاً. يميّز التقرير بين الظهور المرئي والنقرات على المنتجات.")}</p>
+      {preview.length<2 ? <p className="mt-3">{t("Moins de deux produits éligibles actuellement.","أقل من منتجين مؤهلين حاليًا.")}</p> : <>
+        <ul className="my-4 divide-y divide-line">{preview.map(p=><li key={p.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+          <Link href={lp(lang,"/produit/"+p.slug)} prefetch={false} dir="auto" className="min-w-0 break-words hover:underline">{p.title}</Link>
+          <span className="shrink-0 font-semibold" dir="ltr">{fmt(mode?p.minPrice:shopPriceFor(p,selected.id))} DT</span>
+        </li>)}</ul>
+        <p className="mb-3 text-xs text-ink-soft">{mode?t("Prix minimum observé hors livraison.","أدنى سعر دون التوصيل."):t("Prix boutique hors livraison, au plus 3 % au-dessus du minimum observé.","سعر المتجر دون التوصيل، لا يتجاوز أدنى سعر بأكثر من 3٪.")}</p>
+        <a className="inline-block rounded-xl bg-brand px-4 py-3 font-semibold text-white" href={"mailto:"+CONTACT_EMAIL+"?subject="+encodeURIComponent(t("Devis campagne sponsorisée","طلب عرض حملة ممولة")+" · "+selected.name)+"&body="+encodeURIComponent([selected.name,selected.id,...preview.map(p=>p.title+" ("+p.id+")"),t("Période et budget souhaités","الفترة والميزانية"),t("Société et contact professionnel","الشركة وبيانات الاتصال")].join("\n"))}>{t("Demander un devis par e-mail","طلب عرض بالبريد")}</a>
+      </>}
+    </details>}
     <p className="text-sm">{t("Contact par email","التواصل بالبريد")} · {CONTACT_EMAIL}</p>
     <Link className="block text-brand underline" href={root+"/diagnostic"+(mode?"":"?mode=brand")}>{mode?t("Je gère une boutique","أدير متجراً"):t("Je représente une marque","أمثل علامة")}</Link>
   </div>;
