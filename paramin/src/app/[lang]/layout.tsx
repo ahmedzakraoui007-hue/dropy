@@ -20,6 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const ar = lang === "ar";
   return {
     metadataBase: new URL(SITE_URL),
+    other: { "google-adsense-account": "ca-pub-7100526837240580" },
     applicationName: SITE_NAME,
     title: { default: ar ? "Paramini · مقارن أسعار البارافارماسي في تونس" : "Paramini · Comparateur de prix parapharmacie en Tunisie", template: "%s · Paramini" },
     openGraph: { siteName: SITE_NAME, locale: ar ? "ar_TN" : "fr_TN", type: "website" },

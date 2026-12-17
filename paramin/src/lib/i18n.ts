@@ -1,6 +1,12 @@
 import type { Lang } from "./site";
 
 const fr = {
+  adLabel: "Publicité",
+  adChoice: "Autoriser une annonce Google en fin de guide ? Google et ses partenaires peuvent utiliser des cookies et votre adresse IP pour personnaliser et mesurer les annonces. Votre choix vaut pour cet onglet.",
+  adInfo: "En savoir plus",
+  adAccept: "Accepter",
+  adReject: "Refuser",
+  adStop: "Retirer mon accord",
   heroKicker: "Comparateur 100 % parapharmacie",
   heroLead: (shops: number) => `Comparez les prix et la livraison dans ${shops} parapharmacies en Tunisie.`,
   shortScan: "Scanner",
@@ -371,6 +377,12 @@ const fr = {
 export type Dict = typeof fr;
 
 const ar: Dict = {
+  adLabel: "إعلان",
+  adChoice: "هل تسمح بإعلان من Google في نهاية الدليل؟ قد تستخدم Google وشركاؤها ملفات تعريف الارتباط وعنوان IP لتخصيص الإعلانات وقياس أدائها. يسري اختيارك في علامة التبويب هذه.",
+  adInfo: "اعرف المزيد",
+  adAccept: "قبول",
+  adReject: "رفض",
+  adStop: "سحب موافقتي",
   heroKicker: "مقارن أسعار خاص بالبارافارماسي",
   heroLead: (shops: number) => `قارن الأسعار والتوصيل بين ${shops} بارافارماسي في تونس.`,
   shortScan: "سكاني",

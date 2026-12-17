@@ -1,3 +1,4 @@
+import GuideAd from "@/components/GuideAd";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { fmt, guideProducts } from "@/lib/catalog";
@@ -38,6 +39,7 @@ export default async function Guides({ params }: { params: Promise<{ lang: Lang 
           );
         })}
       </ul>
+      <GuideAd lang={lang} />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import GuideAd from "@/components/GuideAd";
 import ShareButtons from "@/components/ShareButtons";
 import SponsoredBlock from "@/components/SponsoredBlock";
 import { getSponsorships, pickSponsor, sponsorProducts } from "@/lib/sponsors";
@@ -154,6 +155,7 @@ export default async function GuidePage({ params }: { params: Promise<{ lang: La
         </section>
       </div>
       <Faq title={t.faqTitle} items={faq} />
+      {["creme-solaire-visage", "spray-solaire-corps", "serum-vitamine-c", "acide-hyaluronique", "gel-nettoyant-visage", "eau-micellaire", "creme-hydratante-visage", "deodorant"].includes(g.slug) && <GuideAd key={g.slug} lang={lang} />}
       <JsonLd data={{ "@context": "https://schema.org", "@type": "ItemList", name: t.guideH1(txt.name), url: abs(lang, `/guide/${g.slug}`), itemListElement: d.items.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: abs(lang, `/produit/${p.slug}`), name: p.title })) }} />
     </>
   );
