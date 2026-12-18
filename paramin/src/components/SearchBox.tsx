@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { recentTerms } from "@/lib/customer-input";
 import { Mic, ScanBarcode, Clock, Search, Tag, LayoutGrid, X } from "lucide-react";
 
 type Suggest = {
@@ -16,7 +17,7 @@ const RECENT_KEY = "paramin:recent";
 
 function readRecent(): string[] {
   try {
-    return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]").slice(0, 5);
+    return recentTerms(JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"));
   } catch {
     return [];
   }
@@ -50,6 +51,8 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
   const speech=useRef<Speech|null>(null);
   useEffect(()=>{
     if(!big)return;
+    const policy = (document as Document & {featurePolicy?: {allowsFeature: (feature: string) => boolean}}).featurePolicy;
+    if (policy && !policy.allowsFeature("microphone")) return;
     const w=window as Window & {SpeechRecognition?:new()=>Speech;webkitSpeechRecognition?:new()=>Speech};
     const Recognition=w.SpeechRecognition||w.webkitSpeechRecognition;
     if(!Recognition)return;
@@ -69,7 +72,7 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
 
   useEffect(() => {
     const term = q.trim();
-    if (term.length < 2) {
+    if (!open || term.length < 2) {
       setData(null);
       return;
     }
@@ -90,7 +93,7 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
       clearTimeout(id);
       ctrl.abort();
     };
-  }, [q, lang]);
+  }, [q, lang, open]);
 
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {
@@ -115,7 +118,10 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
   }, [data, q, recent, prefix]);
 
   const go = (href: string) => {
-    if (q.trim()) pushRecent(q.trim());
+    const selected = items.find(item => item.href === href && item.key.startsWith("r:"));
+    if (selected) pushRecent(selected.key.slice(2));
+    else if (q.trim()) pushRecent(q.trim());
+    setActive(-1);
     setOpen(false);
     router.push(href);
   };
@@ -164,6 +170,7 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
           value={q}
           autoFocus={autoFocus}
           autoComplete="off"
+          maxLength={120}
           enterKeyHint="search"
           onChange={(e) => {
             setActive(-1);
@@ -172,6 +179,7 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
             setOpen(true);
           }}
           onFocus={() => {
+            setActive(-1);
             setRecent(readRecent());
             setOpen(true);
           }}
@@ -203,7 +211,15 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
         <div id={listId} role="listbox" aria-label={labels.placeholder} className="absolute inset-x-0 top-full z-50 mt-1 max-h-[min(55dvh,26rem)] overflow-auto overscroll-contain rounded-2xl border border-line bg-paper py-2 shadow-lg">
           {q.trim().length < 2 ? (
             <>
-              <p className="px-4 pb-1 pt-1 text-xs text-ink-soft">{labels.recent}</p>
+              <div className="flex items-center justify-between gap-2 px-4 text-xs text-ink-soft">
+                <span>{labels.recent}</span>
+                <button type="button" className="min-h-11 font-semibold text-brand-deep underline" onClick={() => {
+                  try { localStorage.removeItem(RECENT_KEY); } catch {}
+                  inputRef.current?.focus();
+                  setRecent([]);
+                  setActive(-1);
+                }}>{lang === "ar" ? "مسح السجل" : "Effacer l’historique"}</button>
+              </div>
               {recent.map((r) => (
                 <button {...option("r:" + r)} key={r} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { setQ(r); go(`${prefix}/recherche?q=${encodeURIComponent(r)}`); }} className={rowCls(`r:${r}`)}>
                   <Clock className="h-4 w-4 text-ink-soft" />

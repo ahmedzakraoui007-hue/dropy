@@ -7,6 +7,25 @@ const load = createJiti(import.meta.url, { alias: { "@": path.resolve("src") } }
 const { basketQuotes, delivered } = load("../src/lib/shipping.ts");
 const { parseFavs, serializeFavs } = load("../src/lib/fav.ts");
 const { searchText } = load("../src/lib/catalog.ts");
+test("A warm catalogue expires even if the data file stays unchanged", () => {
+  const { reusableIndex } = load("../src/lib/catalog.ts");
+  const index = {mtime: 7, loadedAt: 1000};
+  assert(reusableIndex(index,7,1001));
+  assert(!reusableIndex(index,8,1001));
+  assert(!reusableIndex(index,7,999));
+  assert(!reusableIndex(index,7,1000 + 30*60000));
+});
+test("Price targets accept Tunisian decimals and Arabic numerals", () => {
+  const { normalizeTarget, validTarget } = load("../src/lib/customer-input.ts");
+  for(const value of ["١٢٫٥٠٠","۱۲,۵۰۰"," 12.500 "])assert.equal(normalizeTarget(value),"12.500");
+  for(const value of ["", "٠٫٠٠١","9,99"])assert(validTarget(value,10));
+  for(const value of ["١٠","-2","0","1.2345","1e1","1,2,3"])assert(!validTarget(value,10));
+});
+test("Malformed recent searches cannot break the search panel", () => {
+  const { recentTerms } = load("../src/lib/customer-input.ts");
+  assert.deepEqual(recentTerms("bad"),[]);
+  assert.deepEqual(recentTerms([null,{}," Gel ","gel","", "شامبو","x".repeat(121)]),["Gel","شامبو"]);
+});
 test("Sponsored offers require current comparable stock, correct brand and a competitive shop",()=>{
   const {selectCampaign}=load("../src/lib/sponsors.ts");
   const product={id:"p",brandSlug:"a",category:"visage",title:"Gel 100 ml",images:["img"],inStockCount:2,minPrice:10,

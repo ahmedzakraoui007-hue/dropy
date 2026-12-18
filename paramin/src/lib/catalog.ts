@@ -32,6 +32,7 @@ type Indexed = Catalog & {
   shopMap: Map<string, Shop>;
   live: Set<string>;
   mtime: number;
+  loadedAt?: number;
 };
 
 const file = path.join(process.cwd(), "data", "catalog.json");
@@ -63,6 +64,12 @@ function empty(): Indexed {
   return { generatedAt: new Date(0).toISOString(), shops: [], products: [], hay: [], bySlug: new Map(), byId: new Map(), byBase: new Map(), shopMap: new Map(), live: new Set(), mtime: 0 };
 }
 
+export function reusableIndex(index: {mtime: number; loadedAt?: number}, mtime: number, now: number) {
+  if (index.loadedAt === undefined || index.mtime !== mtime) return false;
+  const age = now - index.loadedAt;
+  return age >= 0 && age < 30 * 60_000;
+}
+
 function load(): Indexed {
   let mtime = 0;
   try {
@@ -70,7 +77,7 @@ function load(): Indexed {
   } catch {
     return empty();
   }
-  if (g.__paramin && g.__paramin.mtime === mtime) return g.__paramin;
+  if (g.__paramin && reusableIndex(g.__paramin, mtime, Date.now())) return g.__paramin;
   const c = JSON.parse(readFileSync(file, "utf8")) as Catalog;
   const now=Date.now();
   for (const p of c.products) {
@@ -119,6 +126,7 @@ function load(): Indexed {
     shopMap: new Map(c.shops.map((s) => [s.id, s])),
     live: liveShops(c.shops, c.products),
     mtime,
+    loadedAt: now,
   };
   g.__paramin = idx;
   return idx;

@@ -1,6 +1,7 @@
 "use server";
 
 import { getShopSettings } from "./shop-settings";
+import { normalizeTarget, validTarget } from "./customer-input";
 import { currentOffers } from "./current-offers";
 import { getProductById } from "./catalog";
 
@@ -11,14 +12,14 @@ export async function addAlert(_: AlertState, form: FormData): Promise<AlertStat
   if (String(form.get("website") || "")) return { status: "ok" };
   const email = String(form.get("email") || "").trim().slice(0, 200);
   const id = String(form.get("product") || "").slice(0, 16);
-  const raw = String(form.get("target") || "").replace(",", ".").trim();
+  const raw = normalizeTarget(String(form.get("target") || ""));
   const target = raw ? Number(raw) : null;
   const lang = form.get("lang") === "ar" ? "ar" : "fr";
   const p = getProductById(id);
   if (!p) return { status: "error" };
   const start = currentOffers(p,await getShopSettings())[0]?.price;
   if(!start) return {status:"error"};
-  if(raw && (!/^\d{1,5}(?:\.\d{1,3})?$/.test(raw) || !target || target >= start)) return { status:"bad_target" };
+  if (!validTarget(raw, start)) return { status:"bad_target" };
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { status: "bad_email" };
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_ANON_KEY;
