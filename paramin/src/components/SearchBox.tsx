@@ -42,6 +42,13 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
   const [recent, setRecent] = useState<string[]>([]);
   const boxRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input || document.activeElement !== input) return;
+    setQ(input.value);
+    setRecent(readRecent());
+    setOpen(true);
+  }, []);
   const listId = useId();
   const big = size === "lg";
   const [voice,available]=useState(false);
@@ -162,7 +169,7 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
 
   return (
     <div ref={boxRef} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }} className="relative w-full">
-      <form onSubmit={submit} role="search" className={`flex w-full items-stretch overflow-hidden rounded-2xl border border-brand/50 bg-paper shadow-sm focus-within:ring-2 focus-within:ring-brand ${big ? "h-14" : "h-11"}`}>
+      <form action={prefix+"/recherche"} method="get" onSubmit={submit} role="search" className={`flex w-full items-stretch overflow-hidden rounded-2xl border border-brand/50 bg-paper shadow-sm focus-within:ring-2 focus-within:ring-brand ${big ? "h-14" : "h-11"}`}>
         <Search className={`ms-3 hidden shrink-0 self-center sm:block text-ink-soft ${big ? "h-5 w-5" : "h-4 w-4"}`} aria-hidden />
         <input
           ref={inputRef}

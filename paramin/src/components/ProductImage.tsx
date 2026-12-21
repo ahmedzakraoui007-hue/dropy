@@ -14,11 +14,24 @@ export default function ProductImage({ images, alt, className = "", lazy = true,
 
   const current = list[i];
   useEffect(() => {
-    if (lazy || i !== 0 || list.length < 2) return;
-    const timer = window.setTimeout(() => {
-      if (ref.current && !ref.current.complete) setI(1);
-    }, 3500);
-    return () => window.clearTimeout(timer);
+    const el = ref.current;
+    if (!el || el.complete || i >= Math.min(2,list.length-1)) return;
+    let timer: number | undefined;
+    const start = () => {
+      if (timer !== undefined || el.complete) return;
+      timer = window.setTimeout(() => {
+        if (ref.current === el && !el.complete) setI(i+1);
+      }, 3500);
+    };
+    const observer = lazy && window.IntersectionObserver ? new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) start();
+    }) : null;
+    if (observer) observer.observe(el);
+    else start();
+    return () => {
+      observer?.disconnect();
+      window.clearTimeout(timer);
+    };
   }, [current, i, lazy, list.length]);
 
   useEffect(() => {

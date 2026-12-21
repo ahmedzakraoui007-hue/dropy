@@ -10,9 +10,20 @@ try {
     page.on("pageerror", e => errors.push(e.message));
     await page.route(/\/api\/(view|journey|sponsor)|\/go\/|\/script.js/, r => r.abort());
     await page.addInitScript(() => localStorage.setItem("paramin:recent", JSON.stringify([{}, null, "Gel", "gel", "شامبو"])));
-    await page.goto(site + path, {waitUntil:"domcontentloaded"});
+    let resume;
+    const gate = new Promise(resolve=>{resume=resolve});
+    await page.route(/\/_next\/static\/.*\.js(?:\?|$)/,async route=>{
+      await gate;
+      await route.continue();
+    });
+    await page.goto(site + path, {waitUntil:"commit"});
     const input = page.locator('input[name=q]:visible').last();
-    await input.fill("gel");
+    try {
+      await input.fill("gel");
+      assert.equal(await input.evaluate(el=>el.form.getAttribute("action")),path==="/" ? "/recherche" : "/ar/recherche");
+    } finally {
+      resume();
+    }
     await page.locator('[role=listbox]:visible [role=option]').first().waitFor();
     await input.fill("");
     await page.getByRole("button", {name:clear}).waitFor();
