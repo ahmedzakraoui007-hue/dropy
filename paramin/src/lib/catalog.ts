@@ -184,6 +184,7 @@ export function pricePerUnit(p: Pick<Product,"size"|"title"|"minPrice">, price =
 }
 
 const vocabulary = new Map([
+  ["سيرافي","cerave"], ["سيرافى","cerave"], ["شامبو","shamp"], ["واقي شمس","solaire"], ["بيودارما","bioderma"], ["ecran chames","solaire"],
   ["ecrant","solaire"], ["ekran","solaire"], ["sunblock","solaire"],
   ["ch3ar cheye7","cheveux sec"], ["ch3ar yti7","chute cheveux"], ["tas9ot cha3r","chute cheveux"],
   ["cha3r","cheveux"], ["wejh","visage"], ["wajh","visage"], ["bichra dehnia","peau grasse"],

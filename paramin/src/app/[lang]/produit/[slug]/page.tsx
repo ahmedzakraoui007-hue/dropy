@@ -235,7 +235,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
               {priceWarning && <p className="my-2 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">{lang==="ar"?"السعر أقل بكثير من المتاجر الأخرى. تثبّت من السعر والحجم لدى البائع.":"Prix nettement plus bas qu’ailleurs. Vérifiez le montant et le format chez le vendeur."}</p>}
               <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <p className="text-[34px] font-semibold leading-none text-brand num">{fmt(cheapest.price)} {cur}</p>
+                  <p className="text-[36px] font-bold leading-none text-brand num">{fmt(cheapest.price)} {cur}</p>
                   <p className="mt-2 text-sm text-ink-soft">{ship.get(cheapest.shop)?.total == null ? (cheapest.shop==="mypharmacy" ? (lang==="ar"?"مصاريف التوصيل تظهر في سلّة MyPharmacy":"Livraison calculée dans le panier MyPharmacy") : cheapest.shop==="soinbeaute" ? (lang==="ar"?"التوصيل حسب المنطقة عند الطلب":"Livraison selon la région, précisée à la commande") : t.unknownFee) : t.shipTotal(fmt(ship.get(cheapest.shop)?.total))}</p>
                   <p className="mt-1 text-xs text-ink-soft">{checked(cheapest.checkedAt)}</p>
                   {atLow && <p className="mt-2 text-sm font-semibold text-brand-deep">{t.recentLow}</p>}
@@ -251,7 +251,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
               </div>
               {bestKnown && bestKnown.shop !== cheapest.shop && (
                 <a href={"/go/" + p.id + "/" + bestKnown.shop} target="_blank" rel="nofollow sponsored noopener"
-                  className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-brand-tint p-4 text-brand-deep hover:underline">
+                  className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-brand-tint px-4 py-3 text-brand-deep hover:underline">
                   <span>
                     <span className="block text-sm">{t.knownBest}</span>
                     <strong>{shopName(bestKnown.shop)} · <bdi>{fmt(bestKnown.total)} {cur}</bdi></strong>
@@ -260,14 +260,6 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                 </a>
               )}
               {inStock.length > 1 && <a className="mt-2 block py-3 text-center text-sm font-semibold text-brand underline underline-offset-4" href="#offres">{t.offerCount(inStock.length)}</a>}
-              {(saving>0 || targetLow!=null) && <div className="mt-2 divide-y divide-line border-t border-line text-sm font-medium text-brand-deep">
-                {saving>0 && <a href="#formats" className="block py-3 hover:underline">{lang==="ar"?"حجم آخر أوفر بنفس الكمية":"Autre format à quantité égale"} · <bdi>−{saving}%</bdi></a>}
-                {targetLow!=null && process.env.PARAMIN_ALERTS!=="0" && <a href="#low-target" className="block py-3 hover:underline">{lang==="ar"?"اضبط تنبيه على أدنى سعر في 30 يوم":"Choisir le plus bas sur 30 jours comme seuil"} · <bdi>{fmt(targetLow)} {cur}</bdi></a>}
-              </div>}
-              {cheaper.length>0 && <a href="#alternatives" className="flex min-h-11 items-center justify-between gap-2 border-t border-line py-2 text-sm font-medium text-brand-deep hover:underline">
-                <span>{lang==="ar"?"ماركات أخرى بنفس الحجم":"Autres marques, même volume"}</span>
-                <bdi className="shrink-0">{lang==="ar"?"من":"Dès"} {fmt(cheaper[0].price)} {cur}</bdi>
-              </a>}
               {giftDeal ? (
                 <p className="mt-3 flex items-start gap-2 rounded-lg bg-deal-tint px-3 py-2 text-sm font-medium text-deal">
                   <Gift className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
@@ -451,13 +443,27 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
       <div className="max-w-2xl">{extras}</div>
 
       <a href={"mailto:"+CONTACT_EMAIL+"?subject="+encodeURIComponent((lang==="ar"?"تثبّت من السعر · ":"Prix à vérifier · ")+p.title)+"&body="+encodeURIComponent(url+"\n"+(lang==="ar"?"المتجر والسعر المعروض":"Boutique et prix constaté"))} className="my-3 inline-flex min-h-11 items-center text-sm text-ink-soft underline">{lang==="ar"?"بلّغ عن سعر غالط":"Signaler un prix incorrect par e-mail"}</a>
-      <section className="mt-6 max-w-4xl rounded-2xl bg-mist p-4 text-sm">
-        <h2 className="mb-2 text-lg font-semibold">{lang==="ar"?"تفاصيل المنتج":"Le produit en bref"}</h2>
+      {cheapest && <div className="max-w-4xl">
+              {(saving>0 || targetLow!=null) && <div className="mt-2 divide-y divide-line border-t border-line text-sm font-medium text-brand-deep">
+                {saving>0 && <a href="#formats" className="block py-3 hover:underline">{lang==="ar"?"حجم آخر أوفر بنفس الكمية":"Autre format à quantité égale"} · <bdi>−{saving}%</bdi></a>}
+                {targetLow!=null && process.env.PARAMIN_ALERTS!=="0" && <a href="#low-target" className="block py-3 hover:underline">{lang==="ar"?"اضبط تنبيه على أدنى سعر في 30 يوم":"Choisir le plus bas sur 30 jours comme seuil"} · <bdi>{fmt(targetLow)} {cur}</bdi></a>}
+              </div>}
+              {cheaper.length>0 && <a href="#alternatives" className="flex min-h-11 items-center justify-between gap-2 border-t border-line py-2 text-sm font-medium text-brand-deep hover:underline">
+                <span>{lang==="ar"?"ماركات أخرى بنفس الحجم":"Autres marques, même volume"}</span>
+                <bdi className="shrink-0">{lang==="ar"?"من":"Dès"} {fmt(cheaper[0].price)} {cur}</bdi>
+              </a>}
+      </div>}
+      <section data-price-summary className="mt-6 max-w-4xl rounded-2xl bg-mist p-4 text-sm">
+        <h2 className="mb-2 text-lg font-semibold">{lang==="ar"?"قدّاش سعر "+p.title+" في تونس؟":"Quel est le prix de "+p.title+" en Tunisie ?"}</h2>
         <p dir="auto">{[p.brand,t.catNames[p.category],p.size].filter(Boolean).join(" · ")}</p>
         {cheapest && <p className="mt-2">{lang==="ar"
           ? "تبدأ الأسعار من "+fmt(cheapest.price)+" د.ت لدى "+shopName(cheapest.shop)+" دون التوصيل. عدد العروض المتوفرة "+inStock.length+"."
           : "Le prix le plus bas relevé est de "+fmt(cheapest.price)+" DT chez "+shopName(cheapest.shop)+", hors livraison. "+inStock.length+(inStock.length>1?" offres en stock.":" offre en stock.")}</p>}
-        {cheapest && <p className="mt-1 text-ink-soft">{checked(cheapest.checkedAt)}</p>}
+        {cheapest && <>
+          {priciest && diff>0 && <p className="mt-2">{lang==="ar"?"أعلى سعر دون التوصيل":"Prix le plus élevé hors livraison"} · <bdi>{fmt(priciest.price)} {cur}</bdi></p>}
+          {bestKnown && <p className="mt-1">{t.knownBest} · {shopName(bestKnown.shop)} · <bdi>{fmt(bestKnown.total)} {cur}</bdi></p>}
+          <p className="mt-2 text-ink-soft">{lang==="ar"?"آخر تجميع للأسعار":"Catalogue du"} {today} · <Link className="underline" href={lp(lang,"/a-propos")}>{lang==="ar"?"طريقة المقارنة":"Méthode de comparaison"}</Link></p>
+        </>}
       </section>
       <FeedbackBoundary fallback={null}><Feedback product={p.id} ar={lang==="ar"}/></FeedbackBoundary>
       {cheaper.length>0 && <section id="alternatives" className="mt-8 scroll-mt-32 rounded-3xl bg-mist p-4 md:p-6">

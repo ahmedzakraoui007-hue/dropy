@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { normalizeTarget, validTarget } from "@/lib/customer-input";
 import { BellRing } from "lucide-react";
 import { addAlert, type AlertState } from "@/lib/alert-actions";
 
@@ -36,6 +37,7 @@ export default function PriceAlertForm({
   const [email, setEmail] = useState("");
   const [value, setValue] = useState("");
   const ar = lang === "ar";
+  const threshold = Number(normalizeTarget(value));
   const [state, action, pending] = useActionState<AlertState, FormData>(
     addAlert,
     { status: "idle" },
@@ -106,6 +108,7 @@ export default function PriceAlertForm({
           value={email}
           onChange={e => setEmail(e.target.value)}
           type="email"
+          maxLength={200}
           autoComplete="email"
           required
           placeholder={labels.email}
@@ -132,6 +135,9 @@ export default function PriceAlertForm({
           {pending ? (ar ? "جارٍ التسجيل…" : "Enregistrement…") : labels.btn}
         </button>
       </div>
+      {threshold>0 && validTarget(value,price) && <p role="status" className="mt-2 text-sm font-semibold text-brand-deep">
+        {ar?"التوفير إذا وصل السعر لهدفك":"Économie si le prix atteint votre seuil"} · <bdi>{(price-threshold).toFixed(3).replace(".",",")} {ar?"د.ت":"DT"}</bdi>
+      </p>}
       {state.status !== "idle" ? (
         <p role="alert" className="mt-2 text-sm text-deal">
           {state.status === "bad_target"

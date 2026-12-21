@@ -62,22 +62,10 @@ export default async function GuidePage({ params }: { params: Promise<{ lang: La
       <div className="mx-auto max-w-7xl px-4 py-5">
         <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: t.guidesNav, path: "/guides" }, { name: txt.name }]} />
         <h1 className="text-2xl font-semibold md:text-[28px]">{t.guideH1(txt.name)}</h1>
-        <p className="mt-2 max-w-3xl leading-relaxed text-ink-soft">{txt.intro}</p>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed">{t.guideData({ n: d.count, c: d.compared, s: shops, min: fmt(d.min), max: fmt(d.max), shop: d.topShop || "", pct: d.topShopPct, date })}</p>
 
-        <aside className="mt-5 rounded-2xl bg-brand-tint p-4 text-brand-deep">
-          <h2 className="font-semibold">{ar?"كيف تقارن قبل الشراء؟":"Quel format revient moins cher ?"}</h2>
-          <p className="mt-1 text-sm">{ar?"قارن نفس التركيبة والحجم. إذا اختلف الحجم، احسب سعر 100 مل أو 100 غ، ثم أضف التوصيل.":"Vérifiez la formule et la contenance. À formule identique, comparez le prix pour 100 ml ou 100 g, puis ajoutez la livraison."}</p>
-          {pair.length ? <div className="mt-3 grid gap-2 sm:grid-cols-2">{pair.map(({item,unit})=><Link prefetch={false} className="rounded-xl bg-paper p-3 text-sm hover:underline" href={lp(lang,"/produit/"+item.slug)} key={item.id}>
-            <bdi>{item.title}</bdi>
-            <strong className="mt-1 block"><bdi>{fmt(item.minPrice)} {ar?"د.ت":"DT"} · {fmt(unit.value)} {ar?"د.ت":"DT"} {t.perUnit[unit.unit]}</bdi></strong>
-          </Link>)}</div>:
-            <p className="mt-2 text-sm">{ar?"مثال حسابي. منتج بـ 29 د.ت مع 8 د.ت توصيل يكلّف 37 د.ت، أي أكثر من 34 د.ت مع توصيل مجاني.":"Exemple de calcul. Un article à 29 DT avec 8 DT de livraison revient à 37 DT. Le même article à 34 DT livré gratuitement coûte 3 DT de moins."}</p>}
-          <Link href={lp(lang,"/baisses-de-prix?cat="+g.cat)} className="mt-2 inline-block py-2 text-sm font-semibold underline">{ar?"تراجع الأسعار في هذا القسم":"Voir les baisses de prix de cette catégorie"}</Link>
-        </aside>
-        <ShareButtons url={abs(lang,"/guide/"+slug)} text={t.guideH1(txt.name)} labels={{ share:t.share, whatsapp:t.shareWhatsapp, facebook:t.shareFacebook, copy:t.copyLink, copied:t.copied }}/>
         <JsonLd data={{"@context":"https://schema.org","@type":"CollectionPage",name:t.guideH1(txt.name),description:txt.intro,inLanguage:ar?"ar-TN":"fr-TN",url:abs(lang,"/guide/"+slug),dateModified:getCatalog().generatedAt,publisher:{"@type":"Organization",name:"Paramini",url:abs(lang,"/")}}}/>
-        <section className="pt-8">
+        <section data-guide-prices className="pt-4">
           <h2 className="mb-3 border-b border-line pb-2 text-lg font-semibold md:text-xl">{t.guideTable(txt.name)}</h2>
           <div className="overflow-hidden rounded-lg border border-line">
             <table className="w-full text-sm">
@@ -127,6 +115,19 @@ export default async function GuidePage({ params }: { params: Promise<{ lang: La
             </table>
           </div>
         </section>
+        <p className="mt-2 max-w-3xl leading-relaxed text-ink-soft">{txt.intro}</p>
+        <aside className="mt-5 rounded-2xl bg-brand-tint p-4 text-brand-deep">
+          <h2 className="font-semibold">{ar?"كيف تقارن قبل الشراء؟":"Quel format revient moins cher ?"}</h2>
+          <p className="mt-1 text-sm">{ar?"قارن نفس التركيبة والحجم. إذا اختلف الحجم، احسب سعر 100 مل أو 100 غ، ثم أضف التوصيل.":"Vérifiez la formule et la contenance. À formule identique, comparez le prix pour 100 ml ou 100 g, puis ajoutez la livraison."}</p>
+          {pair.length ? <div className="mt-3 grid gap-2 sm:grid-cols-2">{pair.map(({item,unit})=><Link prefetch={false} className="rounded-xl bg-paper p-3 text-sm hover:underline" href={lp(lang,"/produit/"+item.slug)} key={item.id}>
+            <bdi>{item.title}</bdi>
+            <strong className="mt-1 block"><bdi>{fmt(item.minPrice)} {ar?"د.ت":"DT"} · {fmt(unit.value)} {ar?"د.ت":"DT"} {t.perUnit[unit.unit]}</bdi></strong>
+          </Link>)}</div>:
+            <p className="mt-2 text-sm">{ar?"مثال حسابي. منتج بـ 29 د.ت مع 8 د.ت توصيل يكلّف 37 د.ت، أي أكثر من 34 د.ت مع توصيل مجاني.":"Exemple de calcul. Un article à 29 DT avec 8 DT de livraison revient à 37 DT. Le même article à 34 DT livré gratuitement coûte 3 DT de moins."}</p>}
+          <Link href={lp(lang,"/baisses-de-prix?cat="+g.cat)} className="mt-2 inline-block py-2 text-sm font-semibold underline">{ar?"تراجع الأسعار في هذا القسم":"Voir les baisses de prix de cette catégorie"}</Link>
+        </aside>
+        <ShareButtons url={abs(lang,"/guide/"+slug)} text={t.guideH1(txt.name)} labels={{ share:t.share, whatsapp:t.shareWhatsapp, facebook:t.shareFacebook, copy:t.copyLink, copied:t.copied }}/>
+
 
         {sponsor && paid.length >= 2 ? (
           <div className="pt-8">

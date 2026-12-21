@@ -14,15 +14,15 @@ export default function ProductCard({ p, t, lang, priority = false, offer }: { p
   const best = offer ? { shop: offer.shop } : p.offers.find((o) => o.inStock);
   return (
     <div className="relative h-full">
-    <Link prefetch={false} href={lp(lang, `/produit/${p.slug}`)} className="group flex h-full flex-col rounded-2xl border border-line bg-paper p-3 shadow-sm transition hover:border-brand/50 hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand">
-      <div className="relative aspect-square overflow-hidden rounded-xl bg-white p-2">
-        <ProductImage images={p.images.slice(0,4)} alt={p.title} lazy={!priority} priority={priority} className="h-full w-full object-contain" />
-        {!offer && u.pct >= 0.05 && u.pct <= 0.6 ? <span className="absolute start-1 top-1 rounded-md bg-deal px-1.5 py-0.5 text-[13px] font-semibold text-white num">−{Math.round(u.pct * 100)}%</span> : null}
-        {size ? <span className="absolute bottom-1 end-1 rounded-md bg-ink/80 px-1.5 py-0.5 text-xs font-semibold text-white num">{size}</span> : null}
+    <Link prefetch={false} href={lp(lang, `/produit/${p.slug}`)} className="group flex h-full flex-col rounded-[1.25rem] border border-line bg-paper p-2.5 shadow-[0_4px_16px_-12px_#10473555] sm:p-3 transition hover:border-brand/50 hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand">
+      <div className="relative aspect-[6/5] overflow-hidden rounded-xl bg-gradient-to-b from-[#f5f8f6] to-white p-3 sm:aspect-square">
+        <ProductImage images={p.images.slice(0,4)} alt={p.title} lazy={!priority} priority={priority} className="h-full w-full object-contain mix-blend-multiply transition-transform duration-300 motion-safe:group-hover:scale-105" />
+        {!offer && u.pct >= 0.05 && u.pct <= 0.6 ? <span className="absolute left-1 top-1 rtl:left-auto rtl:right-1 rounded-md bg-deal px-1.5 py-0.5 text-[13px] font-semibold text-white num">−{Math.round(u.pct * 100)}%</span> : null}
+        {size ? <span className="absolute bottom-1 right-1 rtl:left-1 rtl:right-auto rounded-md bg-ink/80 px-1.5 py-0.5 text-xs font-semibold text-white num">{size}</span> : null}
       </div>
       <div className="mt-3 flex flex-1 flex-col">
         {p.brand ? <span className="text-xs font-medium uppercase tracking-wide text-ink-soft">{p.brand}</span> : null}
-        <h3 className="mt-1 min-h-[2.75em] line-clamp-2 text-[15px] font-medium leading-snug group-hover:text-brand" dir="auto">
+        <h3 className="mt-1 min-h-[2.75em] line-clamp-2 text-[15px] font-semibold leading-snug group-hover:text-brand" dir="auto">
           {p.title}
         </h3>
         <div className="mt-auto pt-2">

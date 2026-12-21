@@ -1,3 +1,4 @@
+import { listingSeo } from "@/lib/site";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -26,11 +27,12 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const { t } = getT(lang);
   const sp = await searchParams;
   const catName = t.catNames[cat];
+  const listing = listingSeo(lang, `/marque/${slug}/${cat}`, sp, r.s.count);
   return {
-    title: { absolute: t.bcTitle(r.b.name, catName) },
+    title: { absolute: t.bcTitle(r.b.name, catName) + listing.suffix },
     description: t.bcDesc(r.b.name, catName, r.s.count, stats().shops),
-    alternates: alternates(lang, `/marque/${slug}/${cat}`),
-    robots: r.s.count < BRAND_CAT_MIN || r.s.compared < 2 || hasCatalogFilter(sp) ? { index: false, follow: true } : undefined,
+    alternates: listing.alternates,
+    robots: r.s.count < BRAND_CAT_MIN || r.s.compared < 2 || listing.noindex ? { index: false, follow: true } : undefined,
   };
 }
 

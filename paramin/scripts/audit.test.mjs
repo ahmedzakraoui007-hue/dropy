@@ -508,3 +508,23 @@ test("Tunis cash flow excludes cancellations, distinguishes pending amounts and 
  const rows=[9,2,3,1,18].map(diff=>({p:{category:"visage"},diff,mine:{price:20}}));
  assert.deepEqual(priorityCategories(rows),[{category:"visage",n:4,median:2.5}]);
 });
+
+test("Pagination canonique bilingue et filtres",()=>{
+ const {listingSeo}=load("../src/lib/site.ts");
+ const page=listingSeo("ar","/marque/svr",{page:"2",utm_campaign:"mobile"},25);
+ assert.equal(page.noindex,false);
+ assert(page.alternates.canonical.endsWith("/ar/marque/svr?page=2"));
+ assert(page.alternates.languages.fr.endsWith("/marque/svr?page=2"));
+ for(const sp of [{page:"02"},{page:"1"},{page:"3"},{page:"2",stock:"1"},{page:["2","3"]}]){
+   const row=listingSeo("fr","/marque/svr",sp,25);
+   assert(row.noindex);
+   assert.equal(row.url,"/marque/svr");
+ }
+});
+test("Recherche tunisienne avec budget et intention de prix",()=>{
+ const {searchIntent}=load("../src/lib/intent.ts");
+ assert.equal(searchIntent("creme solaire behya b 50dt").max,50);
+ assert.equal(searchIntent("ارخص واقي شمس في تونس").ascending,true);
+ assert.equal(searchText(searchIntent("سوم سيرافي في تونس").q),"cerave");
+ assert.equal(searchIntent("شامبو تحت ۴۰٫۵ دينار").max,40.499);
+});

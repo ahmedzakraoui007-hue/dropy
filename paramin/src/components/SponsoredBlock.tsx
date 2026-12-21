@@ -8,6 +8,8 @@ import SponsorTrack from "./SponsorTrack";
 import Carousel from "./Carousel";
 
 export default function SponsoredBlock({ s, products, placement, lang, compact = false }: { s: Sponsorship; products: Product[]; placement: Placement; lang: Lang; compact?: boolean }) {
+  const shop=s.shop;
+  if (shop) products=products.filter(p=>(shopPriceFor(p,shop)??0)>0);
   if (products.length < 2) return null;
   const { t } = getT(lang);
   const tagline = lang === "ar" ? s.tagline_ar : s.tagline_fr;
@@ -27,13 +29,13 @@ export default function SponsoredBlock({ s, products, placement, lang, compact =
         {compact ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {products.slice(0, 4).map((p) => (
-              <ProductCard key={p.id} p={p} t={t} lang={lang} offer={s.shop ? { shop: s.shop, price: shopPriceFor(p, s.shop) ?? p.minPrice ?? 0 } : undefined} />
+              <ProductCard key={p.id} p={p} t={t} lang={lang} offer={s.shop ? { shop: s.shop, price: shopPriceFor(p, s.shop)! } : undefined} />
             ))}
           </div>
         ) : (
           <Carousel label={t.sponsored} prev={t.prev} next={t.next}>
             {products.slice(0, 6).map((p) => (
-              <ProductCard key={p.id} p={p} t={t} lang={lang} offer={s.shop ? { shop: s.shop, price: shopPriceFor(p, s.shop) ?? p.minPrice ?? 0 } : undefined} />
+              <ProductCard key={p.id} p={p} t={t} lang={lang} offer={s.shop ? { shop: s.shop, price: shopPriceFor(p, s.shop)! } : undefined} />
             ))}
           </Carousel>
         )}

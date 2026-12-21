@@ -100,8 +100,8 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
       </div>
 
       <BasketUndo ar={lang==="ar"}/>
-      {favs.length > 0 && <section className="mt-6 rounded-2xl border border-line p-4">
-        <h2 className="text-xl font-semibold">{t.compare}</h2>
+      {favs.length > 0 && <section className="mt-4 rounded-3xl border border-line bg-gradient-to-b from-brand-tint via-paper to-paper p-4">
+        <h2 className="text-xl font-bold tracking-tight">{lang==="ar"?"قدّاش تكلّف سلّتك بالتوصيل؟":"Combien coûte votre panier livré ?"}</h2>
         <p className="mt-1 text-sm text-ink-soft">{t.basketNote}</p>
         {showArea && <BasketArea area={area} ar={lang==="ar"}/>}
         {favs.filter(f => !getProductById(f.id)).map(f => (
@@ -133,7 +133,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
           <article id="single-basket" className="mt-4 rounded-2xl bg-brand-tint p-4 sm:p-6">
             <h3 className="font-medium text-brand-deep">{split ? t.singleBasket : t.knownBest} · {getShop(winner.shop)?.name ?? winner.shop}</h3>
             <p className="mt-1 text-3xl font-bold text-brand-deep"><bdi>{fmt(winner.total)} {cur}</bdi></p>
-            <p className="mt-1 text-sm">{t.subtotal} · {fmt(winner.subtotal)} {cur} · {t.shippingCost} · {fmt(winner.ship)} {cur}</p>
+            <p className="mt-1 text-sm">{t.subtotal} <bdi>{fmt(winner.subtotal)} {cur}</bdi> + {t.shippingCost} <bdi>{fmt(winner.ship)} {cur}</bdi></p>
             {gap > 0 && gap <= Math.min(20,winner.subtotal*0.25) && <p className="mt-2 text-sm font-medium">{lang==="ar" ? "باقي للتوصيل المجاني" : "Montant restant pour la livraison offerte"} · {fmt(gap)} {cur}</p>}
             {buy(winner)}
             <ul className="mt-4 divide-y divide-line rounded-xl bg-paper px-4">

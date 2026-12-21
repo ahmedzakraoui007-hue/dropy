@@ -151,7 +151,14 @@ export default async function Observatory({ params }: { params: Promise<{ lang: 
         </div>
       </section>
 
-      <p className="mt-8 rounded-md bg-mist p-3 text-sm">{o.cite(date)}</p>
+      <section id="methode" className="mt-8 scroll-mt-36 rounded-2xl bg-mist p-5">
+        <h2 className="text-lg font-bold">{lang==="ar"?"كيفاش نحسبو فرق الأسعار؟":"Comment est calculé l’écart de prix ?"}</h2>
+        <p className="mt-2 text-sm leading-relaxed">{lang==="ar"
+          ? "يوم "+date+"، لقينا "+v.compared+" منتج عند زوز متاجر على الأقل. لكل منتج نقسم الفرق بين أعلى وأقل سعر على أعلى سعر، وبعد نحسب المعدّل. التوصيل موش داخل في الحساب."
+          : "Au "+date+", "+v.compared+" références ont au moins deux offres en stock. Pour chacune, nous divisons la différence entre prix maximal et prix minimal par le prix maximal. La moyenne donne le même poids à chaque référence, hors livraison."}</p>
+        <p className="mt-2 text-sm">{lang==="ar"?"العروض المموّلة ما تبدّلش ترتيب الأسعار.":"Le financement d’un encart ne change pas le classement des prix."}</p>
+        <p className="mt-3 border-t border-line pt-3 text-sm">{o.cite(date)}</p>
+      </section>
       <p className="mt-3">
         <Link href={lp(lang, "/a-propos")} className="text-brand hover:underline">
           {o.method}

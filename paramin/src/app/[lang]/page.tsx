@@ -6,16 +6,15 @@ import SponsoredBlock from "@/components/SponsoredBlock";
 import { getSponsorships, pickSponsor, sponsorProducts } from "@/lib/sponsors";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BadgePercent, BookOpen, ChevronRight, Flame, Store, TrendingDown, type LucideIcon } from "lucide-react";
+import { BadgePercent, BookOpen, ChevronRight, TrendingDown, type LucideIcon } from "lucide-react";
 import Carousel from "@/components/Carousel";
 import Reveal from "@/components/Reveal";
-import ShopAvatar from "@/components/ShopAvatar";
+
 import { fmtDate, getT, type Dict } from "@/lib/i18n";
 import { alternates, lp, type Lang } from "@/lib/site";
-import { activeShops, brands, categoryCounts, CATEGORY_IDS, demandProducts, everydayDeals, fmt, getShop, heroExample, popularIn, promos, stats, type Product } from "@/lib/catalog";
-import { DEMAND, POPULAR_QUERIES } from "@/content/demand";
+import { activeShops, brands, categoryCounts, CATEGORY_IDS, demandProducts, everydayDeals, fmt, getShop, heroExample, promos, stats } from "@/lib/catalog";
+import { DEMAND } from "@/content/demand";
 import { GUIDES } from "@/content/guides";
-import { ScanBarcode, ShoppingBasket } from "lucide-react";
 import SearchBox from "@/components/SearchBox";
 import CategoryIcon from "@/components/CategoryIcon";
 import { searchLabels } from "@/components/labels";
@@ -26,7 +25,7 @@ import Faq from "@/components/Faq";
 
 export const revalidate = 3600;
 
-const ROWS = ["solaire", "visage"];
+
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
 
@@ -86,53 +85,6 @@ function Band({ tone, children }: { tone: Tone; children: React.ReactNode }) {
   );
 }
 
-function CompareTable({ items, t, lang }: { items: Product[]; t: Dict; lang: Lang }) {
-  const cur = lang === "ar" ? "د.ت" : "DT";
-  return (
-    <div className="overflow-hidden rounded-lg border border-line">
-      <table className="w-full text-sm">
-        <thead className="hidden bg-mist text-start text-xs text-ink-soft md:table-header-group">
-          <tr>
-            <th className="px-4 py-2.5 text-start font-medium">{t.colProduct}</th>
-            <th className="px-4 py-2.5 text-start font-medium">{t.colLowest}</th>
-            <th className="px-4 py-2.5 text-end font-medium">{t.colHighest}</th>
-            <th className="px-4 py-2.5 text-end font-medium">{t.colGap}</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {items.map((p) => {
-            const best = p.offers.find((o) => o.inStock);
-            return (
-              <tr key={p.id} className="hover:bg-mist/60">
-                <td className="px-4 py-3">
-                  <Link href={lp(lang, `/produit/${p.slug}`)} className="flex items-center gap-3">
-                    <span className="h-12 w-12 shrink-0">
-                      <ProductImage images={p.images} alt="" className="h-full w-full object-contain" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-xs uppercase text-ink-soft">{p.brand}</span>
-                      <span className="line-clamp-2 hover:text-brand" dir="auto">{p.title}</span>
-                      <span className="mt-1 block text-xs text-ink-soft md:hidden">
-                        <b className="font-semibold text-brand num">{fmt(p.minPrice)} {cur}</b> {t.at} {best ? getShop(best.shop)?.name : ""} · <span className="text-deal num">−{fmt((p.maxPrice ?? 0) - (p.minPrice ?? 0))} {cur}</span>
-                      </span>
-                    </span>
-                  </Link>
-                </td>
-                <td className="hidden px-4 py-3 md:table-cell">
-                  <span className="block font-semibold text-brand num">{fmt(p.minPrice)} {cur}</span>
-                  <span className="text-xs text-ink-soft">{best ? getShop(best.shop)?.name : ""}</span>
-                </td>
-                <td className="hidden px-4 py-3 text-end text-ink-soft md:table-cell num">{fmt(p.maxPrice)} {cur}</td>
-                <td className="hidden px-4 py-3 text-end font-semibold text-deal md:table-cell num">−{fmt((p.maxPrice ?? 0) - (p.minPrice ?? 0))} {cur}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 export default async function Home({ params }: { params: Promise<{ lang: Lang }> }) {
   const { lang } = await params;
   const { t } = getT(lang);
@@ -140,21 +92,15 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
   const s = stats();
   const [sponsorships,settings]=await Promise.all([getSponsorships(),getShopSettings()]);
   const sponsor = pickSponsor(sponsorships, "home");
-  const demand = demandProducts(DEMAND, 8);
+  const demand = demandProducts(DEMAND, 4);
   const used = new Set(demand.map((p) => p.id));
-  const deals = everydayDeals(30).filter((p) => !used.has(p.id));
-  const grid = deals.slice(0, 10);
-  const table = deals.slice(10, 18);
-  deals.forEach((p) => used.add(p.id));
+  const deals = everydayDeals(12).filter((p) => !used.has(p.id));
+  const grid = deals.slice(0, 6);
+  grid.forEach((p) => used.add(p.id));
   const promoList = promos(80).filter((x) => !used.has(x.p.id)).slice(0, 10);
   const ex = heroExample();
   const check=ex?assess(ex,settings):null;
   const exStock = check && !check.conflict && !check.unusual ? check.offers : [];
-  const rows = ROWS.map((c) => {
-    const items = popularIn(c, 6, used);
-    items.forEach((p) => used.add(p.id));
-    return { c, items };
-  }).filter((r) => r.items.length >= 4);
   const cats = categoryCounts();
   const topBrands = brands().slice(0, 18);
   const shops = [...activeShops()].sort((a, b) => b.offers - a.offers);
@@ -164,40 +110,27 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
   return (
     <>
     <div className="mx-auto max-w-7xl px-4">
-      <section className="relative mt-3 grid items-center gap-6 rounded-[1.75rem] border border-[#cde7d9] bg-[radial-gradient(ellipse_at_top_right,#c2efd9,transparent_57%),linear-gradient(135deg,#f6fcf9,#e6f5ef)] px-4 py-6 sm:p-8 lg:grid-cols-[1.35fr_1fr] lg:gap-14 lg:px-12 lg:py-10 [&>*]:min-w-0">
+      <section className="relative mt-3 grid items-center gap-6 rounded-[1.75rem] border border-[#cde7d9] bg-[radial-gradient(ellipse_at_top_right,#b8edd7,transparent_60%),linear-gradient(125deg,#f7fcfa,#eaf7ef)] px-4 py-4 sm:p-8 lg:grid-cols-[1.35fr_1fr] lg:gap-14 lg:px-12 lg:py-5 [&>*]:min-w-0">
         <div className="relative z-10">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-brand/15 bg-white/80 px-3 py-1 text-xs font-semibold text-brand-deep"><span className="size-2 rounded-full bg-brand" aria-hidden/>{s.shops} {lang==="ar"?"بارافارماسي في تونس":"parapharmacies en Tunisie"}</div>
-          <h1 className="max-w-xl text-balance text-[1.85rem] font-bold leading-[1.12] tracking-tight text-[#103d30] md:text-5xl">{t.heroTitle}</h1>
-          <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-soft md:text-base">{lang==="ar"?"اكتب اسم المنتج وميزانيّتك، مثلاً «واقي شمس أقل من 40 دينار».":"Essayez « écran solaire moins de 50 DT » ou scannez un produit."}</p>
-          <div className="mt-5 max-w-xl">
+          <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-brand/15 bg-white/80 px-3 py-1 text-xs font-semibold text-brand-deep"><span className="size-2 rounded-full bg-brand" aria-hidden/>{s.shops} {lang==="ar"?"بارافارماسي في تونس":"parapharmacies en Tunisie"}</div>
+          <h1 className="max-w-xl text-balance text-[1.65rem] font-bold leading-[1.12] tracking-tight text-[#103d30] md:text-5xl">{lang==="ar"?"قارن الأسعار قبل ما تشري":"Comparez les prix en parapharmacie"}</h1>
+          <div className="mt-4 max-w-xl">
             <SearchBox lang={lang} labels={searchLabels(t, true)} size="lg" />
-            <div className="mt-3 hidden sm:grid grid-cols-2 gap-2 text-sm font-semibold">
-              <Link className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand/30 bg-paper px-2 py-2 text-center text-brand-deep hover:bg-brand-tint" href={lp(lang, "/scanner")}><ScanBarcode aria-hidden className="size-5 shrink-0" />{t.shortScan}</Link>
-              <Link className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand/30 bg-paper px-2 py-2 text-center text-brand-deep hover:bg-brand-tint" href={lp(lang, "/favoris")}><ShoppingBasket aria-hidden className="size-5 shrink-0" />{t.shortBasket}</Link>
-            </div>
           </div>
-          <nav className="mt-3 flex max-w-xl flex-wrap gap-1.5 pb-1 text-xs font-semibold sm:text-sm">
+          <nav className="mt-2 flex max-w-xl flex-wrap gap-x-2 text-xs font-semibold sm:text-sm">
             {[
               ["/petits-prix", lang === "ar" ? "حتى 50 د.ت" : "Jusqu’à 50 DT"],
               ["/marques", lang === "ar" ? "الماركات" : "Marques"],
               ["/paras", lang === "ar" ? "المتاجر" : "Paras"]
-            ].map(([href,label]) => <Link prefetch={false} className="shrink-0 rounded-full bg-white px-2.5 py-3 sm:px-4 text-brand-deep shadow-sm ring-1 ring-inset ring-brand/20 hover:bg-brand-tint" key={href} href={lp(lang, href)}>{label}</Link>)}
+            ].map(([href,label]) => <Link prefetch={false} className="shrink-0 rounded-full px-1.5 py-2 sm:px-3 text-brand-deep underline underline-offset-4 hover:bg-brand-tint" key={href} href={lp(lang, href)}>{label}</Link>)}
+            <Link className="hidden rounded-full bg-white px-3 py-2 font-semibold text-brand-deep sm:block" href={lp(lang,"/scanner")}>{t.shortScan}</Link>
           </nav>
-          <p className="mt-3 hidden sm:flex flex-wrap items-center gap-2 text-sm justify-start">
-            <span className="hidden text-ink-soft sm:inline">{t.frequent}</span>
-            {POPULAR_QUERIES.slice(0, 3).map((q) => (
-              <Link key={q} href={`${lp(lang, "/recherche")}?q=${encodeURIComponent(q)}`} dir="ltr" className="rounded-full border border-line bg-paper px-3 py-2 hover:border-brand hover:text-brand">
-                {q}
-              </Link>
-            ))}
-          </p>
-
         </div>
         {ex && exStock.length >= 2 ? (
-          <Link href={lp(lang, `/produit/${ex.slug}`)} className="group relative hidden sm:block rounded-2xl border border-line bg-paper p-4 sm:p-6 shadow-[0_18px_40px_-20px_rgba(6,122,52,0.45)] transition hover:shadow-xl">
+          <Link href={lp(lang, `/produit/${ex.slug}`)} className="group relative hidden sm:block rounded-2xl border border-line bg-paper p-4 sm:p-4 shadow-[0_18px_40px_-20px_rgba(6,122,52,0.45)] transition hover:shadow-xl">
             <p className="text-xs font-semibold uppercase tracking-wide text-brand">{t.exampleTitle}</p>
             <div className="mt-3 flex items-center gap-4">
-              <span className="h-16 w-16 shrink-0 sm:h-24 sm:w-24">
+              <span className="h-16 w-16 shrink-0 sm:h-20 sm:w-20">
                 <ProductImage images={ex.images} alt={ex.title} lazy={false} priority className="h-full w-full object-contain" />
               </span>
               <span className="min-w-0">
@@ -219,58 +152,27 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
       </section>
 
       <BasketReturn lang={lang}/>
-      <RecentlyViewed lang={lang}/>
-      <nav className="pt-4 sm:pt-8" aria-label={t.categories}>
-        <ul className="scrollbar-none -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-6">
-          {CATEGORY_IDS.filter((c) => c !== "autres" && cats[c]).map((c, i) => (
-            <li key={c} className="w-[29%] shrink-0 snap-start sm:w-auto">
-              <Link href={lp(lang, `/categorie/${c}`)} style={{ "--cat": CAT_COLORS[i % CAT_COLORS.length] } as React.CSSProperties} className="group flex h-full flex-col items-center gap-2 rounded-2xl border border-line bg-paper px-2 py-3 text-center transition duration-300 hover:-translate-y-1 hover:border-[var(--cat)] hover:shadow-lg">
-                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[color-mix(in_srgb,var(--cat)_12%,white)] text-[var(--cat)] transition duration-300 group-hover:scale-110 group-hover:bg-[var(--cat)] group-hover:text-white">
-                  <CategoryIcon id={c} className="h-6 w-6" />
-                </span>
-                <span className="text-sm font-medium leading-tight">{t.catNames[c]}</span>
-                <span className="text-xs text-ink-soft num">{(cats[c] || 0).toLocaleString("fr-FR")}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+      <nav aria-label={t.categories} className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6 lg:hidden">
+        {["visage","solaire","cheveux","bebe-maman","complements","corps"].filter(c => cats[c]).map((c,i)=>(
+          <Link key={c} prefetch={false} href={lp(lang, "/categorie/"+c)} className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-mist px-2 text-center text-xs font-semibold hover:bg-brand-tint sm:text-sm">
+            <span style={{color: CAT_COLORS[i]}}><CategoryIcon id={c} className="size-4"/></span>{t.catNames[c]}
+          </Link>
+        ))}
       </nav>
-
-      <Reveal className="pt-8">
-        <section aria-label={t.shopsBlock} className="relative overflow-hidden rounded-2xl bg-ink py-3 text-white">
-          <div className="flex items-center gap-3">
-            <span className="relative z-10 flex shrink-0 items-center gap-2 bg-ink ps-4 pe-3 text-sm font-semibold">
-              <Store className="h-4 w-4 text-[#5ee08f]" aria-hidden />
-              <span className="num sm:hidden" aria-label={t.trustShops(s.shops)}>{s.shops}</span>
-              <span className="hidden sm:inline">{t.trustShops(s.shops)}</span>
-            </span>
-            <div className="min-w-0 flex-1 overflow-hidden">
-              <ul className="marquee flex w-max gap-2">
-                {[...shops, ...shops].map((sh, i) => (
-                  <li key={`${sh.id}-${i}`} aria-hidden={i >= shops.length || undefined}>
-                    <Link href={`${lp(lang, "/recherche")}?shop=${sh.id}`} tabIndex={i >= shops.length ? -1 : undefined} className="flex items-center gap-2 whitespace-nowrap rounded-full bg-white/10 py-1 ps-1 pe-3 text-sm hover:bg-white/20">
-                      <ShopAvatar id={sh.id} name={sh.name} size={24} />
-                      {sh.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
-      </Reveal>
-
-      {demand.length ? (
-        <Band tone="brand">
-          <SectionHead title={t.demandTitle} sub={t.demandSub} icon={Flame} tone="brand" />
-          <Carousel label={t.demandTitle} prev={t.prev} next={t.next}>
-            {demand.map((p, i) => (
-              <ProductCard key={p.id} p={p} t={t} lang={lang} priority={i < 2} />
-            ))}
-          </Carousel>
-        </Band>
-      ) : null}
-
+      {demand.length>0 && <section className="pt-6" aria-labelledby="picks">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 id="picks" className="text-xl font-bold tracking-tight sm:text-2xl">{lang==="ar"?"قارن الأسعار":"Prix à comparer"}</h2>
+          <Link href={lp(lang,"/baisses-de-prix")} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-deep">{lang==="ar"?"انخفاضات الأسعار":"Baisses de prix"}<ChevronRight className="size-4 rtl:rotate-180"/></Link>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:gap-5">
+          {demand.slice(0,4).map((p,i)=><ProductCard key={p.id} p={p} lang={lang} t={t} priority={i<2}/>)}
+        </div>
+      </section>}
+      <RecentlyViewed lang={lang}/>
+      <Link prefetch={false} href={lp(lang,"/observatoire")} className="mt-6 flex items-center justify-between gap-3 rounded-2xl bg-[#0c4036] px-5 py-4 text-white hover:bg-[#145446]">
+        <span><strong className="block text-base">{lang==="ar"?"مرصد الأسعار في تونس":"Observatoire des prix en Tunisie"}</strong><span className="text-sm text-emerald-100">{lang==="ar"?"مصادر الأسعار وطريقة المقارنة":"Écarts de prix, date des relevés et méthode"}</span></span>
+        <ChevronRight className="size-5 shrink-0 rtl:rotate-180"/>
+      </Link>
       {sponsor ? (
         <div className="pt-10">
           <SponsoredBlock s={sponsor} products={await sponsorProducts(sponsor)} placement="home" lang={lang} />
@@ -299,13 +201,6 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
         </Band>
       ) : null}
 
-      {table.length ? (
-        <Band tone="plain">
-          <SectionHead title={t.todayTable} sub={t.todayTableSub} />
-          <CompareTable items={table} t={t} lang={lang} />
-        </Band>
-      ) : null}
-
       <Band tone="violet">
         <SectionHead title={t.guidesHome} sub={t.guidesHomeSub} href={lp(lang, "/guides")} more={t.seeAll} icon={BookOpen} tone="violet" />
         <ul className="grid grid-cols-1 gap-2.5 text-sm sm:grid-cols-2 lg:grid-cols-4">
@@ -322,29 +217,6 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
           ))}
         </ul>
       </Band>
-
-      {rows.map(({ c, items }, i) => (
-        <Reveal key={c} className="pt-10">
-          <section>
-            <div className="mb-4 flex items-end justify-between gap-4">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white shadow-sm" style={{ background: CAT_COLORS[(i * 3 + 1) % CAT_COLORS.length] }}>
-                  <CategoryIcon id={c} className="h-5 w-5" />
-                </span>
-                <h2 className="text-xl font-bold tracking-tight md:text-2xl">{t.inCategory(t.catNames[c])}</h2>
-              </div>
-              <Link href={lp(lang, `/categorie/${c}`)} className="inline-flex shrink-0 items-center text-sm font-medium text-brand hover:underline">
-                {t.seeAll} <span className="ms-1 hidden text-ink-soft sm:inline num">({(cats[c] || 0).toLocaleString("fr-FR")})</span> <ChevronRight className="h-4 w-4 rtl:rotate-180" />
-              </Link>
-            </div>
-            <Carousel label={t.inCategory(t.catNames[c])} prev={t.prev} next={t.next}>
-              {items.map((p) => (
-                <ProductCard key={p.id} p={p} t={t} lang={lang} />
-              ))}
-            </Carousel>
-          </section>
-        </Reveal>
-      ))}
 
       <section className="grid gap-10 pt-12 lg:grid-cols-[2fr_1fr]">
         <div>
@@ -367,7 +239,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
           <ul className="divide-y divide-line text-sm">
             {shops.map((sh) => (
               <li key={sh.id} className="flex items-center justify-between py-1.5">
-                <Link href={`${lp(lang, "/recherche")}?shop=${sh.id}`} className="hover:text-brand hover:underline">
+                <Link href={lp(lang, "/paras/"+sh.id)} className="hover:text-brand hover:underline">
                   {sh.name}
                 </Link>
                 <span className="text-xs text-ink-soft num">{t.productsCount(sh.offers)}</span>

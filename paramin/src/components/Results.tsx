@@ -155,12 +155,12 @@ export default function Results({
   return (
     <div className="mx-auto max-w-7xl px-4 py-6">
       {children}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-2 sm:gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold leading-tight md:text-[28px]">{title}</h1>
-          <p className="mt-0.5 text-sm text-ink-soft num">{t.results(r.total)}</p>
+          <p className="mt-0.5 text-sm text-ink-soft num">{t.results(r.total)}{fixed.brand && !params.stock && (lang==="ar"?" في الكتالوج":" au catalogue")}{r.page>1 && (lang==="ar"?" · صفحة ":" · Page ")+r.page}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <div className="flex max-w-full items-center gap-4 overflow-x-auto whitespace-nowrap py-1 text-sm scrollbar-none">
           <span className="text-ink-soft">{t.sortBy}</span>
           {SORTS.map((k) => (
             <Link key={k} href={href({ sort: k === "pertinence" ? undefined : k })} prefetch={false} scroll={false} className={`border-b-2 py-1 ${sort === k ? "border-brand font-medium text-brand" : "border-transparent hover:text-brand"}`}>
@@ -182,14 +182,14 @@ export default function Results({
           ))}
         </div>
       )}
-      {intro ? (
+      {intro && r.page===1 && !active.length ? (
         <div className="mt-3 max-w-4xl text-sm leading-relaxed text-ink-soft">
           <Collapsible more={t.readMore} less={t.readLess}>
             {intro}
           </Collapsible>
         </div>
       ) : null}
-      {between ? <div className="mt-6">{between}</div> : null}
+      {between && r.page===1 ? <div className="mt-4">{between}</div> : null}
 
       {active.length ? (
         <div className="mt-5 flex flex-wrap items-center gap-2">

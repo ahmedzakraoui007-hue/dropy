@@ -1,3 +1,4 @@
+import { listingSeo } from "@/lib/site";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { activeShops, fmt, search } from "@/lib/catalog";
@@ -26,13 +27,17 @@ function profile(id: string, lang: Lang) {
 export async function generateMetadata({params, searchParams}: Props) {
   const {id, lang} = await params;
   const {shop, title, path} = profile(id, lang);
-  const {fee, freeFrom} = shippingOf(id, (await getShopSettings())[id]);
+  const settings = (await getShopSettings())[id];
+  const {fee, freeFrom} = shippingOf(id, settings);
+  const sp = await searchParams;
+  const total = sp.page ? search({shop:id, excluded:new Set(settings?.excluded_products ?? [])}).total : shop.offers;
+  const listing = listingSeo(lang, path, sp, total);
   const description = shopDescription(shop.name, {
     products: shop.offers, others: activeShops().length - 1,
     fee: fee ? fmt(fee) : null, freeFrom: freeFrom ? fmt(freeFrom) : null, date: fmtDate(shop.crawledAt, lang)
   }, lang === "ar");
-  return {title, description, alternates: alternates(lang, path),
-    robots: hasCatalogFilter(await searchParams) ? {index:false, follow:true} : undefined};
+  return {title: title + listing.suffix, description, alternates: listing.alternates,
+    robots: listing.noindex ? {index:false, follow:true} : undefined};
 }
 
 export default async function Page({params, searchParams}: Props) {

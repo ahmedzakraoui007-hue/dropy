@@ -1,3 +1,4 @@
+import { listingSeo } from "@/lib/site";
 import { guidesForProduct } from "@/content/guides";
 import JsonLd from "@/components/JsonLd";
 import BrandInsights from "@/components/BrandInsights";
@@ -26,12 +27,13 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const ar=lang==="ar";
   const title=brandTitle(b.name,v,v.min==null?null:fmt(v.min),ar);
   const description=brandSummary(b.name,v,ar);
+  const listing = listingSeo(lang, `/marque/${slug}`, sp, b.count);
   return {
-    title:{absolute:title},
+    title:{absolute:title + listing.suffix},
     description,
-    openGraph:{title,description,url:abs(lang,"/marque/"+slug)},
-    alternates: alternates(lang, `/marque/${slug}`),
-    robots: b.count < 2 || hasCatalogFilter(sp) ? { index: false, follow: true } : undefined,
+    openGraph:{title:title+listing.suffix,description,url:abs(lang,listing.url)},
+    alternates: listing.alternates,
+    robots: b.count < 2 || listing.noindex ? { index: false, follow: true } : undefined,
   };
 }
 

@@ -1,3 +1,4 @@
+import { listingSeo } from "@/lib/site";
 import { campaigns } from "@/lib/campaign";
 import JsonLd from "@/components/JsonLd";
 import { abs } from "@/lib/site";
@@ -25,12 +26,12 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const sp = await searchParams;
   const seo = categorySeo[lang][id];
   if (!seo) return {};
-  const hasParams = hasCatalogFilter(sp);
+  const listing = listingSeo(lang, `/categorie/${id}`, sp, categoryCounts()[id] || 0);
   return {
-    title: { absolute: fill(seo.title, vars(id)) },
+    title: { absolute: fill(seo.title, vars(id)) + listing.suffix },
     description: fill(seo.description, vars(id)),
-    alternates: alternates(lang, `/categorie/${id}`),
-    robots: hasParams || id === "autres" ? { index: false, follow: true } : undefined,
+    alternates: listing.alternates,
+    robots: listing.noindex || id === "autres" ? { index: false, follow: true } : undefined,
     openGraph: { title: fill(seo.title, vars(id)), description: fill(seo.description, vars(id)) },
   };
 }

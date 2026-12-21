@@ -1,5 +1,6 @@
 "use client";
 
+import { ImageIcon } from "lucide-react";
 import {chooseImages} from "@/lib/image-choice";
 import { useEffect, useRef, useState } from "react";
 
@@ -11,11 +12,20 @@ export default function ProductImage({ images, alt, className = "", lazy = true,
   const [i, setI] = useState(0);
   const ref = useRef<HTMLImageElement>(null);
 
+  const current = list[i];
+  useEffect(() => {
+    if (lazy || i !== 0 || list.length < 2) return;
+    const timer = window.setTimeout(() => {
+      if (ref.current && !ref.current.complete) setI(1);
+    }, 3500);
+    return () => window.clearTimeout(timer);
+  }, [current, i, lazy, list.length]);
+
   useEffect(() => {
     const el = ref.current;
     if (el && el.complete && el.naturalWidth === 0) setI(i + 1);
-  }, [i]);
+  }, [i,current]);
 
-  if (i >= list.length) return <div className="grid h-full w-full place-items-center bg-mist text-xs text-ink-soft">—</div>;
+  if (i >= list.length) return <div className="grid h-full w-full place-items-center bg-mist text-xs text-ink-soft" role="img" aria-label={alt || undefined}><ImageIcon aria-hidden className="size-6 opacity-50"/></div>;
   return <img ref={ref} key={list[i]} src={list[i]} alt={alt} loading={lazy ? "lazy" : "eager"} fetchPriority={large || priority ? "high" : undefined} decoding={large ? "sync" : "async"} referrerPolicy="no-referrer" onError={() => setI(i + 1)} className={className} />;
 }

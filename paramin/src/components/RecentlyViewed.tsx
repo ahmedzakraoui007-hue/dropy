@@ -103,9 +103,9 @@ export function RecentlyViewed({ lang }: { lang: Lang }) {
             prefetch={false}
             href={lp(lang, "/produit/" + p.slug)}
             dir="auto"
-            className="w-56 shrink-0 rounded-xl border border-line p-3 text-sm hover:border-brand"
+            className="w-48 shrink-0 rounded-2xl border border-line bg-mist p-3 text-sm font-medium hover:border-brand"
           >
-            {p.title}
+            <span className="line-clamp-2">{p.title}</span>
           </Link>
         ))}
       </div>
