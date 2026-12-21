@@ -95,6 +95,8 @@ test("panier complet, exclusions, stock, frais uniques et classement", () => {
 test("classement des soins, compléments et variantes solaires", async () => {
   const { categorize } = await import("./build-catalog.mjs");
   for (const [title, category] of [
+    ["A-Derma Exomega Control Crème Émolliente 200ml", "corps"],
+    ["Oméga 3 60 capsules", "complements"],
     ["Sérum vitamine C", "visage"], ["Vitamine C 30 comprimés", "complements"],
     ["Soin visage SPF50", "solaire"], ["Shampooing zinc", "cheveux"],
     ["Chaussure orthopédique", "materiel"], ["Dentifrice au zinc", "bucco-dentaire"]

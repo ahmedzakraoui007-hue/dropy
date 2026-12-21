@@ -42,6 +42,7 @@ const CATEGORIES = [
 
 export function categorize(name, cats) {
   const n = ` ${norm(name)} `;
+  if (/\bexomega\b/.test(n)) return /\b(visage|paupieres|yeux)\b/.test(n) ? "visage" : "corps";
   if (/\b(soin de nuit|eau thermale|sebiaclear ampoule|ampoule c anti ox)\b/.test(n) && !/\bspf/.test(n)) return "visage";
   if (/\b(spf\s*\d|apres soleil|protection solaire)\b/.test(n)) return "solaire";
   if (/\b(dentifrice|bain de bouche|brossettes? interdentaires?|fil dentaire)\b/.test(n)) return "bucco-dentaire";

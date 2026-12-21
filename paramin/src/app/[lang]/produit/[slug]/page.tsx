@@ -8,6 +8,7 @@ import SponsoredBlock from "@/components/SponsoredBlock";
 import { getSponsorships, pickSponsor, sponsorProducts } from "@/lib/sponsors";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { findByEan } from "@/lib/catalog";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ExternalLink, Gift, Truck } from "lucide-react";
 import ShopAvatar from "@/components/ShopAvatar";
@@ -72,6 +73,9 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   const c = getCatalog();
   const inStock = p.offers.filter((o) => o.inStock);
   const uncertain=!inStock.length && p.offers.some(o=>o.unverified);
+  const comparison = !p.ean && p.size === "200ml" && /^a[- ]?derma exomega control creme (?:emoll?i[ae]nte )?200 ?ml$/i.test(p.title.normalize("NFD").replace(/\p{M}/gu, ""))
+    ? findByEan("3282770149678") : null;
+  const comparable = comparison?.offers.filter(o=>o.inStock && !settings[o.shop]?.excluded_products?.includes(comparison.id)).length ?? 0;
   const unavailable=uncertain?(lang==="ar"?"السعر والتوفّر يحتاجان إلى تأكيد من المتجر.":"Prix et stock à confirmer chez le vendeur. Derniers relevés ci-dessous."):t.noStockText(p.title, fmtDate(c.generatedAt,lang));
   const shown = inStock.length ? inStock : p.offers;
   const gone = inStock.length ? p.offers.filter((o) => !o.inStock) : [];
@@ -197,6 +201,11 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
           ) : null}
           <Remember brand={p.brand || undefined} brandSlug={p.brandSlug || undefined} slug={p.slug} title={p.title}/>
           <h1 dir="auto" className="mt-0.5 break-words text-xl font-semibold leading-snug md:text-[28px]">{p.title}</h1>
+          {comparison && comparison.id !== p.id && comparable > 1 && (
+            <Link href={lp(lang, "/produit/" + comparison.slug)} className="mt-3 block rounded-xl bg-brand-tint p-3 text-sm font-semibold text-brand-deep hover:underline">
+              {lang === "ar" ? "منتج مشابه" : "Référence similaire"} · <bdi>{comparison.title}</bdi> · {t.offerCount(comparable)}
+            </Link>
+          )}
           <PartnerRatings p={p} lang={lang} />
           </div>
           <p className="col-span-full order-last mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-soft">
@@ -541,7 +550,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
       ) : null}
 
       <ViewBeacon id={p.id} />
-      <JsonLd data={ld} />
+      {!uncertain && <JsonLd data={ld} />}
       <JsonLd data={{ "@context": "https://schema.org", "@type": "WebPage", url, name: p.title, inLanguage: lang === "ar" ? "ar-TN" : "fr-TN", isPartOf: { "@type": "WebSite", name: "Paramini" } }} />
     </div>
   );
