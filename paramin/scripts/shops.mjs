@@ -16,7 +16,6 @@ export const shops = [
   { id: "paraessentiel", name: "Paraessentiel", url: "https://paraessentiel.com", type: "wc" },
   { id: "parapro", name: "Parapro", url: "https://para-pro.tn", type: "wc" },
   { id: "instant-sante", name: "Instant Santé", url: "https://instant-sante.tn", type: "wc" },
-  { id: "hygiepara", name: "Hygie Para", url: "https://hygiepara.com", type: "wc" },
   { id: "parafarabi", name: "Parafarabi", url: "https://paraelfarabi.com", type: "wc" },
   { id: "soinbeaute", name: "Soin & Beauté", url: "https://soinbeaute.tn", type: "wc" },
   { id: "pharmaconseil", name: "Pharmaconseil", url: "https://pharmaconseil.tn", type: "wc" },

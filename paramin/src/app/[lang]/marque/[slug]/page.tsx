@@ -14,8 +14,10 @@ import { brandTitle } from "@/lib/seo-title";
 import { abs, alternates, hasCatalogFilter, lp, type Lang } from "@/lib/site";
 function brandSummary(name:string,v:ReturnType<typeof brandAvailability>,ar:boolean){
   if(!v.count)return ar?"اطّلع على منتجات "+name+" وتابع توفّرها في تونس.":"Retrouvez les références "+name+" et surveillez leur disponibilité en Tunisie.";
-  return ar ? name+" في تونس. "+v.count+" منتج متوفر لدى "+v.shops+" بارافارماسي. تثبّت من الحجم والتوصيل قبل الشراء."
-    : name+" en Tunisie. "+v.count+(v.count===1?" référence disponible":" références disponibles")+" chez "+v.shops+(v.shops===1?" parapharmacie.":" parapharmacies.")+" Consultez les formats et les frais de livraison avant de commander.";
+  const price = v.min == null ? "" : fmt(v.min);
+  return ar
+    ? name + " في تونس" + (price ? " ابتداءً من " + price + " د.ت" : "") + ". قارن " + v.count + " منتج متوفر لدى " + v.shops + " بارافارماسي. تثبّت من الحجم ومصاريف التوصيل."
+    : name + " en Tunisie" + (price ? " dès " + price + " DT" : "") + ". " + v.count + (v.count === 1 ? " produit disponible" : " produits disponibles") + " chez " + v.shops + (v.shops === 1 ? " parapharmacie." : " parapharmacies.") + " Comparez les formats et les frais de livraison.";
 }
 
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ lang: Lang; slug: string }>; searchParams: Promise<ListParams> }): Promise<Metadata> {

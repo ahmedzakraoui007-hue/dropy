@@ -65,6 +65,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   if (r.redirect) permanentRedirect(lp(lang, `/produit/${r.redirect}`));
   if (!r.product) {
     const oldNames = new Map([
+      ["lierac-coffret-serum-anti-taches-30ml-lift-integral-le-gel-creme-50ml-8cecc0a0", "Lierac coffret serum anti taches lift integral"],
       ["inhavix-tampon-impregne-77dd86ec", "Inhavix tampon imprégné"],
       ["chicco-biberon-perfect-5-240ml-rose-79e3cd75", "Chicco biberon Perfect 5 240ml rose"],
       ["xen-fertillo-dna-sachets-b-30-60-gelules-edebe352", "Xen Fertillo DNA sachets B 30 60 gélules"]

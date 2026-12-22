@@ -79,8 +79,10 @@ function load(): Indexed {
   }
   if (g.__paramin && reusableIndex(g.__paramin, mtime, Date.now())) return g.__paramin;
   const c = JSON.parse(readFileSync(file, "utf8")) as Catalog;
+  c.shops = c.shops.filter(shop => shop.id !== "hygiepara");
   const now=Date.now();
   for (const p of c.products) {
+    p.images = p.images.filter(url => !/^https?:\/\/(?:www\.)?hygiepara\.com\//i.test(url));
     const filtered=cleanOffers(p.title,p.offers,now);
     if(filtered===p.offers) continue;
     const stock=filtered.filter((o:Offer)=>o.inStock);

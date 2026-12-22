@@ -38,8 +38,10 @@ export function matchPresentation(title,offers){
 }
 
 export function cleanOffers(title,offers,now){
+  const original=offers;
+  if (offers.some(o=>o.shop==="hygiepara")) offers=offers.filter(o=>o.shop!=="hygiepara");
   const checked=offers.length>1?matchPresentation(title,offers):offers;
-  let changed=false;
+  let changed=original!==offers;
   for(const offer of checked){
     const age=now-Date.parse(offer.checkedAt);
     if(!(age>=0 && age<=72*3600000)){

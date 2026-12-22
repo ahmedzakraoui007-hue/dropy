@@ -433,6 +433,9 @@ test("offer conflicts, expiry and suspicious reference prices",async()=>{
  }
  assert.equal(matchPresentation("Gel 0,5 l",[{name:"Gel 500 ml"}]).length,1);
  const now=Date.now();
+ const retired={shop:"hygiepara",price:1,inStock:true,checkedAt:new Date(now).toISOString()};
+ assert.deepEqual(cleanOffers("Gel",[retired],now),[]);
+ assert.deepEqual(cleanOffers("Gel",[retired,{...retired,shop:"mapara"}],now).map(o=>o.shop),["mapara"]);
  const result=cleanOffers("Gel",[{price:10,regular:11,inStock:true,checkedAt:new Date(now-73*3600000).toISOString()},{price:12,regular:120,inStock:true,checkedAt:new Date(now).toISOString()}],now);
  assert.equal(result[0].price,12);
  assert.equal(result[0].regular,null);
@@ -461,7 +464,7 @@ test("search titles keep price and country, without doubling the country",()=>{
  assert.equal(productTitle("Strex 60 gélules","45,000",false),"Strex 60 gélules : prix en Tunisie dès 45,000 DT");
  assert.equal(productTitle(long,"63,725",false),"Prix "+long+" en Tunisie dès 63,725 DT");
  assert.match(productTitle(long,"63,725",true),/^سعر .* في تونس من/);
- assert.equal(brandTitle("SVR",{count:245,shops:36},"9,000",false),"SVR Tunisie | Prix de 245 produits dans 36 paras");
+ assert.equal(brandTitle("SVR",{count:245,shops:36},"9,000",false),"SVR Tunisie | Prix de 245 produits dès 9,000 DT");
  assert.equal(brandTitle("Tunisie Para Shop",{count:2,shops:1},"3,000",false),"Tunisie Para Shop | Prix dès 3,000 DT");
  assert.equal(brandTitle("Minoxidil",{count:0,shops:0},null,false),"Minoxidil Tunisie | Prix");
  const base={products:10,others:37,date:"16 décembre 2026"};

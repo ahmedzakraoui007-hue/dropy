@@ -25,7 +25,6 @@ export const SHIPPING: Record<string, { fee: number | null; freeFrom: number | n
   paraessentiel: { fee: null, freeFrom: 150 },
   parapro: { fee: null, freeFrom: 119 },
   "instant-sante": { fee: null, freeFrom: 99 },
-  hygiepara: { fee: null, freeFrom: 150 },
   soinbeaute: { fee: null, freeFrom: 100 },
   pharmaconseil: { fee: null, freeFrom: 150 },
   paraplume: { fee: null, freeFrom: 120 },

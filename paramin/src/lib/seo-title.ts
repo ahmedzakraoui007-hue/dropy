@@ -7,7 +7,7 @@ export function productTitle(name: string, price: string | null, ar: boolean) {
 
 export function brandTitle(name: string, v: { count: number; shops: number }, price: string | null, ar: boolean) {
   const place = /tunis|تونس/i.test(name) ? name : name + (ar ? " في تونس" : " Tunisie");
-  if (v.count >= 3 && v.shops >= 2) return place + (ar ? ` | الأسعار في ${v.shops} متجر` : ` | Prix de ${v.count} produits dans ${v.shops} paras`);
+  if (v.count >= 3 && v.shops >= 2) return place + (ar ? ` | الأسعار لـ ${v.count} منتج` : ` | Prix de ${v.count} produits`) + (price ? (ar ? ` من ${price} د.ت` : ` dès ${price} DT`) : "");
   return place + (ar ? " | الأسعار" : " | Prix") + (price ? (ar ? ` من ${price} د.ت` : ` dès ${price} DT`) : "");
 }
 

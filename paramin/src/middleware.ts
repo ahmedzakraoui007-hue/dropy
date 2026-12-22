@@ -24,10 +24,29 @@ async function refreshSession(req: NextRequest, makeRes: () => NextResponse) {
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   const query = req.nextUrl.searchParams;
-  const legacy = pathname.match(/^\/(ar\/)?marque\/(la-grande-para|tunisiepara|ml-para-tunisie)$/);
+  if (/^\/(?:ar\/)?paras\/hygiepara\/?$/.test(pathname)) {
+    const url = req.nextUrl.clone();
+    url.pathname = pathname.startsWith("/ar/") ? "/ar/paras" : "/paras";
+    url.search = "";
+    return NextResponse.redirect(url, 308);
+  }
+  if (query.get("shop") === "hygiepara" && /^\/(?:ar\/)?(?:marque|categorie|recherche)(?:\/|$)/.test(pathname)) {
+    const url = req.nextUrl.clone();
+    url.searchParams.delete("shop");
+    return NextResponse.redirect(url, 308);
+  }
+  const renamed = pathname.match(/^\/(ar\/)?marque\/(ducray-tunisie-soins-pour-la-peau-et-les-cheveux|ml-para-tunisie\/corps)$/);
+  if (renamed) {
+    const url = req.nextUrl.clone();
+    const ml = renamed[2] === "ml-para-tunisie/corps";
+    url.pathname = "/" + (renamed[1] ?? "") + (ml ? "paras/mlpara" : "marque/ducray");
+    if (ml) url.searchParams.set("cat", "corps");
+    return NextResponse.redirect(url, 308);
+  }
+  const legacy = pathname.match(/^\/(ar\/)?marque\/(la-grande-para|tunisiepara|ml-para-tunisie|pharmashop)$/);
   if(legacy){
     const url=req.nextUrl.clone();
-    const shop=legacy[2]==="la-grande-para"?"lagrandepara":legacy[2]==="ml-para-tunisie"?"mlpara":"tunisiepara";
+    const shop=legacy[2]==="la-grande-para"?"lagrandepara":legacy[2]==="ml-para-tunisie"?"mlpara":legacy[2];
     url.pathname="/"+(legacy[1]??"")+"paras/"+shop;
     return NextResponse.redirect(url,308);
   }

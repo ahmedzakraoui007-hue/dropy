@@ -152,7 +152,7 @@ async function main() {
     extra = (await import("./shops-html.mjs")).htmlShops.map((s) => ({ id: s.id, name: s.name, url: s.url }));
   } catch {}
   const shopHosts = new Map([...shops, ...extra].map((s) => [s.id, rootHost(s.url)]));
-  const files = (await readdir(rawDir)).filter((f) => f.endsWith(".json"));
+  const files = (await readdir(rawDir)).filter((f) => f.endsWith(".json") && f !== "hygiepara.json");
   const crawls = await Promise.all(files.map(async (f) => JSON.parse(await readFile(new URL(f, rawDir), "utf8"))));
   for (const c of crawls) if (c.source === "dropy" && c.url) shopHosts.set(c.shop, rootHost(c.url));
   const offers = crawls.flatMap((c) => c.offers.map((o) => {
