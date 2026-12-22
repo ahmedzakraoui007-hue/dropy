@@ -9,7 +9,7 @@ import { getSponsorships, pickSponsor, sponsorProducts } from "@/lib/sponsors";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { findByEan } from "@/lib/catalog";
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { ExternalLink, Gift, Truck } from "lucide-react";
 import ShopAvatar from "@/components/ShopAvatar";
 import StickyBuy from "@/components/StickyBuy";
@@ -63,7 +63,16 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   const { lang, slug } = await params;
   const r = resolveProduct(slug);
   if (r.redirect) permanentRedirect(lp(lang, `/produit/${r.redirect}`));
-  if (!r.product) notFound();
+  if (!r.product) {
+    const oldNames = new Map([
+      ["inhavix-tampon-impregne-77dd86ec", "Inhavix tampon imprégné"],
+      ["chicco-biberon-perfect-5-240ml-rose-79e3cd75", "Chicco biberon Perfect 5 240ml rose"],
+      ["xen-fertillo-dna-sachets-b-30-60-gelules-edebe352", "Xen Fertillo DNA sachets B 30 60 gélules"]
+    ]);
+    const q = oldNames.get(slug);
+    if (q && search({ q, perPage: 1 }).items.length) redirect(lp(lang, "/recherche?q=" + encodeURIComponent(q)));
+    notFound();
+  }
   const [settings, sponsorships] = await Promise.all([getShopSettings(), getSponsorships()]);
   const p = { ...r.product, offers: r.product.offers.filter((o) => !settings[o.shop]?.excluded_products?.includes(r.product!.id)) };
   if (!p.offers.length) notFound();
@@ -348,9 +357,9 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                     {d.total != null && d.ship ? <span className={`shrink-0 font-semibold num ${bestDelivered?.shop === o.shop ? "text-brand" : "text-ink"}`}>{t.shipTotal(fmt(d.total))}</span> : null}
                   </div>
                 ) : null}
-                <a href={`/go/${p.id}/${o.shop}`} rel="nofollow sponsored noopener" target="_blank" className={`mt-3 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-base font-semibold active:scale-[0.99] ${best ? "bg-brand text-paper hover:bg-brand-deep" : "border-2 border-brand text-brand hover:bg-brand-tint"}`}>
+                {o.inStock && <a href={`/go/${p.id}/${o.shop}`} rel="nofollow sponsored noopener" target="_blank" className={`mt-3 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-base font-semibold active:scale-[0.99] ${best ? "bg-brand text-paper hover:bg-brand-deep" : "border-2 border-brand text-brand hover:bg-brand-tint"}`}>
                   {t.buyAt(shopName(o.shop))} <ExternalLink className="h-4 w-4" aria-hidden />
-                </a>
+                </a>}
               </li>
             );
           })}</OrderedRows>
@@ -417,9 +426,9 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                   </td>
                   <td className="py-3.5 pe-4 text-end text-xs text-ink-soft num">{delta != null && delta > 0 ? `+${fmt(delta)} ${cur}` : ""}</td>
                   <td className={`py-3.5 text-end ${best ? "pe-3" : ""}`}>
-                    <a href={`/go/${p.id}/${o.shop}`} rel="nofollow sponsored noopener" target="_blank" className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3.5 py-2 text-sm font-medium ${best ? "bg-brand text-paper hover:bg-brand-deep" : "border border-brand text-brand hover:bg-brand-tint"}`}>
+                    {o.inStock && <a href={`/go/${p.id}/${o.shop}`} rel="nofollow sponsored noopener" target="_blank" className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3.5 py-2 text-sm font-medium ${best ? "bg-brand text-paper hover:bg-brand-deep" : "border border-brand text-brand hover:bg-brand-tint"}`}>
                       {t.seeOffer} <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
+                    </a>}
                   </td>
                 </tr>
               );

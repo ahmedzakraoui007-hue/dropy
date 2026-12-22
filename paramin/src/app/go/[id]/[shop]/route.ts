@@ -37,6 +37,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const p = getProductById(id);
   const offer = p?.offers.find((o) => o.shop === shop);
   if (!p || !offer) return NextResponse.redirect(new URL("/", req.url));
+  if (offer.unverified) {
+    const ar = req.headers.get("referer")?.startsWith(new URL("/ar/", req.url).href);
+    return NextResponse.redirect(new URL((ar ? "/ar" : "") + "/produit/" + p.slug, req.url));
+  }
   let target: URL;
   try {
     target = new URL(offer.url);

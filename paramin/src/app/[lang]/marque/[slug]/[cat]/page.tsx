@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import Results, { type ListParams } from "@/components/Results";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import StatsIntro from "@/components/StatsIntro";
-import { BRAND_CAT_MIN, brandCategories, brands, CATEGORY_IDS, listStats, stats } from "@/lib/catalog";
+import { BRAND_CAT_MIN, brandCategories, brands, CATEGORY_IDS, listStats } from "@/lib/catalog";
 import { getT } from "@/lib/i18n";
 import { alternates, hasCatalogFilter, lp, type Lang } from "@/lib/site";
 
@@ -29,8 +29,8 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const catName = t.catNames[cat];
   const listing = listingSeo(lang, `/marque/${slug}/${cat}`, sp, r.s.count);
   return {
-    title: { absolute: t.bcTitle(r.b.name, catName) + listing.suffix },
-    description: t.bcDesc(r.b.name, catName, r.s.count, stats().shops),
+    title: { absolute: t.bcTitle(r.b.name, catName, r.s.count) + listing.suffix },
+    description: t.bcDesc(r.b.name, catName, r.s.count, r.s.shops),
     alternates: listing.alternates,
     robots: r.s.count < BRAND_CAT_MIN || r.s.compared < 2 || listing.noindex ? { index: false, follow: true } : undefined,
   };
@@ -40,6 +40,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { lang, slug, cat } = await params;
   const r = resolve(slug, cat);
   if (!r) {
+    if (slug === "pharmashop" && cat === "materiel") redirect(lp(lang, "/paras/pharmashop?cat=materiel"));
     if (slug === "ml-para-tunisie" && cat === "cheveux") redirect(lp(lang, "/paras/mlpara?cat=cheveux"));
     if ((CATEGORY_IDS as readonly string[]).includes(cat) && brands().some(b => b.slug === slug))
       redirect(lp(lang, "/marque/" + slug));
@@ -56,7 +57,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       fixed={{ brand: slug, category: cat }}
       title={t.bcH1(r.b.name, catName)}
       schema
-      intro={<StatsIntro lang={lang} t={t} filter={{ brand: slug, category: cat }} lead={t.bcDesc(r.b.name, catName, r.s.count, stats().shops)} />}
+      intro={<StatsIntro lang={lang} t={t} filter={{ brand: slug, category: cat }} lead={t.bcDesc(r.b.name, catName, r.s.count, r.s.shops)} />}
       between={
         siblings.length ? (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">

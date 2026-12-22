@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createJiti } from "jiti";
 
 const load = createJiti(import.meta.url);
-const { stats: catalogStats, categoryCounts, savings, brands, resolveProduct, search, suggest, findByEan, getProductById, getCatalog } = load("../src/lib/catalog.ts");
+const { brandCategoryCombos, brandCategories, stats: catalogStats, categoryCounts, savings, brands, resolveProduct, search, suggest, findByEan, getProductById, getCatalog } = load("../src/lib/catalog.ts");
 const { products, generatedAt } = getCatalog();
 assert.ok(products.length);
 const stats = new Map();
@@ -39,6 +39,19 @@ const compared = products.filter(p => p.inStockCount >= 2);
 assert.equal(catalogStats().compared, compared.length);
 assert.equal(catalogStats().gap, compared.length ? Math.round(compared.reduce((n, p) => n + savings(p), 0) / compared.length * 100) : 0);
 assert.equal(Object.values(categoryCounts()).reduce((a, b) => a + b, 0), products.length);
+const combos = brandCategoryCombos();
+const expected = new Map();
+for (const p of compared) {
+  if (!p.brandSlug || p.category === "autres") continue;
+  const key = p.brandSlug + "/" + p.category;
+  expected.set(key, (expected.get(key) ?? 0) + 1);
+}
+for (const item of combos) {
+  assert.equal(item.compared, expected.get(item.brand + "/" + item.category));
+  assert.ok(item.compared >= 2);
+  assert.ok(brandCategories(item.brand).some(([cat]) => cat === item.category));
+}
+console.log(combos.length, "pages marque/catégorie comparables par langue");
 const popular = brands();
 const first = popular.shift();
 assert.equal(brands()[0]?.slug, first?.slug);

@@ -56,12 +56,8 @@ async function toDataUrl(url: string) {
     if (mime !== "image/png" && mime !== "image/jpeg" && mime !== "image/jpg" && mime !== "image/webp") return null;
     const buf = await readLimited(res.body);
     if (!buf || !buf.length) return null;
-    if (mime === "image/webp") {
-      const png = await sharp(buf).png().toBuffer();
-      return `data:image/png;base64,${png.toString("base64")}`;
-    }
-    const outMime = mime === "image/png" ? "image/png" : "image/jpeg";
-    return `data:${outMime};base64,${buf.toString("base64")}`;
+    const png = await sharp(buf, { limitInputPixels: 16000000 }).rotate().resize(340,340,{fit:"inside"}).png().toBuffer();
+    return "data:image/png;base64," + png.toString("base64");
   } catch {
     return null;
   }
@@ -71,14 +67,16 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const { slug } = await params;
   const r = resolveProduct(slug); const p = r.product ?? (r.redirect ? getProduct(r.redirect) : undefined);
   let img: string | null = null;
-  if (p) for (const u of p.images.slice(0, 3).flatMap((x) => [fullImage(x), x])) if ((img = await toDataUrl(u))) break;
+  if (p?.images[0]) img = await toDataUrl(p.images[0]);
+  if (!img && p?.images[0] && fullImage(p.images[0]) !== p.images[0]) img = await toDataUrl(fullImage(p.images[0]));
   const offers = p ? p.offers.filter((o) => o.inStock).slice(0, 4) : [];
   const max = offers.length ? Math.max(...offers.map((o) => o.price)) : 1;
-  return new ImageResponse(
+  function render(photo: string | null) {
+    return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", background: "#ffffff", fontFamily: "sans-serif", padding: 48 }}>
         <div style={{ display: "flex", flexDirection: "column", width: 420, height: "100%", background: "#ffffff", borderRadius: 16, border: "2px solid #dfe3e8", alignItems: "center", justifyContent: "center" }}>
-          {img ? <img src={img} width={340} height={340} style={{ objectFit: "contain" }} /> : <div style={{ fontSize: 160, fontWeight: 800, color: "#e3e7ee" }}>P</div>}
+          {photo ? <img src={photo} width={340} height={340} style={{ objectFit: "contain" }} /> : <div style={{ fontSize: 160, fontWeight: 800, color: "#e3e7ee" }}>P</div>}
         </div>
         <div style={{ display: "flex", flexDirection: "column", flex: 1, paddingLeft: 48, justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -110,5 +108,12 @@ export default async function Image({ params }: { params: Promise<{ slug: string
       </div>
     ),
     size,
-  );
+    );
+  }
+  try {
+    const bytes = await render(img).arrayBuffer();
+    return new Response(bytes, { headers: { "Content-Type": contentType } });
+  } catch {
+    return render(null);
+  }
 }

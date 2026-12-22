@@ -492,6 +492,7 @@ export function brands() {
 
 export function listStats(f: { category?: string; brand?: string }) {
   const c = load();
+  const availableShops = new Set<string>();
   let count = 0, compared = 0, gapSum = 0, gapN = 0;
   const wins: Record<string, number> = {};
   let best: Product | null = null;
@@ -501,6 +502,7 @@ export function listStats(f: { category?: string; brand?: string }) {
     count++;
     if (p.inStockCount >= 2) compared++;
     const st = p.offers.filter((o) => o.inStock);
+    for (const o of st) availableShops.add(o.shop);
     if (st.length >= 2 && st[st.length - 1].price > st[0].price) {
       gapSum += savings(p);
       gapN++;
@@ -511,6 +513,7 @@ export function listStats(f: { category?: string; brand?: string }) {
   const topShopId = Object.entries(wins).sort((a, b) => b[1] - a[1])[0]?.[0];
   return {
     count,
+    shops: availableShops.size,
     compared,
     gap: gapN ? Math.round((gapSum / gapN) * 100) : 0,
     topShop: topShopId ? getShop(topShopId)?.name ?? topShopId : null,
@@ -537,13 +540,15 @@ export function brandAvailability(slug:string) {
 
 export function brandCategories(brandSlug: string) {
   const m: Record<string, number> = {};
+  const compared: Record<string, number> = {};
   const c = load();
   for (const i of indexesForBrand(c, brandSlug)) {
     const category = c.products[i].category;
+    if(c.products[i].inStockCount >= 2) compared[category]=(compared[category] || 0)+1;
     if (category !== "autres") m[category] = (m[category] || 0) + 1;
   }
   return Object.entries(m)
-    .filter(([, n]) => n >= BRAND_CAT_MIN)
+    .filter(([cat, n]) => n >= BRAND_CAT_MIN && compared[cat] >= 2)
     .sort((a, b) => b[1] - a[1]);
 }
 
@@ -554,7 +559,7 @@ export function brandCategoryCombos() {
     const k = `${p.brandSlug}|${p.category}`;
     const e = m.get(k) || { brand: p.brandSlug, brandName: p.brand, category: p.category, count: 0, compared: 0 };
     e.count++;
-    if (p.shopsCount >= 2) e.compared++;
+    if (p.inStockCount >= 2) e.compared++;
     m.set(k, e);
   }
   return [...m.values()].filter((e) => e.count >= BRAND_CAT_MIN && e.compared >= 2);
