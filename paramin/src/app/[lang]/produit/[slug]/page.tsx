@@ -30,6 +30,8 @@ import PartnerRatings from "@/components/PartnerRatings";
 import PriceHistory from "@/components/PriceHistory";
 import { guidesForProduct } from "@/content/guides";
 import PriceAlertForm from "@/components/PriceAlertForm";
+import StockAlertForm from "@/components/StockAlertForm";
+import { stockLabels } from "@/lib/stock-labels";
 import { productHistory } from "@/lib/history";
 import { getShopSettings } from "@/lib/shop-settings";
 import { delivered, shippingOf } from "@/lib/shipping";
@@ -505,6 +507,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
       {process.env.PARAMIN_ALERTS !== "0" && cheapest ? (
         <PriceAlertForm low={targetLow} price={cheapest.price} product={p.id} lang={lang} labels={{ title: t.alertTitle, sub: t.alertSub, email: t.alertEmail, target: t.alertTarget, btn: t.alertBtn, ok: t.alertOk, err: t.alertErr, tooMany: t.alertTooMany, fail: t.alertFail, consent: t.alertConsent }} />
       ) : null}
+      {process.env.PARAMIN_ALERTS !== "0" && !cheapest ? <StockAlertForm products={[{ id: p.id, title: p.title }]} lang={lang} labels={stockLabels(t, lang)} /> : null}
 
       <section className="mt-10 max-w-4xl">
         <h2 className="text-lg font-semibold">{t.whereTitle(p.title)}</h2>

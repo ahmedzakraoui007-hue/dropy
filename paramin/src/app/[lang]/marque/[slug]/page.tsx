@@ -1,6 +1,7 @@
 import { listingSeo } from "@/lib/site";
 import { guidesForProduct } from "@/content/guides";
 import JsonLd from "@/components/JsonLd";
+import BrandUnavailable from "@/components/BrandUnavailable";
 import BrandInsights from "@/components/BrandInsights";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -13,7 +14,7 @@ import { getT } from "@/lib/i18n";
 import { brandTitle } from "@/lib/seo-title";
 import { abs, alternates, hasCatalogFilter, lp, type Lang } from "@/lib/site";
 function brandSummary(name:string,v:ReturnType<typeof brandAvailability>,ar:boolean){
-  if(!v.count)return ar?"اطّلع على منتجات "+name+" وتابع توفّرها في تونس.":"Retrouvez les références "+name+" et surveillez leur disponibilité en Tunisie.";
+  if(!v.count)return ar?name+" غير متوفر توّا في البارات التونسية اللي نقارنو بيناتها. خلّي إيميلك ونعلموك كيف يرجع.":name+" est en rupture dans les parapharmacies comparées en Tunisie. Laissez votre e-mail pour être prévenu du retour en stock.";
   const price = v.min == null ? "" : fmt(v.min);
   return ar
     ? name + " في تونس" + (price ? " ابتداءً من " + price + " د.ت" : "") + ". قارن " + v.count + " منتج متوفر لدى " + v.shops + " بارافارماسي. تثبّت من الحجم ومصاريف التوصيل."
@@ -67,7 +68,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       schema
       intro={<StatsIntro lang={lang} t={t} filter={{ brand: slug }} lead={brandSummary(b.name,v,lang==="ar")} />}
       between={
-        cats.length ? (
+        !v.count && !hasCatalogFilter(sp) ? <BrandUnavailable slug={slug} name={b.name} lang={lang} t={t} /> : cats.length ? (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             <span className="text-ink-soft">{t.byCategory} :</span>
             {cats.map(([c, n]) => (

@@ -533,3 +533,32 @@ test("Recherche tunisienne avec budget et intention de prix",()=>{
  assert.equal(searchText(searchIntent("سوم سيرافي في تونس").q),"cerave");
  assert.equal(searchIntent("شامبو تحت ۴۰٫۵ دينار").max,40.499);
 });
+test("Implausible prices leave the comparison, agreed prices stay",async()=>{
+ const {plausibleOffers}=await import("../src/lib/offer-check.mjs");
+ const o=(price,regular=null)=>({price,regular});
+ const prices=list=>plausibleOffers(list).map(x=>x.price);
+ assert.deepEqual(prices([o(6),o(46),o(51),o(58),o(61)]),[46,51,58,61]);
+ assert.deepEqual(prices([o(2),o(2),o(2.5),o(2500)]),[2,2,2.5]);
+ assert.deepEqual(prices([o(31),o(303),o(305)]),[303,305]);
+ assert.deepEqual(prices([o(3.5),o(9.4),o(15)]),[3.5,9.4,15]);
+ assert.deepEqual(prices([o(6),o(60)]),[6,60]);
+ assert.deepEqual(prices([o(20,55),o(54),o(56),o(58)]),[20,54,56,58]);
+ assert.deepEqual(prices([o(30),o(42),o(50)]),[30,42,50]);
+});
+test("Identical names match despite punctuation, never across sizes, shades or packs",async()=>{
+ const {strictName}=await import("../src/lib/offer-check.mjs");
+ assert.equal(strictName("Phyteal Phytovera Gel Apaisant, 50ml"),strictName("PHYTEAL Phytovera Gel Apaisant 50 ML"));
+ assert.equal(strictName("Bio Orient Huile D’ail, 10ml"),strictName("BIO ORIENT Huile d'ail 10 ml"));
+ assert.equal(strictName("ISDIN Fusion Water SPF 50+ 50ml"),strictName("Isdin Fusion Water 50 ml SPF50"));
+ for(const [a,b] of [["SVR Clairial Creme 50ml","SVR Clairial Creme 40ml"],["Bell Fond de Teint 01","Bell Fond de Teint 02"],["Avene Solaire SPF30 50ml","Avene Solaire SPF50 50ml"],["Isdin Fusion 0.5 ml","Isdin Fusion 5 ml"],["Chicco Body 3 6 mois","Chicco Body 6 3 mois"]])assert.notEqual(strictName(a),strictName(b));
+ assert.equal(strictName("Creme main"),null);
+});
+test("Restock alerts announce the return without an old price",async()=>{
+ const {mail}=await import("./alert-template.mjs");
+ for(const lang of ["fr","ar"]){
+   const m=mail({lang,token:"test",start_price:null},{title:"Demo",slug:"demo",minPrice:25},"Para","https://paramini.tn");
+   assert.match(m.subject,lang==="ar"?/رجع متوفر/:/De retour en stock/);
+   assert(!/NaN|0,000/.test(m.html));
+   assert.match(m.html,/25,000/);
+ }
+});
