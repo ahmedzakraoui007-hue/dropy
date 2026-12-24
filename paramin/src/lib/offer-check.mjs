@@ -37,11 +37,45 @@ export function matchPresentation(title,offers){
   return kept.length!==offers.length?kept:offers;
 }
 
+const middle=values=>{
+  const sorted=[...values].sort((a,b)=>a-b);
+  const half=sorted.length>>1;
+  return sorted.length%2?sorted[half]:(sorted[half-1]+sorted[half])/2;
+};
+
+export const LOW_PRICE_RATIO=0.4;
+export const HIGH_PRICE_RATIO=2.5;
+
+export function plausibleOffers(offers){
+  if(offers.length<3)return offers;
+  const kept=offers.filter(offer=>{
+    const others=offers.filter(o=>o!==offer).map(o=>o.price);
+    if(others.length===2 && Math.max(...others)>Math.min(...others)*1.5)return true;
+    const usual=middle(others);
+    if(offer.price>=usual*LOW_PRICE_RATIO && offer.price<=usual*HIGH_PRICE_RATIO)return true;
+    return offer.regular!=null && offer.price<usual && offer.price>offer.regular*0.3 && offer.regular>=usual*0.7 && offer.regular<=usual*1.5;
+  });
+  return kept.length*2>offers.length&&kept.length!==offers.length?kept:offers;
+}
+
+export function strictName(name=""){
+  const words=name.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase()
+    .replace(/(\d),(\d)/g,"$1.$2")
+    .replace(/\bspf\s*[-:]?\s*(\d+)\s*\+?/g," spf$1 ")
+    .replace(/(\d+(?:\.\d+)?)\s*(ml|cl|l|gr|g|mg|gelules?|comprimes?|capsules?|sachets?|ampoules?)\b/g,(m,n,u)=>" "+Number(n)+(u==="gr"?"g":u.length>2?u.replace(/s$/,""):u)+" ")
+    .replace(/\+/g," plus ")
+    .replace(/[^a-z0-9.]+/g," ").replace(/\.(?!\d)|(?<!\d)\./g," ")
+    .trim().split(/\s+/).filter(Boolean);
+  if(words.length<3)return null;
+  const number=/^\d+(?:\.\d+)?$/;
+  return words.filter(w=>!number.test(w)).sort().join(" ")+"|"+words.filter(w=>number.test(w)).join(" ");
+}
+
 export function cleanOffers(title,offers,now){
   const original=offers;
   if (offers.some(o=>o.shop==="hygiepara")) offers=offers.filter(o=>o.shop!=="hygiepara");
-  const checked=offers.length>1?matchPresentation(title,offers):offers;
-  let changed=original!==offers;
+  const checked=offers.length>1?plausibleOffers(matchPresentation(title,offers)):offers;
+  let changed=original!==checked;
   for(const offer of checked){
     const age=now-Date.parse(offer.checkedAt);
     if(!(age>=0 && age<=72*3600000)){

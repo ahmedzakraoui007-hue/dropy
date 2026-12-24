@@ -41,6 +41,10 @@ async function main() {
     }).sort((a,b)=>a.price-b.price);
     if (!offers.length) continue;
     const p = {...product, offers, minPrice:offers[0].price};
+    if (a.start_price == null) {
+      due.push({ a, p });
+      continue;
+    }
     const limit = a.target != null ? Number(a.target) : Number(a.start_price) * 0.99;
     if (p.minPrice <= limit && p.minPrice < Number(a.start_price)) due.push({ a, p });
   }

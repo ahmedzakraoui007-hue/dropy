@@ -1,4 +1,4 @@
-import { matchPresentation, incompatibleGroups } from "../src/lib/offer-check.mjs";
+import { matchPresentation, incompatibleGroups, plausibleOffers, strictName, LOW_PRICE_RATIO, HIGH_PRICE_RATIO } from "../src/lib/offer-check.mjs";
 import { readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { shops } from "./shops.mjs";
@@ -512,6 +512,36 @@ async function main() {
   }
   console.log(`${looseCount} offres sans EAN rapprochées par le nom, ${mergedGroups} petits groupes fusionnés`);
 
+  const mergedKeys = new Map();
+  const strictOwner = new Map();
+  let strictMerged = 0;
+  for (const [key, list] of [...groups].sort((a, b) => new Set(b[1].map((o) => o.shop)).size - new Set(a[1].map((o) => o.shop)).size)) {
+    const names = [...new Set(list.map((o) => strictName(o.name)))];
+    const owner = names.every(Boolean) ? strictOwner.get(names[0]) : null;
+    if (owner && names.every((n) => strictOwner.get(n) === owner)) {
+      const target = groups.get(owner);
+      const brandsOk = !list.some((o) => o.brandKey && target.some((x) => x.brandKey && x.brandKey !== o.brandKey));
+      const targetShops = new Set(target.map((o) => o.shop));
+      const overlap = list.some((o) => targetShops.has(o.shop));
+      const ratio = medianOf(list) / medianOf(target);
+      const margin = overlap ? 1.15 : targetShops.size >= 3 && list.every((o) => o.size) ? 2 : 1.4;
+      const close = ratio > 1 / margin && ratio < margin;
+      const wrongPrice = targetShops.size >= 3 && list.length === 1 && !overlap && list[0].size && (ratio < LOW_PRICE_RATIO || ratio > HIGH_PRICE_RATIO);
+      if (brandsOk && (close || wrongPrice) && !incompatibleGroups(list, target)) {
+        for (const o of list) {
+          o.mergedFrom = key;
+          target.push(o);
+        }
+        groups.delete(key);
+        mergedKeys.set(key, owner);
+        strictMerged++;
+        continue;
+      }
+    }
+    for (const n of names) if (n && !strictOwner.has(n)) strictOwner.set(n, key);
+  }
+  console.log(`${strictMerged} fiches au nom identique regroupées`);
+
   const colliding = new Set(ambiguousPrefixes);
   const seenPrefixes = new Map();
   const registerPrefix = (k) => {
@@ -524,14 +554,17 @@ async function main() {
     registerPrefix(key);
     for (const o of list) if (o.oldKey && !groups.has(o.oldKey)) registerPrefix(o.oldKey);
   }
+  for (const key of mergedKeys.keys()) registerPrefix(key);
   const idOf = (k) => shortId(k, colliding);
 
   const aliases = {};
+  for (const [from, to] of mergedKeys) aliases[idOf(from)] = idOf(to);
   for (const [key, list] of groups) for (const o of list) if (o.oldKey && !groups.has(o.oldKey)) aliases[idOf(o.oldKey)] = idOf(key);
   const products = [];
+  let suspicious = 0;
   for (const [key, all] of groups) {
     const pid = idOf(key);
-    const list = all.filter((o) => !exclusions.get(o.shop)?.has(pid));
+    const list = all.filter((o) => !exclusions.get(o.shop)?.has(pid) && !(o.mergedFrom && exclusions.get(o.shop)?.has(idOf(o.mergedFrom))));
     if (!list.length) continue;
     const byShop = new Map();
     for (const o of list) {
@@ -548,6 +581,9 @@ async function main() {
     const title = (mixed.length ? picked : titleCase(picked)).replace(/^\p{Ll}/u, (ch) => ch.toUpperCase());
     const brandKey = list.find((o) => o.brandKey)?.brandKey || null;
     offersOut = matchPresentation(title, offersOut);
+    const plausible = plausibleOffers(offersOut);
+    suspicious += offersOut.length - plausible.length;
+    offersOut = plausible;
     if(!offersOut.length)continue;
     const inStock = offersOut.filter((o) => o.inStock);
     const ean = key.startsWith("ean:") ? key.slice(4) : null;
@@ -572,6 +608,8 @@ async function main() {
       offers: offersOut,
     });
   }
+
+  console.log(`${suspicious} prix invraisemblables retirés`);
 
   products.sort((a, b) => b.inStockCount - a.inStockCount || b.shopsCount - a.shopsCount);
 
