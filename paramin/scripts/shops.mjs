@@ -29,7 +29,6 @@ export const shops = [
   { id: "verttige", name: "VertTige", url: "https://www.verttige.tn", type: "wc" },
   { id: "lagrandepara", name: "La Grande Para", url: "https://lagrandepara.tn", type: "shopify" },
   { id: "drpara", name: "Dr Para", url: "https://www.drpara.tn", type: "wc" },
-  { id: "parajasmin", name: "Para Jasmin", url: "https://parajasmin.tn", type: "wc" },
   { id: "uniqpara", name: "Uniq Para", url: "https://uniqpara.com", type: "wc" },
   { id: "hayetmedical", name: "Hayet Medical", url: "https://hayetmedical.com", type: "wc" },
   { id: "maisonpharma", name: "Maison Pharma", url: "https://maisonpharma.tn", type: "wc" },
@@ -38,7 +37,9 @@ export const shops = [
   { id: "pararouis", name: "Para Rouis", url: "https://pararouis.tn", type: "wc" },
   { id: "tunisie-para-shop", name: "Tunisie-Para.com", url: "https://tunisie-para.com", type: "wc" },
   { id: "paralina", name: "Paralina", url: "https://www.paralina.tn", type: "wc" },
-  { id: "firstpara", name: "First Para", url: "https://firstpara.tn", type: "wc" },
   { id: "medicano", name: "Medicano", url: "https://medicano.tn", type: "wc" },
   { id: "zinesspara", name: "Ziness Para", url: "https://zinesspara.tn", type: "wc" },
+  { id: "capmedic", name: "Cap Medic", url: "https://capmedic.tn", type: "wc" },
+  { id: "fourpharma", name: "Four Pharma", url: "https://fourpharma.tn", type: "wc" },
+  { id: "paragiftkh", name: "Para Gift KH", url: "https://paragiftkh.tn", type: "wc" },
 ];
