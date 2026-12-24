@@ -1,4 +1,5 @@
 import { writeFile, mkdir } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { shops } from "./shops.mjs";
 
 const UA = "Mozilla/5.0 (compatible; ParaminBot/0.1; +https://paramini.tn/a-propos; comparateur de prix parapharmacie Tunisie)";
@@ -51,7 +52,7 @@ async function getJson(url, attempt = 1) {
     }
     return { status: res.status, data: await res.json() };
   } catch (e) {
-    if (attempt >= 6 || /^HTTP 4(?!29)/.test(e.message)) throw e;
+    if (attempt >= 6 || e.message === "HTTP 429" || /^HTTP 4(?!29)/.test(e.message)) throw e;
     await sleep(5000 * attempt + Math.random() * 2000);
     return getJson(url, attempt + 1);
   }
@@ -75,7 +76,7 @@ export async function crawlWoo(shop) {
       const range = p.prices?.price_range;
       const price = Number(range?.min_amount ?? p.prices?.price) / unit;
       const regular = Number(p.prices?.regular_price) / unit;
-      if (!price || p.prices?.currency_code !== "TND") continue;
+      if (!Number.isFinite(price) || price <= 0 || price > 5000 || p.prices?.currency_code !== "TND") continue;
       out.push({
         shop: shop.id,
         id: String(p.id),
@@ -134,7 +135,9 @@ export async function crawlShopify(shop) {
 
 async function main() {
   const only = process.argv.slice(2);
-  const targets = only.length ? shops.filter((s) => only.includes(s.id)) : shops;
+  const targets = only[0] === "--missing"
+    ? shops.filter((s) => !existsSync(new URL("../data/raw/" + s.id + ".json", import.meta.url)))
+    : only.length ? shops.filter((s) => only.includes(s.id)) : shops;
   await mkdir(new URL("../data/raw/", import.meta.url), { recursive: true });
   const results = new Array(targets.length);
   let cursor = 0;

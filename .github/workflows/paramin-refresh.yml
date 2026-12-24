@@ -5,6 +5,10 @@ on:
     - cron: "23 1 * * *"
   workflow_dispatch:
     inputs:
+      new_only:
+        description: Collecter uniquement les nouvelles boutiques sans envoyer d'alertes
+        type: boolean
+        default: false
       html:
         description: "Relire aussi les paras PrestaShop/OpenCart"
         type: boolean
@@ -49,9 +53,9 @@ jobs:
       - name: Lire les paras WooCommerce et Shopify
         if: steps.config.outputs.ready == 'true'
         continue-on-error: true
-        run: node scripts/crawl.mjs
+        run: node scripts/crawl.mjs ${{ inputs.new_only && '--missing' || '' }}
       - name: Lire les boutiques Dropy listées sur Paramini
-        if: steps.config.outputs.ready == 'true'
+        if: steps.config.outputs.ready == 'true' && !inputs.new_only
         continue-on-error: true
         env:
           DROPY_URL: ${{ vars.DROPY_URL }}
@@ -71,7 +75,7 @@ jobs:
           retention-days: 1
 
   crawl-html:
-    if: github.event.inputs.html != 'false'
+    if: github.event.inputs.html != 'false' && !inputs.new_only
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -178,12 +182,12 @@ jobs:
         if: steps.config.outputs.ready == 'true'
         run: node scripts/build-catalog.mjs
       - name: Relever les tarifs publics de livraison
-        if: steps.config.outputs.ready == 'true'
+        if: steps.config.outputs.ready == 'true' && !inputs.new_only
         continue-on-error: true
         timeout-minutes: 10
         run: node scripts/shipping-report.mjs --catalog
       - name: Archiver les tarifs à contrôler
-        if: steps.config.outputs.ready == 'true'
+        if: steps.config.outputs.ready == 'true' && !inputs.new_only
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
@@ -201,21 +205,25 @@ jobs:
         run: node scripts/check-partner-links.mjs
       - name: Envoyer le catalogue
         if: steps.config.outputs.ready == 'true'
-        run: node scripts/upload-catalog.mjs
+        run: |
+          if [ "${{ inputs.new_only }}" = "true" ]; then
+            node scripts/check-extension.mjs
+          fi
+          node scripts/upload-catalog.mjs
       - name: Mettre à jour l'historique des prix
-        if: steps.config.outputs.ready == 'true'
+        if: steps.config.outputs.ready == 'true' && !inputs.new_only
         continue-on-error: true
         run: node scripts/price-history.mjs
       - name: Enregistrer les changements de prix
-        if: steps.config.outputs.ready == 'true'
+        if: steps.config.outputs.ready == 'true' && !inputs.new_only
         continue-on-error: true
         run: node scripts/price-changes.mjs
       - name: Enregistrer le relevé quotidien des paras
-        if: steps.config.outputs.ready == 'true'
+        if: steps.config.outputs.ready == 'true' && !inputs.new_only
         continue-on-error: true
         run: node scripts/shop-daily.mjs
       - name: Envoyer les alertes de prix
-        if: steps.config.outputs.ready == 'true'
+        if: steps.config.outputs.ready == 'true' && !inputs.new_only
         continue-on-error: true
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
@@ -230,7 +238,7 @@ jobs:
         if: steps.config.outputs.ready == 'true' && env.DEPLOY_HOOK != ''
         run: curl -fsS -X POST "$DEPLOY_HOOK" > /dev/null && echo "Redéploiement demandé."
       - name: Prévenir Bing et les moteurs IndexNow
-        if: steps.config.outputs.ready == 'true'
+        if: steps.config.outputs.ready == 'true' && !inputs.new_only
         continue-on-error: true
         env:
           NEXT_PUBLIC_SITE_URL: ${{ vars.PARAMIN_SITE_URL }}
