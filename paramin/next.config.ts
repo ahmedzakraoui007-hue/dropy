@@ -16,6 +16,12 @@ const nextConfig: NextConfig = {
     "/**": ["./data/catalog.json", "./data/history.json"],
     "/api/visuel": ["./node_modules/@fontsource/rubik/files/rubik-latin-{400,700,800}-normal.woff"],
   },
+  async redirects() {
+    return [
+      { source: "/panier", destination: "/favoris", permanent: true },
+      { source: "/ar/panier", destination: "/ar/favoris", permanent: true },
+    ];
+  },
   async rewrites() {
     return { beforeFiles: [{ source: "/sitemap-:id(\\d+).xml", destination: "/sitemap/:id.xml" }, { source: "/sitemap.xml", destination: "/sitemap-index.xml" }], afterFiles: [{ source: "/:file((?!_next|_vercel|api/|go/|sitemap).*\\.(?!js$)[a-z0-9]+)", destination: "/fr/introuvable" }], fallback: [] };
   },
