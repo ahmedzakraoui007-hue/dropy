@@ -6,7 +6,7 @@ import { CATEGORY_IDS, megaMenu } from "@/lib/catalog";
 import Logo from "./Logo";
 import SearchBox from "./SearchBox";
 import HideOnHome from "./HideOnHome";
-import CategoryIcon from "./CategoryIcon";
+import CatalogMenu from "./CatalogMenu";
 import LangSwitch from "./LangSwitch";
 import FavLink from "./FavLink";
 import { searchLabels } from "./labels";
@@ -73,48 +73,26 @@ export default function Header({ lang }: { lang: Lang }) {
         </nav>
       </div>
       <HideOnHome mobileOnly>
-      <nav className="border-t border-line">
-        <ul className="scrollbar-none mx-auto flex max-w-7xl gap-5 overflow-x-auto whitespace-nowrap px-4 text-sm">
-          {CATEGORY_IDS.filter((c) => c !== "autres").map((c) => {
-            const m = menu[c];
-            return (
-              <li key={c} className="group shrink-0">
-                <Link href={lp(lang, `/categorie/${c}`)} prefetch={false} className="flex items-center gap-1.5 border-b-2 border-transparent py-2.5 text-ink hover:border-brand hover:text-brand group-hover:border-brand group-hover:text-brand">
-                  <CategoryIcon id={c} className="h-4 w-4 text-brand/80" />
-                  {t.catNames[c]}
-                </Link>
-                {m && m.brands.length ? (
-                  <div className="absolute inset-x-0 top-full hidden border-t border-line bg-paper shadow-[0_12px_24px_-12px_rgba(0,0,0,0.25)] md:group-hover:block">
-                    <div className="mx-auto max-w-4xl px-4 py-6">
-                      <div>
-                        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-soft">{t.menuBrands}</p>
-                        <ul className="columns-2 gap-6 sm:columns-3" dir="ltr">
-                          {m.brands.map((b) => (
-                            <li key={b.slug} className="break-inside-avoid py-1">
-                              <Link href={lp(lang, b.combo ? `/marque/${b.slug}/${c}` : `/marque/${b.slug}`)} prefetch={false} className="hover:text-brand hover:underline">
-                                {b.name}
-                              </Link>{" "}
-                              <span className="text-xs text-ink-soft num">{b.count}</span>
-                            </li>
-                          ))}
-                        </ul>
-                        <Link href={lp(lang, `/categorie/${c}`)} prefetch={false} className="mt-4 inline-block font-medium text-brand hover:underline">
-                          {t.menuAll(t.catNames[c], m.count.toLocaleString("fr-FR"))}
-                        </Link>
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
-              </li>
-            );
-          })}
-          <li className="shrink-0">
-            <Link href={lp(lang, "/marques")} className="block border-b-2 border-transparent py-2.5 font-medium text-ink hover:border-brand hover:text-brand">
-              {t.allBrands}
-            </Link>
-          </li>
-        </ul>
-      </nav>
+        <CatalogMenu
+          label={lang === "ar" ? "أقسام البارافارماسي" : "Rayons parapharmacie"}
+          expandLabel={lang === "ar" ? "اعرض الماركات" : "Afficher les marques"}
+          featuredLabel={t.menuBrands}
+          brandsHref={lp(lang, "/marques")}
+          brandsLabel={t.allBrands}
+          items={CATEGORY_IDS.filter((category) => category !== "autres" && menu[category]?.count).map((category) => ({
+            id: category,
+            title: t.catNames[category],
+            href: lp(lang, "/categorie/" + category),
+            browse: t.menuAll(t.catNames[category], menu[category].count.toLocaleString(lang === "ar" ? "ar-TN" : "fr-TN")),
+            brands: menu[category].brands.map((brand) => ({
+              name: brand.name,
+              count: brand.count,
+              href: lp(lang, brand.combo
+                ? "/marque/" + brand.slug + "/" + category
+                : "/categorie/" + category + "?brand=" + encodeURIComponent(brand.slug)),
+            })),
+          }))}
+        />
       </HideOnHome>
     </header>
   );
