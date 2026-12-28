@@ -2,6 +2,7 @@
 
 import { ImageIcon } from "lucide-react";
 import {chooseImages} from "@/lib/image-choice";
+import { raceImages } from "@/lib/image-race";
 import { useEffect, useRef, useState } from "react";
 
 const big = (url: string) => url.replace(/-\d{2,4}x\d{2,4}(?=\.(?:jpe?g|png|webp|gif)(?:\?|$))/i, "");
@@ -13,26 +14,32 @@ export default function ProductImage({ images, alt, className = "", lazy = true,
   const ref = useRef<HTMLImageElement>(null);
 
   const current = list[i];
+  const key = list.join(" ");
   useEffect(() => {
     const el = ref.current;
-    if (!el || el.complete || i >= Math.min(2,list.length-1)) return;
-    let timer: number | undefined;
+    if (!el || el.complete || i >= list.length - 1) return;
+    let stop: (() => void) | undefined;
     const start = () => {
-      if (timer !== undefined || el.complete) return;
-      timer = window.setTimeout(() => {
-        if (ref.current === el && !el.complete) setI(i+1);
-      }, 3500);
+      if (stop || el.complete) return;
+      stop = raceImages(list, i, (index) => {
+        if (ref.current === el && !el.complete) setI(index);
+      });
     };
     const observer = lazy && window.IntersectionObserver ? new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) start();
     }) : null;
     if (observer) observer.observe(el);
     else start();
+    el.addEventListener("load", halt);
+    function halt() {
+      stop?.();
+    }
     return () => {
       observer?.disconnect();
-      window.clearTimeout(timer);
+      el.removeEventListener("load", halt);
+      stop?.();
     };
-  }, [current, i, lazy, list.length]);
+  }, [key, i, lazy]);
 
   useEffect(() => {
     const el = ref.current;

@@ -562,3 +562,28 @@ test("Restock alerts announce the return without an old price",async()=>{
    assert.match(m.html,/25,000/);
  }
 });
+
+test("une photo lente laisse la place à la première photo prête", async () => {
+ const {raceImages,isSlow,IMAGE_PATIENCE}=load("../src/lib/image-race.ts");
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const list=["https://lent.tn/a.jpg","https://casse.tn/b.jpg","https://rapide.tn/c.jpg"];
+ const asked=[];
+ const fake=(url,done)=>{asked.push(url);const t=setTimeout(()=>done(!url.includes("casse")),20);return ()=>clearTimeout(t)};
+ let shown=null;
+ raceImages(list,0,i=>{shown=i},fake);
+ await wait(200);
+ assert.deepEqual(asked,[]);
+ await wait(IMAGE_PATIENCE);
+ assert.equal(shown,2);
+ assert.deepEqual(asked,list.slice(1));
+ assert.equal(isSlow("https://lent.tn/z.jpg"),true);
+ assert.equal(isSlow("https://rapide.tn/z.jpg"),false);
+ shown=null;
+ raceImages(["https://lent.tn/z.jpg","https://rapide.tn/y.jpg"],0,i=>{shown=i},fake);
+ await wait(150);
+ assert.equal(shown,1);
+ shown=null;
+ raceImages(["https://autre.tn/z.jpg","https://rapide.tn/y.jpg"],0,i=>{shown=i},fake)();
+ await wait(IMAGE_PATIENCE+100);
+ assert.equal(shown,null);
+});
