@@ -81,7 +81,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
         <span className="ms-2 font-semibold text-brand-deep">{q.total == null ? t.unknownFee : t.shipTotal(fmt(q.total))}</span>
         <span className="mt-1 block text-sm">{t.subtotal} · {fmt(q.subtotal)} {cur} · {t.shippingCost} {q.ship == null ? "?" : fmt(q.ship) + " " + cur}</span>
       </summary>
-      {buy(q)}{automatic(q.shop) && q.lines.map(line => <a key={line.id} className="block py-3 underline" href={"/go/" + line.id + "/" + q.shop} target="_blank" rel="nofollow sponsored noopener">{lineName(line)} · {fmt(line.price)} {cur}</a>)}
+      {buy(q)}
     </details>
   ));
 
@@ -122,9 +122,8 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
             {split.parcels.map(parcel => (
               <section id={"parcel-" + parcel.shop} data-split-shop={parcel.shop} key={parcel.shop} className="mt-3 rounded-xl bg-paper p-3">
                 <strong>{getShop(parcel.shop)?.name ?? parcel.shop} · {fmt(parcel.total)} {cur}</strong>
-                <p className="text-sm">{t.shippingCost} · {fmt(parcel.ship)} {cur}</p>
+                <p className="text-sm">{t.subtotal} <bdi>{fmt(parcel.subtotal)} {cur}</bdi> + {t.shippingCost} <bdi>{fmt(parcel.ship)} {cur}</bdi></p>
                 {buy(parcel)}
-                {automatic(parcel.shop) && parcel.lines.map(line => <a key={line.id} className="block py-2 underline" href={"/go/" + line.id + "/" + parcel.shop} target="_blank" rel="nofollow sponsored noopener">{lineName(line)} · {fmt(line.price)} {cur}</a>)}
               </section>
             ))}
           </article>
@@ -136,16 +135,6 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
             <p className="mt-1 text-sm">{t.subtotal} <bdi>{fmt(winner.subtotal)} {cur}</bdi> + {t.shippingCost} <bdi>{fmt(winner.ship)} {cur}</bdi></p>
             {gap > 0 && gap <= Math.min(20,winner.subtotal*0.25) && <p className="mt-2 text-sm font-medium">{lang==="ar" ? "باقي للتوصيل المجاني" : "Montant restant pour la livraison offerte"} · {fmt(gap)} {cur}</p>}
             {buy(winner)}
-            <ul className="mt-4 divide-y divide-line rounded-xl bg-paper px-4">
-              {automatic(winner.shop) && winner.lines.map(line => (
-                <li key={line.id}>
-                  <a href={"/go/" + line.id + "/" + winner.shop} target="_blank" rel="nofollow sponsored noopener" className="flex items-center justify-between gap-3 py-4 hover:text-brand">
-                    <span dir="auto" className="underline underline-offset-4">{lineName(line)}</span>
-                    <bdi className="shrink-0 font-semibold">{fmt(line.price)} {cur}</bdi>
-                  </a>
-                </li>
-              ))}
-            </ul>
           </article>
         )}
         {remaining.length > 0 && (winner || split) ? (

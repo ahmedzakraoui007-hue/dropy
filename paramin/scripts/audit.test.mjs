@@ -231,6 +231,18 @@ test("paniers partenaires complets, quantités et refus des doublons", () => {
   assert.equal(partnerCartPath("unknown",["12:1"]),null);
 });
 
+test("WooCommerce transfers respect checkout quantity and stock limits", () => {
+  const { allowsWooQuantity } = load("../src/lib/basket-shops.ts");
+  assert.equal(allowsWooQuantity(2, { add_to_cart: { maximum: 1 } }), false);
+  assert.equal(allowsWooQuantity(2, { sold_individually: true }), false);
+  assert.equal(allowsWooQuantity(2, { low_stock_remaining: 1 }), false);
+  assert.equal(allowsWooQuantity(2, { low_stock_remaining: 1, is_on_backorder: true }), true);
+  assert.equal(allowsWooQuantity(1, { add_to_cart: { minimum: 2, multiple_of: 2 } }), false);
+  assert.equal(allowsWooQuantity(3, { add_to_cart: { minimum: 2, multiple_of: 2 } }), false);
+  assert.equal(allowsWooQuantity(4, { add_to_cart: { minimum: 2, maximum: 4, multiple_of: 2 } }), true);
+  assert.equal(allowsWooQuantity(2, { add_to_cart: { maximum: -1 } }), true);
+});
+
 test("nom photographié court et modifiable sans URL, e-mail ou code long",()=>{
   const {labelText}=load("../src/lib/label-text.ts");
   assert.equal(labelText("SVR\nSEBIACLEAR SVR 3662361001590 contact@example.com www.exemple.fr 150ml"),"SVR SEBIACLEAR 150ml");

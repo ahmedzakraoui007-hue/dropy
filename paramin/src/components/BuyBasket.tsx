@@ -41,7 +41,7 @@ export default function BuyBasket({
     }catch{}
   },[shop]);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState("");
   useEffect(() => {
     const reset = () => setBusy(false);
     window.addEventListener("pageshow", reset);
@@ -51,23 +51,25 @@ export default function BuyBasket({
     if (busy) return;
     const button = event.currentTarget;
     setBusy(true);
-    setFailed(false);
+    setError("");
+    let message = t.transferFailed;
     try {
-      const url = await prepareBasket(shop, ids);
+      const result = await prepareBasket(shop, ids);
       if (!button.isConnected) return;
-      if (url) {
+      if (result && "url" in result) {
         button.dispatchEvent(
           new CustomEvent("pm-basket-outbound", {
             detail: shop,
             bubbles: true,
           }),
         );
-        window.location.assign(url);
+        window.location.assign(result.url);
         return;
       }
+      if (result && "limitedProduct" in result) message = t.transferQuantity(result.limitedProduct);
     } catch {}
     setBusy(false);
-    setFailed(true);
+    setError(message);
     journey("failed", undefined, shop);
     track("Basket transfer unavailable", { shop });
   }
@@ -83,17 +85,20 @@ export default function BuyBasket({
       >
         {busy
           ? t.prepareBasket
-          : failed
+          : error
             ? (lang === "ar" ? "عاود المحاولة" : "Réessayer avec") + " " + name
             : variant==="b" ? (lang==="ar"?"نقل السلّة إلى ":"Transférer mon panier chez ")+name : t.buyBasket + " " + name}
       </button>
       <p aria-live="polite" className="mt-1 text-xs text-ink-soft">{busy ? (lang==="ar"?"نتثبّت من توفّر المنتجات قبل فتح المتجر…":"Vérification des disponibilités avant d’ouvrir la boutique…") : t.transferNotice}</p>
-      {failed && (
+      {error && (
         <p role="alert" className="mt-2 text-sm">
-          {t.transferFailed}
+          {error}
         </p>
       )}
-      {failed && fallback}
+      <details open={error ? true : undefined} className="mt-2">
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-brand-deep">{t.transferManual}</summary>
+        {fallback}
+      </details>
     </div>
   );
 }
