@@ -169,7 +169,7 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
 
   return (
     <div ref={boxRef} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }} className="relative w-full">
-      <form action={prefix+"/recherche"} method="get" onSubmit={submit} role="search" className={`flex w-full items-stretch overflow-hidden rounded-lg border-2 border-ink bg-paper focus-within:ring-4 focus-within:ring-sun ${big ? "h-16" : "h-11"}`}>
+      <form action={prefix+"/recherche"} method="get" onSubmit={submit} role="search" className={`flex w-full items-stretch overflow-hidden rounded-lg border-[1.5px] border-ink bg-paper focus-within:ring-4 focus-within:ring-brand-tint ${big ? "h-16" : "h-11"}`}>
         <Search className={`ms-3 hidden shrink-0 self-center sm:block text-ink-soft ${big ? "h-5 w-5" : "h-4 w-4"}`} aria-hidden />
         <input
           ref={inputRef}
@@ -206,7 +206,7 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
           </button>
         ) : null}
         {big&&!q&&<a href={prefix+"/scanner"} aria-label={lang==="ar"?"مسح المنتج":"Scanner un produit"} className="grid w-11 shrink-0 place-items-center text-brand-deep sm:hidden"><ScanBarcode size={20}/></a>}
-        <button aria-label={labels.button} className={`grid min-w-12 shrink-0 place-items-center px-3 font-bold transition sm:px-6 ${big ? "bg-sun text-ink hover:bg-[#ffe45c]" : "bg-brand text-paper hover:bg-brand-deep"}`}>
+        <button aria-label={labels.button} className={`grid min-w-12 shrink-0 place-items-center px-3 font-bold transition sm:px-6 ${"bg-brand text-paper hover:bg-brand-deep"}`}>
           <Search className="size-5 sm:hidden" aria-hidden />
           <span className="hidden sm:inline">{labels.button}</span>
         </button>
@@ -215,7 +215,7 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
       {problem&&<p role="status" className={"text-sm " + (big ? "text-white" : "")}>{lang==="ar"?"تعذر الإملاء. اكتب بحثك.":"Dictée indisponible. Saisissez votre recherche."}</p>}
 
       {showPanel ? (
-        <div id={listId} role="listbox" aria-label={labels.placeholder} className="absolute inset-x-0 top-full z-50 mt-1 max-h-[min(55dvh,26rem)] overflow-auto overscroll-contain rounded-lg border-2 border-ink bg-paper py-2 text-ink shadow-lg">
+        <div id={listId} role="listbox" aria-label={labels.placeholder} className="absolute inset-x-0 top-full z-50 mt-1 max-h-[min(55dvh,26rem)] overflow-auto overscroll-contain rounded-lg border border-line bg-paper py-2 text-ink shadow-lg">
           {q.trim().length < 2 ? (
             <>
               <div className="flex items-center justify-between gap-2 px-4 text-xs text-ink-soft">

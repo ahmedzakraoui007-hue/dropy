@@ -86,7 +86,7 @@ export default async function GuidePage({ params }: { params: Promise<{ lang: La
                     <tr key={p.id} className="hover:bg-mist/60">
                       <td className="px-4 py-3">
                         <Link href={lp(lang, `/produit/${p.slug}`)} className="flex items-center gap-3">
-                          <span className="h-12 w-12 shrink-0">
+                          <span className="size-20 shrink-0 sm:size-24">
                             <ProductImage images={p.images} alt="" className="h-full w-full object-contain" />
                           </span>
                           <span className="min-w-0">

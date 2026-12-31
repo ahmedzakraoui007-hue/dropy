@@ -99,7 +99,7 @@ export default function CompareOffers({
     <>
       <div
         aria-busy={!ready}
-        className="mb-4 grid aria-busy:opacity-60 grid-cols-2 rounded-lg border-2 border-ink p-1 text-sm font-semibold"
+        className="mb-4 grid aria-busy:opacity-60 grid-cols-2 rounded-lg border border-ink p-1 text-sm font-semibold"
       >
         {[false, true].map((mode) => {
           const Icon = mode ? Truck : Tag;
@@ -239,7 +239,7 @@ export default function CompareOffers({
                     if (!open) journey("expand", p.id);
                     setOpened(open ? "" : p.id);
                   }}
-                  className="flex min-h-11 items-center justify-center gap-1 rounded-xl border-2 border-ink text-ink"
+                  className="flex min-h-11 items-center justify-center gap-1 rounded-xl border border-ink text-ink"
                 >
                   {open
                     ? t("Réduire", "إغلاق")

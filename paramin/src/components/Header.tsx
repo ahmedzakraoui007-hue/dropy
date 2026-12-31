@@ -6,7 +6,6 @@ import { CATEGORY_IDS, megaMenu } from "@/lib/catalog";
 import Logo from "./Logo";
 import SearchBox from "./SearchBox";
 import HeaderSearch from "./HeaderSearch";
-import HideOnHome from "./HideOnHome";
 import CatalogMenu from "./CatalogMenu";
 import LangSwitch from "./LangSwitch";
 import FavLink from "./FavLink";
@@ -22,13 +21,11 @@ export default function Header({ lang }: { lang: Lang }) {
         <Link href={lp(lang, "/")} prefetch={false} aria-label="Paramini" className="shrink-0">
           <Logo className="max-[345px]:[&>span]:text-[18px]" />
         </Link>
-        <HideOnHome until="hero-search">
-          <div className="order-3 w-full md:order-none md:max-w-2xl md:flex-1">
-            <Suspense fallback={<SearchBox lang={lang} labels={searchLabels(t)} />}>
-              <HeaderSearch lang={lang} labels={searchLabels(t)} />
-            </Suspense>
-          </div>
-        </HideOnHome>
+        <div className="order-3 w-full md:order-none md:min-w-0 md:max-w-2xl md:flex-1">
+          <Suspense fallback={<SearchBox lang={lang} labels={searchLabels(t)} />}>
+            <HeaderSearch lang={lang} labels={searchLabels(t)} />
+          </Suspense>
+        </div>
         <nav className="ms-auto flex items-center gap-0 min-[360px]:gap-1 sm:gap-4 text-sm">
           <Link href={lp(lang, "/baisses-de-prix")} prefetch={false} className="hidden font-medium text-deal hover:underline md:inline">
             {t.dropsNav}
@@ -40,14 +37,12 @@ export default function Header({ lang }: { lang: Lang }) {
           <Link href={lp(lang, "/paras")} prefetch={false} className="hidden text-ink-soft hover:text-ink lg:inline">
             {t.paras}
           </Link>
-          <Link href={lp(lang, "/ajouter-ma-para")} prefetch={false} className="hidden text-ink-soft hover:text-ink sm:inline">
+          <Link href={lp(lang, "/ajouter-ma-para")} prefetch={false} className="hidden text-ink-soft hover:text-ink xl:inline">
             {t.addPara}
           </Link>
-          <HideOnHome mobileOnly>
-            <Link href={lp(lang, "/scanner")} prefetch={false} aria-label={t.scanNav} title={t.scanNav} className="grid h-11 w-11 place-items-center rounded-full text-ink-soft hover:bg-mist hover:text-brand">
+          <Link href={lp(lang, "/scanner")} prefetch={false} aria-label={t.scanNav} title={t.scanNav} className="grid h-11 w-11 place-items-center rounded-full text-ink-soft hover:bg-mist hover:text-brand">
               <ScanBarcode className="h-5 w-5" aria-hidden />
             </Link>
-          </HideOnHome>
           <FavLink href={lp(lang, "/favoris")} label={t.addHint} />
           <Suspense fallback={null}>
             <LangSwitch lang={lang} label={t.lang} code={t.langCode} />
@@ -77,8 +72,7 @@ export default function Header({ lang }: { lang: Lang }) {
           </details>
         </nav>
       </div>
-      <HideOnHome mobileOnly>
-        <CatalogMenu
+      <CatalogMenu
           label={lang === "ar" ? "أقسام البارافارماسي" : "Rayons parapharmacie"}
           allLabel={lang === "ar" ? "كل الأقسام" : "Tous les rayons"}
           closeLabel={lang === "ar" ? "إغلاق الأقسام" : "Fermer les rayons"}
@@ -100,7 +94,6 @@ export default function Header({ lang }: { lang: Lang }) {
             })),
           }))}
         />
-      </HideOnHome>
     </header>
   );
 }

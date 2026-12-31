@@ -30,9 +30,9 @@ function Card({ href, images, brand, title, price, was, pct, shop, lang }: { hre
   const cur = lang === "ar" ? "د.ت" : "DT";
   return (
     <Link href={href} className="group flex flex-col bg-paper">
-      <div className="relative aspect-square border-b-2 border-ink pb-3 transition-colors group-hover:border-brand">
+      <div className="relative aspect-square overflow-hidden rounded-xl border border-line p-3 transition-colors group-hover:border-brand">
         <ProductImage images={images} alt={title} className="h-full w-full object-contain" />
-        <span className="absolute start-0 top-0 bg-sun px-2 py-1 text-xs font-bold text-ink"><bdi className="num">−{Math.round(pct)}%</bdi></span>
+        <span className="absolute start-2 top-2 rounded-md bg-deal px-2 py-1 text-xs font-bold text-paper"><bdi className="num">−{Math.round(pct)}%</bdi></span>
       </div>
       <div className="mt-3 flex flex-1 flex-col">
         {brand ? <span className="text-[13px] text-ink-soft">{brand}</span> : null}
