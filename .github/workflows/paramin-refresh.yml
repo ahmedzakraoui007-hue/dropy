@@ -168,7 +168,6 @@ jobs:
         run: node scripts/fetch-catalog.mjs raw
       - name: Garder le catalogue de la veille
         if: steps.config.outputs.ready == 'true'
-        continue-on-error: true
         run: node scripts/fetch-catalog.mjs previous
       - name: Fusionner les nouvelles collectes
         if: steps.config.outputs.ready == 'true'

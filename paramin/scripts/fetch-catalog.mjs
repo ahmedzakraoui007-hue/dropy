@@ -54,7 +54,7 @@ async function main() {
   if (mode === "previous") {
     if (!storage) throw new Error("PARAMIN_STORAGE_URL est requis.");
     const buf = await download("catalog.json.gz");
-    if (!buf) return console.log("Pas de catalogue précédent.");
+    if (!buf) throw new Error("Catalogue précédent introuvable : les adresses des fiches ne peuvent pas être conservées.");
     await writeFile(new URL("catalog-prev.json", dataDir), buf);
     console.log("Catalogue de la veille gardé pour comparer les prix.");
     return;
