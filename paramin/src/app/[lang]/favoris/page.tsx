@@ -8,7 +8,7 @@ import ImportList from "@/components/ImportList";
 import { shippingOf } from "@/lib/shipping";
 import SplitProgress from "@/components/SplitProgress";
 import BuyBasket from "@/components/BuyBasket";
-import { wooBasketShops, shopifyBasketShops } from "@/lib/basket-shops";
+import { supportsGroupedBasket } from "@/lib/basket-shops";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -56,7 +56,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
     (line.quantity > 1 ? line.quantity + " × " : "") + line.title +
     (Date.parse(line.checkedAt ?? "") >= cutoff ? "" : " · " + t.checkPrice);
 
-  const automatic = (shop: string) => wooBasketShops.has(shop) || shopifyBasketShops.has(shop);
+  const automatic = supportsGroupedBasket;
   const buy = (q: (typeof quotes)[number]) => {
     const name = getShop(q.shop)?.name ?? q.shop;
     const guide = <GuidedBasket lang={lang} name={name} shop={q.shop} lines={q.lines.map(line=>({id:line.id,name:lineName(line)+" · "+fmt(line.price)+" "+cur,quantity:line.quantity}))}/>;

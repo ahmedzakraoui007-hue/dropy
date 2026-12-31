@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { alternatives } from "@/lib/alternatives";
 import ProductImage from "@/components/ProductImage";
 import { WatchButton } from "@/components/WatchList";
@@ -5,7 +6,7 @@ import { CONTACT_EMAIL } from "@/lib/site";
 import { Remember } from "@/components/RecentlyViewed";
 import { OfferOrder, OrderedRows } from "@/components/OfferOrder";
 import SponsoredBlock from "@/components/SponsoredBlock";
-import { getSponsorships, pickSponsor, sponsorProducts } from "@/lib/sponsors";
+import { getSponsorships, pickSponsor, selectCampaign } from "@/lib/sponsors";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { findByEan } from "@/lib/catalog";
@@ -61,6 +62,25 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: Lan
   };
 }
 
+async function ProductSponsorship({ sponsorships, settings, id, category, brand, lang }: {
+  sponsorships: ReturnType<typeof getSponsorships>;
+  settings: Awaited<ReturnType<typeof getShopSettings>>;
+  id: string;
+  category: string;
+  brand: string | null;
+  lang: Lang;
+}) {
+  const sponsor = pickSponsor(await sponsorships, "product", category, brand);
+  if (!sponsor) return null;
+  const products = selectCampaign(getCatalog().products, settings, sponsor, 4, category, id);
+  if (!products.length) return null;
+  return (
+    <div className="mt-10">
+      <SponsoredBlock s={sponsor} products={products} placement="product" lang={lang} compact />
+    </div>
+  );
+}
+
 export default async function Page({ params }: { params: Promise<{ lang: Lang; slug: string }> }) {
   const { lang, slug } = await params;
   const r = resolveProduct(slug);
@@ -76,7 +96,8 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
     if (q && search({ q, perPage: 1 }).items.length) redirect(lp(lang, "/recherche?q=" + encodeURIComponent(q)));
     notFound();
   }
-  const [settings, sponsorships] = await Promise.all([getShopSettings(), getSponsorships()]);
+  const sponsorships = getSponsorships();
+  const settings = await getShopSettings();
   const p = { ...r.product, offers: r.product.offers.filter((o) => !settings[o.shop]?.excluded_products?.includes(r.product!.id)) };
   if (!p.offers.length) notFound();
   const { t } = getT(lang);
@@ -126,7 +147,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   const today = fmtDate(c.generatedAt, lang);
   const shopName = (id: string) => getShop(id)?.name ?? id;
   const url = abs(lang, `/produit/${p.slug}`);
-  const sponsor = pickSponsor(sponsorships, "product", p.category, p.brandSlug);
+  const productGuides = guidesForProduct(p);
 
   const extras = (
     <>
@@ -191,6 +212,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
     <div className="mx-auto max-w-7xl px-4 py-5 pb-24 md:pb-6">
       <Breadcrumbs
         lang={lang}
+        prefetch={false}
         items={[
           { name: t.home, path: "/" },
           { name: t.catNames[p.category], path: `/categorie/${p.category}` },
@@ -207,14 +229,14 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
         <div className="contents md:block">
           <div className="self-center">
           {p.brand && p.brandSlug ? (
-            <Link href={lp(lang, `/marque/${p.brandSlug}`)} className="text-sm uppercase text-ink-soft hover:text-brand hover:underline">
+            <Link prefetch={false} href={lp(lang, `/marque/${p.brandSlug}`)} className="text-sm uppercase text-ink-soft hover:text-brand hover:underline">
               {p.brand}
             </Link>
           ) : null}
           <Remember brand={p.brand || undefined} brandSlug={p.brandSlug || undefined} slug={p.slug} title={p.title}/>
           <h1 dir="auto" className="mt-0.5 break-words text-xl font-semibold leading-snug md:text-[28px]">{p.title}</h1>
           {comparison && comparison.id !== p.id && comparable > 1 && (
-            <Link href={lp(lang, "/produit/" + comparison.slug)} className="mt-3 block rounded-xl bg-brand-tint p-3 text-sm font-semibold text-brand-deep hover:underline">
+            <Link prefetch={false} href={lp(lang, "/produit/" + comparison.slug)} className="mt-3 block rounded-xl bg-brand-tint p-3 text-sm font-semibold text-brand-deep hover:underline">
               {lang === "ar" ? "منتج مشابه" : "Référence similaire"} · <bdi>{comparison.title}</bdi> · {t.offerCount(comparable)}
             </Link>
           )}
@@ -231,7 +253,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                 {t.ean} : <span className="text-ink num">{p.ean}</span>
               </span>
             ) : null}
-            <Link href={lp(lang, `/categorie/${p.category}`)} className="text-brand hover:underline">
+            <Link prefetch={false} href={lp(lang, `/categorie/${p.category}`)} className="text-brand hover:underline">
               {t.catNames[p.category]}
             </Link>
             {p.brand && p.brandSlug && brandCategories(p.brandSlug).some(([cat]) => cat === p.category) ? (
@@ -301,7 +323,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
           {t.offersTitle} <span className="text-base font-normal text-ink-soft">· {t.offersSub(shown.length)}</span>
         </h2>
         <OfferOrder ar={lang==="ar"} totals={inStock.map(o => ship.get(o.shop)?.total ?? null)} labels={{ price: t.bareSort, total: t.deliveredSort, help: t.sortHelp }}>
-        <ul className="mt-3 space-y-3 md:hidden">
+        <ul className="mt-3 grid gap-3 lg:grid-cols-2">
           <OrderedRows>{shown.map((o) => {
             const best = o.inStock && o === cheapest;
             const d = ship.get(o.shop);
@@ -367,77 +389,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
             );
           })}</OrderedRows>
         </ul>
-        <table className="mt-0 hidden w-full text-sm md:table">
-          <thead className="text-xs text-ink-soft">
-            <tr className="border-b border-line">
-              <th className="py-2.5 pe-4 text-start font-medium">{t.colShop}</th>
-              <th className="py-2.5 pe-4 text-start font-medium">{t.colName}</th>
-              <th className="py-2.5 pe-4 text-start font-medium">{t.colStock}</th>
-              <th className="py-2.5 pe-4 text-end font-medium">{t.colPrice}</th>
-              <th className="py-2.5 pe-4 text-end font-medium">{t.vsBest}</th>
-              <th className="py-2.5" />
-            </tr>
-          </thead>
-          <tbody>
-            <OrderedRows>{shown.map((o) => {
-              const best = o.inStock && o === cheapest;
-              const delta = cheapest && o.inStock ? o.price - cheapest.price : null;
-              return (
-                <tr key={o.shop} className={`border-b border-line ${best ? "bg-brand-tint" : ""}`}>
-                  <td className={`py-3.5 pe-4 ${best ? "ps-3" : ""}`}>
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <ShopAvatar id={o.shop} name={shopName(o.shop)} size={30} />
-                      <span className="font-medium">{shopName(o.shop)}</span>
-                      {best ? <span className="whitespace-nowrap rounded bg-brand px-1.5 py-0.5 text-[11px] font-medium text-paper">{t.cheapest}</span> : null}
-                      {settings[o.shop]?.partner ? <span className="whitespace-nowrap rounded border border-brand px-1.5 py-0.5 text-[11px] font-medium text-brand">{pt.partnerBadge}</span> : null}
-                      {o.inStock && bestDelivered && bestDelivered.shop === o.shop && !best ? <span className="whitespace-nowrap rounded border border-brand px-1.5 py-0.5 text-[11px] font-medium text-brand">{t.cheapestDelivered}</span> : null}
-                      {giftDeal?.shop === o.shop && cheapest ? <span className="whitespace-nowrap rounded bg-deal px-1.5 py-0.5 text-[11px] font-medium text-white">🎁 {o.price - cheapest.price < 0.001 ? t.giftDealSame : t.giftDealBadge(fmt(o.price - cheapest.price))}</span> : null}
-                    </span>
-                  </td>
-                  <td className="max-w-[22rem] py-3.5 pe-4 text-sm text-ink-soft">
-                    <span className="line-clamp-1" title={o.name} dir="auto">
-                      {o.name}
-                    </span>
-                    {o.gift ? (
-                      <span className="mt-1 inline-flex max-w-full items-center gap-1 rounded-md bg-deal-tint px-1.5 py-0.5 text-xs font-medium text-deal">
-                        <Gift className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                        <span className="truncate" dir="auto">{t.giftIncluded(o.gift)}</span>
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="py-3.5 pe-4">
-                    <span className={`text-sm ${o.inStock ? "text-brand" : "text-alert"}`}>{o.inStock ? t.inStock : o.unverified ? t.checkPrice : t.outOfStock}</span>
-                    <span className="block text-xs text-ink-soft">{checked(o.checkedAt)}</span>
-                  </td>
-                  <td className="py-3.5 pe-4 text-end">
-                    <span className={`text-base font-semibold num ${best ? "text-brand" : ""}`}>{fmt(o.price)} {cur}</span>
-                    {o.regular ? <span className="block text-xs text-ink-soft line-through num">{fmt(o.regular)} {cur}</span> : null}
-                    {(() => {
-                      const d = ship.get(o.shop);
-                      const sh = shippingOf(o.shop, settings[o.shop]);
-                      if (!o.inStock || !d) return null;
-                      if (d.ship === 0) return <span className="block text-xs font-medium text-brand">{t.shipFree}</span>;
-                      if (d.ship == null) return <span className="block text-xs text-ink-soft">{t.shipUnknown}</span>;
-                      return (
-                        <span className="block text-xs text-ink-soft">
-                          {t.shipFee(fmt(d.ship))}
-                          {sh.freeFrom != null ? ` · ${sh.strict ? (lang==="ar" ? "توصيل مجاني فوق 100 د.ت" : "Offerte au-delà de 100 DT") : t.shipFreeFrom(Number.isInteger(sh.freeFrom) ? String(sh.freeFrom) : fmt(sh.freeFrom))}` : ""}
-                          <span className={`block font-medium num ${bestDelivered?.shop === o.shop ? "text-brand" : "text-ink"}`}>{t.shipTotal(fmt(d.total))}</span>
-                        </span>
-                      );
-                    })()}
-                  </td>
-                  <td className="py-3.5 pe-4 text-end text-xs text-ink-soft num">{delta != null && delta > 0 ? `+${fmt(delta)} ${cur}` : ""}</td>
-                  <td className={`py-3.5 text-end ${best ? "pe-3" : ""}`}>
-                    {o.inStock && <a href={`/go/${p.id}/${o.shop}`} rel="nofollow sponsored noopener" target="_blank" className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3.5 py-2 text-sm font-medium ${best ? "bg-brand text-paper hover:bg-brand-deep" : "border border-brand text-brand hover:bg-brand-tint"}`}>
-                      {t.seeOffer} <ExternalLink className="h-3.5 w-3.5" />
-                    </a>}
-                  </td>
-                </tr>
-              );
-            })}</OrderedRows>
-          </tbody>
-        </table>
+
         </OfferOrder>
         {gone.length ? (
           <details className="mt-4 rounded-lg border border-line">
@@ -518,17 +470,15 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
         </p>
       </section>
 
-      {sponsor ? (
-        <div className="mt-10">
-          <SponsoredBlock s={sponsor} products={await sponsorProducts(sponsor, p.category, 4, p.id)} placement="product" lang={lang} compact />
-        </div>
-      ) : null}
+      <Suspense fallback={null}>
+        <ProductSponsorship sponsorships={sponsorships} settings={settings} id={p.id} category={p.category} brand={p.brandSlug} lang={lang} />
+      </Suspense>
 
-      {guidesForProduct(p).length ? (
+      {productGuides.length ? (
         <nav className="mt-8 flex max-w-4xl flex-wrap items-center gap-2 text-sm">
           <span className="text-ink-soft">{t.seeGuides} :</span>
-          {guidesForProduct(p).map((g) => (
-            <Link key={g.slug} href={lp(lang, `/guide/${g.slug}`)} className="rounded-full border border-brand/40 bg-brand-tint px-3 py-1 text-brand hover:border-brand">
+          {productGuides.map((g) => (
+            <Link key={g.slug} prefetch={false} href={lp(lang, `/guide/${g.slug}`)} className="rounded-full border border-brand/40 bg-brand-tint px-3 py-1 text-brand hover:border-brand">
                 {t.guideH1(g[lang].name)}
               </Link>
           ))}

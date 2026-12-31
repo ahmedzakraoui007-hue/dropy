@@ -4,14 +4,14 @@ import { cookies } from "next/headers";
 import { getProductById, getShop } from "@/lib/catalog";
 import { FAV_COOKIE, parseFavs } from "@/lib/fav";
 import { getShopSettings } from "@/lib/shop-settings";
-import { allowsWooQuantity, partnerCartPath, wooBasketShops, shopifyBasketShops } from "@/lib/basket-shops";
+import { allowsWooQuantity, partnerCartPath, shopifyBasketShops, supportsGroupedBasket } from "@/lib/basket-shops";
 
 type BasketTransfer = { url: string } | { limitedProduct: string } | null;
 
 class QuantityUnavailable extends Error {}
 
 export async function prepareBasket(shop: string, ids: string[]): Promise<BasketTransfer> {
-  if (!wooBasketShops.has(shop) && !shopifyBasketShops.has(shop)) return null;
+  if (!supportsGroupedBasket(shop)) return null;
   if (!Array.isArray(ids) || !ids.length || ids.length > 60 || new Set(ids).size !== ids.length) return null;
   const merchant = getShop(shop);
   if (!merchant) return null;

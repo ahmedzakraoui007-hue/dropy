@@ -243,6 +243,24 @@ test("WooCommerce transfers respect checkout quantity and stock limits", () => {
   assert.equal(allowsWooQuantity(2, { add_to_cart: { maximum: -1 } }), true);
 });
 
+test("MyPharmacy keeps its guided cart until the grouped link is enabled", () => {
+  const key = "PARAMINI_MYPHARMACY_GROUPED_CART";
+  const previous = process.env[key];
+  const { partnerCartPath, supportsGroupedBasket } = load("../src/lib/basket-shops.ts");
+  try {
+    delete process.env[key];
+    assert.equal(supportsGroupedBasket("mypharmacy"), false);
+    assert.equal(partnerCartPath("mypharmacy", ["6892:1", "13284:2"]), null);
+    process.env[key] = "1";
+    assert.equal(supportsGroupedBasket("mypharmacy"), true);
+    assert.equal(partnerCartPath("mypharmacy", ["6892:1", "13284:2"]), "/checkout-link/?products=6892:1,13284:2");
+    assert.equal(partnerCartPath("mypharmacy", ["6892:1", "6892:2"]), null);
+  } finally {
+    if (previous === undefined) delete process.env[key];
+    else process.env[key] = previous;
+  }
+});
+
 test("nom photographié court et modifiable sans URL, e-mail ou code long",()=>{
   const {labelText}=load("../src/lib/label-text.ts");
   assert.equal(labelText("SVR\nSEBIACLEAR SVR 3662361001590 contact@example.com www.exemple.fr 150ml"),"SVR SEBIACLEAR 150ml");
