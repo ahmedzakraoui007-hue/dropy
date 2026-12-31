@@ -62,7 +62,7 @@ export default function CatalogMenu({ items, brandsHref, brandsLabel, label, all
   }
 
   return (
-    <nav ref={nav} aria-label={label} className="relative border-t border-line bg-linen"
+    <nav ref={nav} aria-label={label} className="relative border-t border-line bg-paper"
       onBlur={event => {
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setMenu(null);
       }}>

@@ -12,7 +12,7 @@ import Link from "next/link";
 import { findByEan } from "@/lib/catalog";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { ExternalLink, Gift } from "lucide-react";
-import PriceScale from "@/components/PriceScale";
+import PriceRuler from "@/components/PriceRuler";
 import ShopAvatar from "@/components/ShopAvatar";
 import StickyBuy from "@/components/StickyBuy";
 import FavButton from "@/components/FavButton";
@@ -297,7 +297,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                 </a>
               )}
               {inStock.length > 1 && <div className="mt-6">
-                <PriceScale tag={false} offers={inStock} shop={shopName(cheapest.shop)} lang={lang} label={t.offersSub(inStock.length)} />
+                <PriceRuler offers={inStock.map((o) => ({ shop: o.shop, name: shopName(o.shop), price: o.price })).sort((a, b) => a.price - b.price)} ar={lang === "ar"} go={`/go/${p.id}/`} />
                 <a className="mt-1 inline-flex min-h-11 items-center font-semibold text-brand underline underline-offset-4" href="#offres">{t.offerCount(inStock.length)}</a>
               </div>}
               {giftDeal ? (

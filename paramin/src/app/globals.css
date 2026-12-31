@@ -84,37 +84,15 @@ body {
   letter-spacing: normal;
 }
 
-.price-tag {
-  position: relative;
-  display: inline-block;
-  padding: 0.55rem 0.8rem 0.6rem;
-  background: var(--color-sun);
-  color: var(--color-ink);
-}
-
-.price-tag::after {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  top: 100%;
-  border: 0 solid transparent;
-  border-inline-start: 12px solid var(--color-sun);
-  border-bottom-width: 12px;
-}
-
-@keyframes mark-in {
-  from {
-    transform: scaleY(0);
+@media (prefers-reduced-motion: no-preference) {
+  .stage-photo {
+    animation: stage-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 }
 
-.scale-mark {
-  transform-origin: bottom;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .scale-mark {
-    animation: mark-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+@keyframes stage-in {
+  from {
+    transform: translateY(18px) scale(0.94);
   }
 }
 

@@ -4,7 +4,7 @@ import { lp, type Lang } from "@/lib/site";
 import ProductImage from "./ProductImage";
 import FavButton from "./FavButton";
 import ProductCardLink from "./ProductCardLink";
-import { MiniScale } from "./PriceScale";
+import MiniScale from "./MiniScale";
 
 export default function ProductCard({ p, t, lang, priority = false, offer }: { p: Product; t: Dict; lang: Lang; priority?: boolean; offer?: { shop: string; price: number } }) {
   const atypical = !offer && p.inStockCount>=4 && p.minPrice!=null && p.medianPrice!=null && p.minPrice < p.medianPrice * 0.4;

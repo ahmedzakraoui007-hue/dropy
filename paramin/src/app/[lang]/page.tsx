@@ -7,12 +7,12 @@ import { getSponsorships, pickSponsor, sponsorProducts } from "@/lib/sponsors";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Carousel from "@/components/Carousel";
-import PriceScale from "@/components/PriceScale";
+import HeroStage from "@/components/HeroStage";
 import ProductImage from "@/components/ProductImage";
 
 import { getT } from "@/lib/i18n";
 import { alternates, lp, type Lang } from "@/lib/site";
-import { activeShops, brands, categoryCounts, CATEGORY_IDS, demandProducts, everydayDeals, fmt, getShop, heroExample, promos, search, stats } from "@/lib/catalog";
+import { activeShops, brands, categoryCounts, CATEGORY_IDS, demandProducts, everydayDeals, fmt, getShop, heroExamples, promos, search, stats } from "@/lib/catalog";
 import { DEMAND } from "@/content/demand";
 import { GUIDES } from "@/content/guides";
 import SearchBox from "@/components/SearchBox";
@@ -25,6 +25,15 @@ import Faq from "@/components/Faq";
 export const revalidate = 3600;
 
 
+
+const AISLE_COLOR: Record<string, string> = {
+  visage: "bg-[#ffc9c2]",
+  solaire: "bg-[#ffd91a]",
+  cheveux: "bg-[#cdbcff]",
+  "bebe-maman": "bg-[#a9dcff]",
+  complements: "bg-[#ffb067]",
+  corps: "bg-[#9fe3bf]",
+};
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
 
@@ -68,13 +77,16 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
   const grid = deals.slice(0, 6);
   grid.forEach((p) => used.add(p.id));
   const promoList = promos(80).filter((x) => !used.has(x.p.id)).slice(0, 10);
-  const ex = heroExample();
-  const check=ex?assess(ex,settings):null;
-  const exStock = check && !check.conflict && !check.unusual ? check.offers : [];
+  const stage = heroExamples(12).flatMap((p) => {
+    const check = assess(p, settings);
+    if (check.conflict || check.unusual || check.offers.length < 4) return [];
+    const offers = check.offers.map((o) => ({ shop: o.shop, name: getShop(o.shop)?.name ?? o.shop, price: o.price })).sort((a, b) => a.price - b.price);
+    return [{ id: p.id, href: lp(lang, "/produit/" + p.slug), title: p.title, brand: p.brand ?? "", images: p.images.slice(0, 4), offers, gap: t.exampleSave(fmt(offers[offers.length - 1].price - offers[0].price)), compare: t.offerCount(offers.length) }];
+  }).slice(0, 5);
   const cats = categoryCounts();
   const aisles = ["visage", "solaire", "cheveux", "bebe-maman", "complements", "corps"].filter((c) => cats[c]).map((id) => ({
     id,
-    item: search({ category: id, perPage: 12, onlyCompared: true }).items.find((p) => p.images.length > 1 && p.inStockCount > 1),
+    item: search({ category: id, perPage: 40, onlyCompared: true }).items.find((p) => p.images.length > 1 && p.inStockCount > 1 && (id !== "bebe-maman" || /b[ée]b[ée]|baby|mustela|biberon|enfant/i.test(p.title))),
   }));
   const topBrands = brands().slice(0, 24);
   const shops = [...activeShops()].sort((a, b) => b.offers - a.offers);
@@ -83,57 +95,48 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
 
   return (
     <>
-    <section className="bg-brand text-white lg:bg-[linear-gradient(to_right,var(--color-brand)_calc(50%+44px),var(--color-paper)_0)] lg:rtl:bg-[linear-gradient(to_left,var(--color-brand)_calc(50%+44px),var(--color-paper)_0)] lg:border-b lg:border-line">
-      <div className="mx-auto grid max-w-7xl lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="min-w-0 px-4 pb-8 pt-8 sm:px-6 sm:py-14 lg:py-20 lg:pe-14">
-          <h1 className="pm-display max-w-[15ch] text-[clamp(2.3rem,5.4vw,4.25rem)] leading-[1.02]">
-            {ar ? "قارن أسعار البارافارماسي في تونس" : "Comparez les prix des parapharmacies"}
-          </h1>
-          <p className="mt-4 max-w-md text-base leading-relaxed text-white/90 sm:text-lg">
+    <section className="bg-brand text-white">
+      <div className="mx-auto max-w-7xl px-4 pb-6 pt-7 sm:px-6 sm:pb-9 sm:pt-11">
+        <h1 className="pm-display text-[clamp(2.35rem,7.1vw,5.9rem)] leading-[0.98]">
+          {ar ? "قارن أسعار البارافارماسي في تونس" : "Comparez les prix des parapharmacies"}
+        </h1>
+        <div className="mt-5 grid items-center gap-x-10 gap-y-4 sm:mt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
+          <p className="max-w-md text-base leading-relaxed text-white/90 sm:text-lg">
             {ar ? `نفس المنتج، ${s.shops} بارافارماسي. شوف شكون يبيع أرخص قبل ما تشري.` : `Le même produit, ${s.shops} parapharmacies tunisiennes. Voyez qui le vend le moins cher avant d’acheter.`}
           </p>
-          <div className="relative z-10 mt-6 max-w-xl text-ink">
+          <div className="relative z-10 min-w-0 text-ink">
             <SearchBox lang={lang} labels={searchLabels(t, true)} size="lg" />
           </div>
-          <div className="mt-3 flex flex-wrap gap-x-6 text-[15px] font-medium">
-            {([["/petits-prix", ar ? "حتى 50 د.ت" : "Moins de 50 DT"], ["/baisses-de-prix", t.dropsNav], ["/scanner", t.shortScan]] as const).map(([href, name]) => (
-              <Link key={href} prefetch={false} href={lp(lang, href)} className="inline-flex min-h-11 items-center underline decoration-white/50 underline-offset-4 hover:decoration-white">{name}</Link>
-            ))}
-          </div>
         </div>
-        {ex && exStock.length >= 2 && (
-          <Link prefetch={false} href={lp(lang, "/produit/" + ex.slug)} className="group flex min-w-0 flex-col justify-center gap-5 bg-paper px-4 py-7 text-ink sm:px-8 lg:py-12 lg:pe-6 lg:ps-10">
-            <span className="flex items-center gap-4 sm:gap-6">
-              <span className="size-28 shrink-0 sm:size-56">
-                <ProductImage images={ex.images} alt={ex.title} lazy={false} priority className="size-full object-contain" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm text-ink-soft">{t.exampleTitle}</span>
-                <span dir="auto" className="mt-1 line-clamp-3 text-lg font-bold leading-snug group-hover:text-brand sm:text-xl">{ex.title}</span>
-              </span>
-            </span>
-            <PriceScale offers={exStock} shop={getShop(exStock[0].shop)?.name ?? exStock[0].shop} lang={lang} label={t.exampleSave(fmt(exStock[exStock.length - 1].price - exStock[0].price))} />
-            <span className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-              <strong className="text-base">{t.exampleSave(fmt(exStock[exStock.length - 1].price - exStock[0].price))}</strong>
-              <span className="font-semibold text-brand underline underline-offset-4">{t.offerCount(exStock.length)}</span>
-            </span>
-          </Link>
-        )}
       </div>
     </section>
+    {stage.length > 0 && (
+      <section aria-label={t.exampleTitle} className="border-b border-line">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+          <HeroStage items={stage} ar={ar} />
+        </div>
+      </section>
+    )}
     <div className="mx-auto max-w-7xl px-4 sm:px-6">
       <BasketReturn lang={lang} />
-      <nav aria-label={t.categories} className="scrollbar-none -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pt-8 sm:mx-0 sm:grid sm:grid-cols-6 sm:gap-5 sm:px-0 sm:pt-12">
+      <nav aria-label={t.categories} className="grid grid-cols-2 gap-2.5 pt-8 sm:gap-4 sm:pt-12 lg:grid-cols-3">
         {aisles.map(({ id, item }) => (
-          <Link key={id} prefetch={false} href={lp(lang, "/categorie/" + id)} className="group w-28 shrink-0 snap-start sm:w-auto">
-            <span className="block aspect-square bg-mist p-4 transition-colors group-hover:bg-brand-tint">
-              {item && <ProductImage images={item.images} alt="" className="size-full object-contain mix-blend-multiply" />}
+          <Link key={id} prefetch={false} href={lp(lang, "/categorie/" + id)} className={`group flex flex-col justify-between gap-3 p-2.5 sm:p-3 lg:h-56 lg:flex-row ${AISLE_COLOR[id]}`}>
+            <span className="min-w-0 px-1 pt-1 sm:px-3 sm:pt-3">
+              <span className="pm-display block text-[1.2rem] leading-[1.05] sm:text-[1.65rem]">{t.catNames[id]}</span>
+              <span className="mt-1.5 block text-[13px] sm:text-[15px]">{t.productsCount(cats[id])}</span>
             </span>
-            <span className="mt-2 block text-[15px] font-semibold leading-tight group-hover:text-brand">{t.catNames[id]}</span>
-            <span className="num text-[13px] text-ink-soft">{cats[id].toLocaleString("fr-FR")}</span>
+            {item && <span className="h-28 shrink-0 overflow-hidden bg-paper p-3 sm:h-44 lg:h-full lg:w-[40%]">
+              <ProductImage images={item.images} alt="" className="size-full object-contain transition-transform duration-300 motion-safe:group-hover:scale-110" />
+            </span>}
           </Link>
         ))}
       </nav>
+      <div className="mt-3 flex flex-wrap gap-x-7 text-[15px] font-semibold text-brand sm:mt-4">
+        {([["/petits-prix", ar ? "حتى 50 د.ت" : "Tout à moins de 50 DT"], ["/baisses-de-prix", t.dropsNav], ["/scanner", ar ? "امسح الرمز الشريطي" : "Scanner un code-barres"]] as const).map(([href, name]) => (
+          <Link key={href} prefetch={false} href={lp(lang, href)} className="inline-flex min-h-11 items-center underline underline-offset-4">{name}</Link>
+        ))}
+      </div>
 
       {demand.length > 0 && <section className="pt-9 sm:pt-14" aria-labelledby="picks">
         <SectionHead id="picks" title={ar ? "منتجات للمقارنة" : "À comparer"} href={lp(lang, "/recherche")} more={t.seeAll} />
