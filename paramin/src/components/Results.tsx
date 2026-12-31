@@ -9,7 +9,6 @@ import { lp, type Lang } from "@/lib/site";
 import ProductCard from "./ProductCard";
 import JsonLd from "./JsonLd";
 import { abs } from "@/lib/site";
-import CategoryIcon from "./CategoryIcon";
 import ListingControls from "./ListingControls";
 
 export type ListParams = { q?: string; sort?: string; page?: string; compare?: string; stock?: string; brand?: string; cat?: string; shop?: string; min?: string; max?: string };
@@ -166,12 +165,11 @@ export default function Results({
   return (
     <div className="mx-auto max-w-7xl px-4 py-6">
       {children}
-      <header className="relative overflow-hidden border-s-4 border-sun bg-linen px-4 py-5 sm:px-7 sm:py-7">
+      <header className="border-b-[3px] border-ink pb-5 pt-1">
         <div className="relative z-10 min-w-0">
           <h1 className="pm-display max-w-4xl break-words text-[clamp(1.9rem,4.4vw,3.5rem)] leading-[1.08] [overflow-wrap:anywhere]">{title}</h1>
           <p className="mt-2 text-sm text-ink-soft">{t.results(r.total)}{fixed.brand && !params.stock && (ar ? " في الكتالوج" : " au catalogue")}{r.page > 1 && (ar ? " · صفحة " : " · Page ") + r.page}</p>
         </div>
-        {fixed.category && <CategoryIcon id={fixed.category} className="pointer-events-none absolute -end-2 -top-2 size-24 -rotate-12 text-brand/[0.08] sm:end-5 sm:top-1/2 sm:size-32 sm:-translate-y-1/2" />}
       </header>
       {shortcuts && r.page === 1 && <div className="mt-3">{shortcuts}</div>}
       {between && r.page === 1 && <div className="mt-4">{between}</div>}

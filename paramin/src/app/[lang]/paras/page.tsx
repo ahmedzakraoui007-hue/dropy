@@ -25,7 +25,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
   return (
     <div className="mx-auto max-w-7xl px-4 py-5">
       <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: t.shopsTitle, path: "/paras" }]} />
-      <h1 className="text-2xl font-semibold md:text-[28px]">{t.shopsTitle}</h1>
+      <h1 className="pm-display text-[1.75rem] leading-[1.1] md:text-[2.6rem]">{t.shopsTitle}</h1>
       <p className="mt-1 text-ink-soft">{t.shopsSub}</p>
       <table className="mt-6 w-full text-sm">
         <thead className="border-b border-line text-xs text-ink-soft">

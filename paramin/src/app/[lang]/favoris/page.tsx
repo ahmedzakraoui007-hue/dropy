@@ -113,7 +113,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
         {complete && items.length > 0 && !split && !quotes.length && <p className="mt-3">{t.missingBasket}</p>}
         {products.length > splitLimit && <p className="mt-2 text-sm">{t.splitLimit(splitLimit)}</p>}
         {split && (
-          <article className="mt-4 border-s-4 border-sun bg-brand-tint p-4">
+          <article className="mt-4 bg-brand-tint p-4">
             <h3 className="font-semibold text-brand-deep">{t.splitTitle} · {fmt(split.total)} {cur}</h3>
             {singleTotal != null && <p className="text-sm">{t.splitSaving} · {fmt(singleTotal - split.total)} {cur}</p>}
             {split.parcels.filter(p => !automatic(p.shop)).map(p => <p key={p.shop} className="text-sm">{p.lines.length} {t.splitManual} {getShop(p.shop)?.name ?? p.shop}</p>)}
@@ -129,7 +129,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
           </article>
         )}
         {winner && (
-          <article id="single-basket" className="mt-4 border-s-4 border-sun bg-brand-tint p-4 sm:p-6">
+          <article id="single-basket" className="mt-4 bg-brand-tint p-4 sm:p-6">
             <h3 className="font-medium text-brand-deep">{split ? t.singleBasket : t.knownBest} · {getShop(winner.shop)?.name ?? winner.shop}</h3>
             <p className="mt-1 text-4xl font-semibold text-brand-deep"><bdi className="num">{fmt(winner.total)} {cur}</bdi></p>
             <p className="mt-1 text-sm">{t.subtotal} <bdi>{fmt(winner.subtotal)} {cur}</bdi> + {t.shippingCost} <bdi>{fmt(winner.ship)} {cur}</bdi></p>

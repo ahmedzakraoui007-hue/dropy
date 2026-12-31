@@ -42,7 +42,7 @@ export default async function Observatory({ params }: { params: Promise<{ lang: 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6">
       <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: o.nav }]} />
-      <h1 className="text-2xl font-semibold md:text-[28px]">{o.title(month(lang))}</h1>
+      <h1 className="pm-display text-[1.75rem] leading-[1.1] md:text-[2.6rem]">{o.title(month(lang))}</h1>
       <p className="mt-2 max-w-3xl leading-relaxed">{o.lead(v)}</p>
 
       <section className="mt-8">

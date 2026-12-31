@@ -465,12 +465,14 @@ export function popularIn(category: string, limit = 6, exclude: Set<string> = ne
 
 const HERO_BRANDS =["la-roche-posay", "avene", "bioderma", "vichy", "cerave", "uriage", "svr", "nuxe"];
 
-export function heroExample() {
+export function heroExamples(limit: number) {
   const c = load();
+  const seen = new Set<string>();
   const pick = c.products
     .filter((p) => p.inStockCount >= 4 && p.images.length && p.brandSlug && HERO_BRANDS.includes(p.brandSlug) && savings(p) >= 0.1 && savings(p) <= 0.4 && p.minPrice! >= 40 && !/coffret|pack|offert|\+/i.test(p.title))
     .sort((a, b) => b.inStockCount - a.inStockCount || savings(b) - savings(a));
-  return pick[0] || topDeals(1)[0] || null;
+  const varied = pick.filter((p) => !seen.has(p.brandSlug!) && seen.add(p.brandSlug!));
+  return varied.length ? varied.slice(0, limit) : topDeals(1);
 }
 
 type BrandCount = { slug: string; name: string; count: number };

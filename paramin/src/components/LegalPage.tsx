@@ -16,7 +16,7 @@ export default function LegalPage({ lang, doc }: { lang: Lang; doc: LegalKey }) 
   return (
     <div className="mx-auto max-w-3xl px-4 py-5">
       <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: d.title, path: LEGAL_PATHS[doc] }]} />
-      <h1 className="text-2xl font-semibold md:text-[28px]">{d.title}</h1>
+      <h1 className="pm-display text-[1.75rem] leading-[1.1] md:text-[2.6rem]">{d.title}</h1>
       <p className="mt-1 text-sm text-ink-soft">{d.updated}</p>
       <div className="mt-6 space-y-7">
         {d.sections.map((s) => (

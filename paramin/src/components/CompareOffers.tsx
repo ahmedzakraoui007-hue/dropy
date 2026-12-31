@@ -99,7 +99,7 @@ export default function CompareOffers({
     <>
       <div
         aria-busy={!ready}
-        className="mb-4 grid aria-busy:opacity-60 grid-cols-2 rounded-2xl bg-mist p-1 text-sm font-semibold"
+        className="mb-4 grid aria-busy:opacity-60 grid-cols-2 rounded-lg border-2 border-ink p-1 text-sm font-semibold"
       >
         {[false, true].map((mode) => {
           const Icon = mode ? Truck : Tag;
@@ -113,7 +113,7 @@ export default function CompareOffers({
                 if (mode && !shipping) journey("shipping");
                 update(budget, mode);
               }}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-xl text-ink-soft aria-pressed:bg-paper aria-pressed:text-brand-deep aria-pressed:shadow-sm"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl text-ink-soft aria-pressed:bg-ink aria-pressed:text-paper"
             >
               <Icon className="size-4" aria-hidden />
               {mode
@@ -159,7 +159,7 @@ export default function CompareOffers({
           </button>
         </div>
       )}
-      <ul className="grid items-start gap-4 md:grid-cols-2">
+      <ul className="grid items-start gap-x-8 md:grid-cols-2">
         {visible.map((p, i) => {
           const known = shipping
             ? p.offers
@@ -176,7 +176,7 @@ export default function CompareOffers({
           return (
             <li
               key={p.id}
-              className="rounded-3xl border border-line bg-paper p-3.5 shadow-[0_4px_18px_rgba(17,65,42,0.06)]"
+              className="border-t-2 border-ink bg-paper py-5"
             >
               <div className="flex items-start gap-2">
                 <Link
@@ -184,7 +184,7 @@ export default function CompareOffers({
                   href={href}
                   className="flex min-w-0 flex-1 items-center gap-3"
                 >
-                  <div className="size-[84px] shrink-0 rounded-2xl bg-white p-1 ring-1 ring-line/60 sm:size-24">
+                  <div className="size-[84px] shrink-0 bg-white sm:size-24">
                     <ProductImage
                       images={p.images}
                       alt=""
@@ -200,7 +200,7 @@ export default function CompareOffers({
                     >
                       {p.title}
                     </h2>
-                    <strong className="mt-1 block text-xl font-bold tracking-tight text-brand-deep">
+                    <strong className="mt-1 block text-2xl font-extrabold tracking-tight">
                       <bdi>{money(price(best))}</bdi>
                     </strong>
                     <span className="block text-xs font-medium text-ink-soft">
@@ -239,7 +239,7 @@ export default function CompareOffers({
                     if (!open) journey("expand", p.id);
                     setOpened(open ? "" : p.id);
                   }}
-                  className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-brand-tint text-brand-deep"
+                  className="flex min-h-11 items-center justify-center gap-1 rounded-xl border-2 border-ink text-ink"
                 >
                   {open
                     ? t("Réduire", "إغلاق")

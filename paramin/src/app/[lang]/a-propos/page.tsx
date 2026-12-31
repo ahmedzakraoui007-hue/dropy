@@ -23,7 +23,7 @@ export default async function About({ params }: { params: Promise<{ lang: Lang }
   return (
     <div className="mx-auto max-w-3xl px-4 py-6">
       <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: a.nav }]} />
-      <h1 className="text-2xl font-semibold md:text-[28px]">{a.title}</h1>
+      <h1 className="pm-display text-[1.75rem] leading-[1.1] md:text-[2.6rem]">{a.title}</h1>
       {a.sections(v).map((sec) => (
         <section key={sec.h} className="mt-8">
           <h2 className="text-lg font-semibold">{sec.h}</h2>

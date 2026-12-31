@@ -8,7 +8,7 @@ export default function ShopAvatar({ id, name, size = 44 }: { id: string; name: 
   return (
     <span
       aria-hidden
-      className="inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white shadow-sm"
+      className="inline-flex shrink-0 items-center justify-center rounded-md font-bold text-white"
       style={{ width: size, height: size, background: COLORS[h % COLORS.length], fontSize: size * 0.36 }}
     >
       {initials}

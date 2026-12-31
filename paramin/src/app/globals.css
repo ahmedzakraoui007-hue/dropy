@@ -3,25 +3,66 @@
 @font-face {
   font-family: "Rubik Variable";
   font-weight: 300 900;
-  font-display: optional;
+  font-display: swap;
   src: url("../../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2") format("woff2");
 }
 
+@font-face {
+  font-family: "Rubik Variable";
+  font-weight: 300 900;
+  font-display: swap;
+  src: url("../../node_modules/@fontsource-variable/rubik/files/rubik-arabic-wght-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: "Rubik Fallback";
+  font-weight: 300 500;
+  src: local("Arial"), local("Roboto");
+  size-adjust: 104.5%;
+  ascent-override: 89.5%;
+  descent-override: 23.9%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Rubik Fallback";
+  font-weight: 600 700;
+  src: local("Arial Bold"), local("Roboto Bold");
+  size-adjust: 103.5%;
+  ascent-override: 90.3%;
+  descent-override: 24.2%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Rubik Fallback";
+  font-weight: 800 900;
+  src: local("Arial Bold"), local("Roboto Bold");
+  size-adjust: 110%;
+  ascent-override: 85.0%;
+  descent-override: 22.7%;
+  line-gap-override: 0%;
+}
+
 @theme {
-  --color-ink: #192821;
-  --color-ink-soft: #4f5c53;
-  --color-line: #dce2d8;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.5rem;
+  --radius-3xl: 0.5rem;
+  --color-ink: #0e1a14;
+  --color-ink-soft: #4c5a52;
+  --color-line: #d9e0dc;
   --color-paper: #ffffff;
-  --color-mist: #f3f5ef;
-  --color-brand: #195842;
-  --color-brand-deep: #113e30;
-  --color-brand-tint: #e9f0e7;
-  --color-deal: #9d492d;
-  --color-deal-tint: #faefe8;
-  --color-linen: #f7f5ed;
-  --color-sun: #eddb8c;
+  --color-mist: #f1f5f2;
+  --color-brand: #00703c;
+  --color-brand-deep: #004d29;
+  --color-brand-tint: #e2f3e9;
+  --color-deal: #c4161c;
+  --color-deal-tint: #fdebea;
+  --color-linen: #f1f5f2;
+  --color-sun: #ffd91a;
   --color-alert: #c92a2a;
-  --font-sans: "Rubik Variable", system-ui, sans-serif;
+  --font-sans: "Rubik Variable", "Rubik Fallback", system-ui, sans-serif;
 }
 
 html {
@@ -34,20 +75,24 @@ body {
 }
 
 .pm-display {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 500;
-  letter-spacing: -0.045em;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 
 [dir="rtl"] .pm-display {
-  font-family: var(--font-sans);
-  font-weight: 700;
   letter-spacing: normal;
 }
 
-@media (min-width: 768px) {
-  .pm-home-photo {
-    background: #809081 url("/editorial-soins.webp") center 56% / cover no-repeat;
+@media (prefers-reduced-motion: no-preference) {
+  .stage-photo {
+    animation: stage-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+}
+
+@keyframes stage-in {
+  from {
+    transform: translateY(18px) scale(0.94);
   }
 }
 
