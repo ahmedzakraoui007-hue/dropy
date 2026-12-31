@@ -206,9 +206,9 @@ export default function SearchBox({ lang, labels, defaultValue = "", size = "md"
           </button>
         ) : null}
         {big&&!q&&<a href={prefix+"/scanner"} aria-label={lang==="ar"?"مسح المنتج":"Scanner un produit"} className="grid w-11 shrink-0 place-items-center text-brand-deep sm:hidden"><ScanBarcode size={20}/></a>}
-        <button aria-label={labels.button} className={`grid min-w-12 shrink-0 place-items-center px-3 font-bold transition sm:px-6 ${"bg-brand text-paper hover:bg-brand-deep"}`}>
-          <Search className="size-5 sm:hidden" aria-hidden />
-          <span className="hidden sm:inline">{labels.button}</span>
+        <button aria-label={labels.button} className={`grid min-w-12 shrink-0 place-items-center px-3 font-bold transition xl:px-6 ${"bg-brand text-paper hover:bg-brand-deep"}`}>
+          <Search className="size-5 xl:hidden" aria-hidden />
+          <span className="hidden xl:inline">{labels.button}</span>
         </button>
       </form>
       {big&&voice&&<button type="button" aria-pressed={listening} className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-white" onClick={dictate}><Mic size={16}/>{listening?(lang==="ar"?"إيقاف":"Arrêter"):(lang==="ar"?"بحث صوتي":"Dicter ma recherche")}</button>}

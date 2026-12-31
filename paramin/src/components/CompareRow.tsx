@@ -5,7 +5,7 @@ import FavButton from "./FavButton";
 import ProductCardLink from "./ProductCardLink";
 import ProductImage from "./ProductImage";
 
-const COLS = "md:grid-cols-[7.5rem_minmax(0,1.35fr)_repeat(2,minmax(0,1fr))_8.25rem] xl:grid-cols-[7.5rem_minmax(0,1.9fr)_repeat(3,minmax(0,1fr))_8.25rem]";
+const COLS = "md:grid-cols-[7.5rem_minmax(0,1.35fr)_repeat(2,minmax(7.25rem,1fr))_8.25rem] xl:grid-cols-[7.5rem_minmax(0,1.9fr)_repeat(3,minmax(0,1fr))_8.25rem]";
 
 export function CompareHead({ t }: { t: Dict }) {
   return (
@@ -45,9 +45,9 @@ export default function CompareRow({ p, t, lang, priority = false, offer }: { p:
         </span>
         {best ? offers.map((o, i) => (
           <span key={o.shop} className={i === 0
-            ? "col-start-2 flex min-w-0 items-center justify-between gap-3 rounded-lg bg-brand-tint px-3 py-1.5 md:col-start-auto md:block md:py-2"
+            ? "col-start-2 flex min-w-0 items-center justify-between gap-3 rounded-lg bg-brand-tint px-3 py-1.5 md:col-start-auto md:block md:px-2 md:py-2 lg:px-3"
             : i === 1 ? "col-start-2 flex min-w-0 items-center justify-between gap-3 px-3 md:col-start-auto md:block md:px-0" : "hidden min-w-0 xl:block"}>
-            <bdi className={`num order-2 block whitespace-nowrap rtl:text-right ${i === 0 ? "text-lg font-extrabold leading-tight tracking-tight text-brand-deep" : "text-base font-semibold leading-tight"}`}>{fmt(o.price)} {cur}</bdi>
+            <bdi className={`num order-2 block whitespace-nowrap rtl:text-right ${i === 0 ? "text-lg md:text-base lg:text-lg font-extrabold leading-tight tracking-tight text-brand-deep" : "text-base font-semibold leading-tight"}`}>{fmt(o.price)} {cur}</bdi>
             <span className="block min-w-0 truncate text-[13px] text-ink-soft">{name(o.shop)}</span>
           </span>
         )) : (

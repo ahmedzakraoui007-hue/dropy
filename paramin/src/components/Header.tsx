@@ -27,7 +27,7 @@ export default function Header({ lang }: { lang: Lang }) {
           </Suspense>
         </div>
         <nav className="ms-auto flex items-center gap-0 min-[360px]:gap-1 sm:gap-4 text-sm">
-          <Link href={lp(lang, "/baisses-de-prix")} prefetch={false} className="hidden font-medium text-deal hover:underline md:inline">
+          <Link href={lp(lang, "/baisses-de-prix")} prefetch={false} className="hidden font-medium text-deal hover:underline lg:inline">
             {t.dropsNav}
           </Link>
           <Link href={lp(lang,"/suivi")} prefetch={false} className="hidden font-medium text-brand lg:inline">{lang==="ar"?"متابعة":"Suivi"}</Link>
