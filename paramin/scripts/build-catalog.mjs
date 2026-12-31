@@ -2,6 +2,7 @@ import { matchPresentation, incompatibleGroups, plausibleOffers, strictName, LOW
 import { readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { shops } from "./shops.mjs";
+import { followMoved, keepSlugs, readPrevious } from "./stable-urls.mjs";
 
 const rawDir = new URL("../data/raw/", import.meta.url);
 
@@ -673,6 +674,11 @@ async function main() {
     return { id: s.id, name: s.name, url: s.url, offers: c?.offers.length || 0, crawledAt: c?.crawledAt || null };
   });
 
+  console.log(`${settleByBrand(products)} produits classés grâce à leur marque`);
+  const previous = await readPrevious(["catalog-prev.json", "catalog.json"].map((f) => new URL(`../data/${f}`, import.meta.url)));
+  if (previous) console.log(`${keepSlugs(products, previous)} adresses de fiches conservées malgré un nouveau titre`);
+  else console.warn("Aucun catalogue précédent : les adresses suivent les titres.");
+
   if (!products.length || new Set(products.map(p => p.id)).size !== products.length || new Set(products.map(p => p.slug)).size !== products.length) throw new Error("Catalogue vide ou identifiants en conflit");
   if (products.some(p => p.offers.some(o => !Number.isFinite(o.price) || o.price <= 0))) throw new Error("Prix invalide");
   const liveIds=new Set(products.map(p=>p.id));
@@ -680,6 +686,7 @@ async function main() {
   for(const [from,to] of Object.entries(previousIds)){
     if(!liveIds.has(from)&&liveIds.has(to)&&!aliases[from])aliases[from]=to;
   }
+  if (previous) console.log(`${followMoved(products, aliases, previous)} fiches déplacées redirigées vers leur nouvelle adresse`);
   const catalog = { generatedAt: new Date().toISOString(), shops: shopStats, products, aliases };
   const pendingCatalog = new URL("../data/catalog." + process.pid + ".tmp", import.meta.url);
   await writeFile(pendingCatalog, JSON.stringify(catalog));
@@ -691,7 +698,6 @@ async function main() {
   console.log(`${multi.length} produits vendus par 2 paras ou plus (${products.filter((p) => p.shopsCount >= 3).length} par 3 ou plus)`);
   if (savings.length) console.log(`Écart moyen entre la para la moins chère et la plus chère : ${Math.round((savings.reduce((a, b) => a + b, 0) / savings.length) * 100)} %`);
   const cats = {};
-  console.log(`${settleByBrand(products)} produits classés grâce à leur marque`);
   for (const p of products) cats[p.category] = (cats[p.category] || 0) + 1;
   console.log(cats);
 }

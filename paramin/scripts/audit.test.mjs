@@ -633,3 +633,29 @@ test("une photo lente laisse la place à la première photo prête", async () =>
  await wait(IMAGE_PATIENCE+100);
  assert.equal(shown,null);
 });
+test("Product addresses survive a new title and follow a product whose identifier changed", async () => {
+  const { keepSlugs, followMoved } = await import("./stable-urls.mjs");
+  const offers = (...urls) => urls.map((url) => ({ shop: "a", url }));
+  const previous = {
+    products: [
+      { id: "aaaaaaaa", slug: "ancien-titre-aaaaaaaa", offers: offers("1") },
+      { id: "bbbbbbbb", slug: "gelules-bbbbbbbb", offers: offers("2", "3", "4") },
+      { id: "cccccccc", slug: "creme-cccccccc", offers: offers("5", "8", "9") },
+      { id: "dddddddd", slug: "disparu-dddddddd", offers: offers("99") },
+      { id: "eeeeeeee", slug: "ambigu-eeeeeeee", offers: offers("6") },
+      { id: "99999999", slug: "partage-99999999", offers: offers("1", "2") },
+    ],
+    aliases: { "11111111": "bbbbbbbb", "22222222": "aaaaaaaa", "33333333": "dddddddd", aaaaaaaa: "ffffffff" },
+  };
+  const products = [
+    { id: "aaaaaaaa", slug: "nouveau-titre-aaaaaaaa", offers: offers("1") },
+    { id: "ffffffff", slug: "gelules-ffffffff", offers: offers("2", "3", "5") },
+    { id: "eeeeeeee00000000", slug: "ambigu-eeeeeeee00000000", offers: offers("6") },
+  ];
+  assert.equal(keepSlugs(products, previous), 1);
+  assert.equal(products[0].slug, "ancien-titre-aaaaaaaa");
+  assert.equal(products[1].slug, "gelules-ffffffff");
+  const aliases = {};
+  assert.equal(followMoved(products, aliases, previous), 1);
+  assert.deepEqual(aliases, { bbbbbbbb: "ffffffff", "11111111": "ffffffff", "22222222": "aaaaaaaa" });
+});
