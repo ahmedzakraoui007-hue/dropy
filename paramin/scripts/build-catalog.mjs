@@ -29,10 +29,10 @@ const CATEGORIES = [
   ["complements", ["gelule", "comprime", "capsule", "complement alimentaire", "magnesium", "omega", "zinc", "collagene", "sirop", "ampoule buvable", "probiotique", "spiruline", "multivitamine", "gummies", "sticks", "anti arthrosique"]],
   ["materiel", ["tensiometre", "thermometre", "glucometre", "bandelette", "pansement", "seringue", "attelle", "genouillere", "chevillere", "ceinture lombaire", "contention", "nebuliseur", "oxymetre", "masque chirurgical", "pese personne", "amplificateur auditif", "appareil de massage", "protection auditive"]],
   ["solaire", ["spf", "solaire", "anthelios", "photoderm", "ecran", "apres soleil", "autobronz", "bronzage", "sun "]],
-  ["bebe-maman", ["bebe", "baby", "enfant", "kids", "maternite", "grossesse", "vergeture", "couche", "biberon", "tetine", "mustela", "liniment"]],
+  ["bebe-maman", ["bebe", "baby", "enfant", "kids", "maternite", "grossesse", "vergeture", "couche", "biberon", "tetine", "mustela", "liniment", "pediakid", "biolane", "dodie", "cicabebe"]],
   ["bucco-dentaire", ["dentifrice", "brosse a dent", "brosse dent", "bain de bouche", "gingiv", "haleine", "fil dentaire", "interdentaire", "blanchiment dent"]],
-  ["cheveux", ["shampo", "cheveu", "capillaire", "apres shampo", "chute", "cuir chevelu", "keratine", "coloration", "anti poux", "poux"]],
-  ["maquillage", ["mascara", "rouge a levre", "fond de teint", "poudre", "eyeliner", "vernis", "gloss", "crayon", "palette", "bb cream", "cc cream", "anticerne", "anti cernes", "blush", "highlighter"]],
+  ["cheveux", ["shampo", "cheveu", "capillaire", "apres shampo", "chute", "cuir chevelu", "keratine", "coloration", "anti poux", "poux", "antichute", "phytokeratine", "furterer", "fer a friser", "lisseur"]],
+  ["maquillage", ["mascara", "rouge a levre", "fond de teint", "poudre", "eyeliner", "vernis", "gloss", "crayon", "palette", "bb cream", "cc cream", "anticerne", "anti cernes", "blush", "highlighter", "lipstick", "lip oil", "lipliner", "liner", "concealer", "foundation", "sourcil"]],
   ["homme", ["homme", " men ", "for men", "rasage", "barbe", "after shave", "apres rasage"]],
   ["minceur", ["minceur", "cellulite", "drainant", "brule graisse", "ventre plat", "amincissant", "raffermissant corps"]],
   ["parfum", ["parfum", "eau de toilette", "eau de parfum", "brume parfumee", "eau de cologne"]],
@@ -40,7 +40,61 @@ const CATEGORIES = [
   ["visage", ["visage", "serum", "creme", "contour des yeux", "contour yeux", "nettoyant", "micellaire", "demaquillant", "gommage", "masque", "lotion", "tonique", "hydratant", "anti age", "anti rides", "rides", "acne", "imperfection", "peau", "levres", "baume", "fluide", "gel"]],
 ];
 
-export function categorize(name, cats) {
+const SHOP_RAYONS = [
+  ["bebe-maman", /\b(bebes?|puericulture|mamans?|maternite|grossesse|allaitement|biberons?|tetines?|sucettes?|juvenile|tire laits?|enfants?)\b/],
+  ["solaire", /\b(solaires?|bronzants?|autobronzants?|apres soleil)\b/],
+  ["bucco-dentaire", /\b(dentaires?|buccodentaires?|dentifrices?|haleine|bains? de bouche|brosses? a dents?)\b/],
+  ["cheveux", /\b(cheveux|capillaires?|shampo\w*|colorations?|anti chute)\b/],
+  ["maquillage", /\b(maquillage|make up|makeup|rouges? a levres|fonds? de teint|vernis|mascaras?|faux cils)\b/],
+  ["complements", /\b(complements?|comp alimentaires?|vitamines?|digestion|transit|sommeil|immunit\w*|immunitaires?|articulations?|magnesium|omega|gelules?)\b/],
+  ["materiel", /\b(orthopedi\w*|medical|medicaux|medicales?|appareils?|appareillages?|tensiometres?|glucometres?|pansements?|attelles?|ortheses?|bandelettes?|auto mesure|thermometres?|genouill\w*)\b/],
+  ["minceur", /\b(minceur|cellulite|brules?|bruleurs?|coupe faim|ventre plat|amincissants?|draineurs?)\b/],
+  ["homme", /\b(rasage|barbes?|apres rasage)\b/],
+  ["parfum", /\b(parfums?|eaux? de toilette|parfumerie)\b/],
+  ["visage", /\b(visage|anti age|anti rides?|rides?|acne\w*|imperfections?|peaux?|eclat|anti taches|depigmentants?|hydratants?|serums?|masques?|gommages?|nettoyants?|demaquillants?|eaux? thermales?|yeux|levres)\b/],
+];
+const SHOP_BROAD = [
+  ["homme", /\bhommes?\b/],
+  ["corps", /\b(corps|hygiene|deodorants?|anti transpirants?|intimes?|mains?|pieds?|douche|bain|huiles? vegetales?|huiles? essentielles?|aromath\w*|epilation)\b/],
+];
+const INGREDIENTS = /\b(magnesium|omega|zinc|collagene|spiruline|probiotiques?)\b/;
+const TOPICAL = /\b(cremes?|serums?|masques?|gel|lotions?|baumes?|mousses?|patchs?|fluides?|huiles?|savons?|emulsions?|laits?|spray)\b/;
+
+export function shopVote(lists) {
+  const votes = new Map();
+  for (const cats of lists) {
+    const text = ` ${(cats || []).map(norm).join(" | ")} `;
+    let found = SHOP_RAYONS.filter(([, re]) => re.test(text)).map(([id]) => id);
+    if (!found.length) found = SHOP_BROAD.filter(([, re]) => re.test(text)).map(([id]) => id).slice(0, 1);
+    for (const id of found) votes.set(id, (votes.get(id) || 0) + 1 / found.length);
+  }
+  const ranked = [...votes].sort((a, b) => b[1] - a[1]);
+  if (!ranked.length) return null;
+  const top = ranked.filter(([, n]) => ranked[0][1] - n < 0.01).map(([id]) => id);
+  return top.includes("visage") && top.length === 2 && top.includes("bebe-maman") ? "visage" : top[0];
+}
+
+export function settleByBrand(products) {
+  const brands = new Map();
+  for (const p of products) {
+    if (!p.brandSlug || p.category === "autres") continue;
+    const counts = brands.get(p.brandSlug) || new Map();
+    counts.set(p.category, (counts.get(p.category) || 0) + 1);
+    brands.set(p.brandSlug, counts);
+  }
+  let settled = 0;
+  for (const p of products) {
+    if (p.category !== "autres" || !p.brandSlug) continue;
+    const counts = [...(brands.get(p.brandSlug) || [])].sort((a, b) => b[1] - a[1]);
+    const total = counts.reduce((n, [, c]) => n + c, 0);
+    if (total < 10 || counts[0][1] / total < 0.8) continue;
+    p.category = counts[0][0];
+    settled++;
+  }
+  return settled;
+}
+
+export function categorize(name, lists = []) {
   const n = ` ${norm(name)} `;
   if (/\bexomega\b/.test(n)) return /\b(visage|paupieres|yeux)\b/.test(n) ? "visage" : "corps";
   if (/\b(soin de nuit|eau thermale|sebiaclear ampoule|ampoule c anti ox)\b/.test(n) && !/\bspf/.test(n)) return "visage";
@@ -53,11 +107,10 @@ export function categorize(name, cats) {
   if (/\b(sucettes?|poussettes?|tire lait|allaitement|anneau de dentition|lait infantile)\b/.test(n)) return "bebe-maman";
   if (/\b(anti transpirant|antitranspirant|lait de toilette corps|creme pieds|gel lavant intime)\b/.test(n)) return "corps";
   if (/\b(eye liner|fard a|rouge a levres|blush|dissolvant|correcteur de teint)\b/.test(n)) return "maquillage";
-  for (const [id, words] of CATEGORIES) if (words.some((w) => n.includes(` ${w}`) || n.includes(w + " "))) return id;
+  const topical = TOPICAL.test(n) && INGREDIENTS.test(n) && !/\bb(t|te)?\s?\d{1,3}\b/.test(n);
+  for (const [id, words] of CATEGORIES) if (words.some((w) => n.includes(` ${w}`) && !(topical && INGREDIENTS.test(w)))) return id;
   if (/\b(vitamines?|multivitamines?)\b/.test(n)) return "complements";
-  const c = ` ${norm(cats.join(" "))} `;
-  for (const [id, words] of CATEGORIES) if (words.some((w) => c.includes(w))) return id;
-  return "autres";
+  return shopVote(lists) || "autres";
 }
 
 const SIZE_RE = /(\d+(?:[.,]\d+)?)\s?(ml|g|gr|l|cl|mg|caps|capsules?|gelules?|comprimes?|cps?|sachets?|ampoules?|unites?|pieces?)\b/;
@@ -598,7 +651,7 @@ async function main() {
       ean,
       ...(eans.length ? { eans } : {}),
       size: compatible.find((o) => o.size)?.size || null,
-      category: categorize(title, list.flatMap((o) => o.categories || [])),
+      category: categorize(title, list.map((o) => o.categories || [])),
       images: [...new Set([...offersOut.filter((o) => !PROMO_IMAGE_SHOPS.has(o.shop)), ...offersOut].map((x) => compatible.find((o) => o.shop === x.shop && o.image)?.image).concat(compatible.map((o) => o.image)).filter(Boolean))].slice(0, 4),
       minPrice: inStock.length ? inStock[0].price : null,
       maxPrice: inStock.length ? inStock[inStock.length - 1].price : null,
@@ -638,6 +691,7 @@ async function main() {
   console.log(`${multi.length} produits vendus par 2 paras ou plus (${products.filter((p) => p.shopsCount >= 3).length} par 3 ou plus)`);
   if (savings.length) console.log(`Écart moyen entre la para la moins chère et la plus chère : ${Math.round((savings.reduce((a, b) => a + b, 0) / savings.length) * 100)} %`);
   const cats = {};
+  console.log(`${settleByBrand(products)} produits classés grâce à leur marque`);
   for (const p of products) cats[p.category] = (cats[p.category] || 0) + 1;
   console.log(cats);
 }

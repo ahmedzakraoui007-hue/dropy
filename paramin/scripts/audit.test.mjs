@@ -100,7 +100,23 @@ test("classement des soins, compléments et variantes solaires", async () => {
     ["Sérum vitamine C", "visage"], ["Vitamine C 30 comprimés", "complements"],
     ["Soin visage SPF50", "solaire"], ["Shampooing zinc", "cheveux"],
     ["Chaussure orthopédique", "materiel"], ["Dentifrice au zinc", "bucco-dentaire"]
+    , ["Sérum collagène visage 30ml", "visage"], ["Omega 3 Bt/30 Gel", "complements"], ["Topface Matte Lipstick 012", "maquillage"]
   ]) assert.equal(categorize(title, []), category);
+});
+
+test("le rayon suit la majorité des paras, pas une étiquette isolée", async () => {
+  const { categorize, settleByBrand } = await import("./build-catalog.mjs");
+  const acne = [["Visage", "Peaux Mixtes, Grasses, Acné"], ["Soins Visage Tunisie"], ["Soin enfant"], ["Hygiène", "Black Friday"]];
+  assert.equal(categorize("Svr Sebiaclear Micro-Peel 150Ml", acne), "visage");
+  assert.equal(categorize("Vital Phytodigest, 150 Ml", [["Compléments Alimentaires", "Digestion et Transit"]]), "complements");
+  assert.equal(categorize("Vitis Implant Angular", [["HYGIENE", "Hygiène bucco-Dentaire"]]), "bucco-dentaire");
+  assert.equal(categorize("Produit inconnu", [["Black Friday"], []]), "autres");
+  const made = Array.from({ length: 10 }, () => ({ brandSlug: "tynor", category: "materiel" }));
+  const lost = { brandSlug: "tynor", category: "autres" };
+  const rare = { brandSlug: "rare", category: "autres" };
+  assert.equal(settleByBrand([...made, lost, rare]), 1);
+  assert.equal(lost.category, "materiel");
+  assert.equal(rare.category, "autres");
 });
 
 test("deux boutiques, comparaison exhaustive sur 80 paniers", () => {
