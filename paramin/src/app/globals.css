@@ -8,16 +8,18 @@
 }
 
 @theme {
-  --color-ink: #1d2328;
-  --color-ink-soft: #4a5561;
-  --color-line: #d7dce2;
+  --color-ink: #192821;
+  --color-ink-soft: #4f5c53;
+  --color-line: #dce2d8;
   --color-paper: #ffffff;
-  --color-mist: #f4f6f8;
-  --color-brand: #067a34;
-  --color-brand-deep: #04602a;
-  --color-brand-tint: #e8f5ec;
-  --color-deal: #c4410b;
-  --color-deal-tint: #fff1e8;
+  --color-mist: #f3f5ef;
+  --color-brand: #195842;
+  --color-brand-deep: #113e30;
+  --color-brand-tint: #e9f0e7;
+  --color-deal: #9d492d;
+  --color-deal-tint: #faefe8;
+  --color-linen: #f7f5ed;
+  --color-sun: #eddb8c;
   --color-alert: #c92a2a;
   --font-sans: "Rubik Variable", system-ui, sans-serif;
 }
@@ -29,6 +31,24 @@ html {
 
 body {
   background: var(--color-paper);
+}
+
+.pm-display {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  letter-spacing: -0.045em;
+}
+
+[dir="rtl"] .pm-display {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: normal;
+}
+
+@media (min-width: 768px) {
+  .pm-home-photo {
+    background: #809081 url("/editorial-soins.webp") center 56% / cover no-repeat;
+  }
 }
 
 .num {

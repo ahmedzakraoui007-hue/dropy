@@ -40,9 +40,11 @@ export default function Header({ lang }: { lang: Lang }) {
           <Link href={lp(lang, "/ajouter-ma-para")} prefetch={false} className="hidden text-ink-soft hover:text-ink sm:inline">
             {t.addPara}
           </Link>
-          <Link href={lp(lang, "/scanner")} prefetch={false} aria-label={t.scanNav} title={t.scanNav} className="grid h-11 w-11 place-items-center rounded-full text-ink-soft hover:bg-mist hover:text-brand">
-            <ScanBarcode className="h-5 w-5" aria-hidden />
-          </Link>
+          <HideOnHome mobileOnly>
+            <Link href={lp(lang, "/scanner")} prefetch={false} aria-label={t.scanNav} title={t.scanNav} className="grid h-11 w-11 place-items-center rounded-full text-ink-soft hover:bg-mist hover:text-brand">
+              <ScanBarcode className="h-5 w-5" aria-hidden />
+            </Link>
+          </HideOnHome>
           <FavLink href={lp(lang, "/favoris")} label={t.addHint} />
           <Suspense fallback={null}>
             <LangSwitch lang={lang} label={t.lang} code={t.langCode} />

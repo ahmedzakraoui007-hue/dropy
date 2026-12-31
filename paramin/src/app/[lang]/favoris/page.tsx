@@ -89,19 +89,19 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
     <div className="mx-auto max-w-7xl px-4 py-5">
       <RefreshOnFav />
       <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: t.favTitle, path: "/favoris" }]} />
-      <div className="mt-2 flex items-center gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand-tint text-brand">
+      <div className="mt-2 flex items-center gap-3 border-b border-line pb-4 sm:pb-5">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-brand-tint text-brand">
           <ShoppingBasket className="h-5 w-5 stroke-[2.5]" aria-hidden />
         </span>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{t.shortBasket}{products.length>0 && <span className="ms-2 text-lg text-brand">{products.reduce((n,p)=>n+p.quantity,0)}</span>}</h1>
+          <h1 className="pm-display text-4xl sm:text-5xl">{t.shortBasket}{products.length>0 && <span className="ms-2 align-middle font-sans text-lg font-semibold text-brand">{products.reduce((n,p)=>n+p.quantity,0)}</span>}</h1>
           <p className="text-sm text-ink-soft">{t.favSub}</p>
         </div>
       </div>
 
       <BasketUndo ar={lang==="ar"}/>
-      {favs.length > 0 && <section className="mt-4 rounded-3xl border border-line bg-gradient-to-b from-brand-tint via-paper to-paper p-4">
-        <h2 className="text-xl font-bold tracking-tight">{lang==="ar"?"قدّاش تكلّف سلّتك بالتوصيل؟":"Combien coûte votre panier livré ?"}</h2>
+      {favs.length > 0 && <section className="mt-6 border border-line bg-linen p-4 sm:p-6">
+        <h2 className="pm-display text-3xl sm:text-4xl">{lang==="ar"?"قدّاش تكلّف سلّتك بالتوصيل؟":"Combien coûte votre panier livré ?"}</h2>
         <p className="mt-1 text-sm text-ink-soft">{t.basketNote}</p>
         {showArea && <BasketArea area={area} ar={lang==="ar"}/>}
         {favs.filter(f => !getProductById(f.id)).map(f => (
@@ -113,7 +113,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
         {complete && items.length > 0 && !split && !quotes.length && <p className="mt-3">{t.missingBasket}</p>}
         {products.length > splitLimit && <p className="mt-2 text-sm">{t.splitLimit(splitLimit)}</p>}
         {split && (
-          <article className="mt-4 rounded-2xl bg-brand-tint p-4">
+          <article className="mt-4 border-s-4 border-sun bg-brand-tint p-4">
             <h3 className="font-semibold text-brand-deep">{t.splitTitle} · {fmt(split.total)} {cur}</h3>
             {singleTotal != null && <p className="text-sm">{t.splitSaving} · {fmt(singleTotal - split.total)} {cur}</p>}
             {split.parcels.filter(p => !automatic(p.shop)).map(p => <p key={p.shop} className="text-sm">{p.lines.length} {t.splitManual} {getShop(p.shop)?.name ?? p.shop}</p>)}
@@ -129,9 +129,9 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
           </article>
         )}
         {winner && (
-          <article id="single-basket" className="mt-4 rounded-2xl bg-brand-tint p-4 sm:p-6">
+          <article id="single-basket" className="mt-4 border-s-4 border-sun bg-brand-tint p-4 sm:p-6">
             <h3 className="font-medium text-brand-deep">{split ? t.singleBasket : t.knownBest} · {getShop(winner.shop)?.name ?? winner.shop}</h3>
-            <p className="mt-1 text-3xl font-bold text-brand-deep"><bdi>{fmt(winner.total)} {cur}</bdi></p>
+            <p className="mt-1 text-4xl font-semibold text-brand-deep"><bdi className="num">{fmt(winner.total)} {cur}</bdi></p>
             <p className="mt-1 text-sm">{t.subtotal} <bdi>{fmt(winner.subtotal)} {cur}</bdi> + {t.shippingCost} <bdi>{fmt(winner.ship)} {cur}</bdi></p>
             {gap > 0 && gap <= Math.min(20,winner.subtotal*0.25) && <p className="mt-2 text-sm font-medium">{lang==="ar" ? "باقي للتوصيل المجاني" : "Montant restant pour la livraison offerte"} · {fmt(gap)} {cur}</p>}
             {buy(winner)}
