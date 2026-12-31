@@ -111,7 +111,7 @@ export default function CatalogMenu({ items, brandsHref, brandsLabel, label, all
             {active ? (
               <div className="mt-4 grid gap-4 md:grid-cols-[minmax(10rem,1fr)_3fr]">
                 <Link href={active.href} onNavigate={() => setMenu(null)} prefetch={false}
-                  className="flex min-h-12 items-center justify-between gap-2 self-start border-s-4 border-sun bg-linen p-3 text-sm font-semibold text-brand-deep hover:underline">
+                  className="flex min-h-12 items-center justify-between gap-2 self-start bg-linen p-3 text-sm font-semibold text-brand-deep hover:underline">
                   {active.browse}<ArrowUpRight className="size-4 shrink-0 rtl:-scale-x-100" aria-hidden />
                 </Link>
                 <div>

@@ -29,7 +29,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang }>
   return (
     <div className="mx-auto max-w-7xl px-4 py-5">
       <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: t.allBrands, path: "/marques" }]} />
-      <h1 className="text-2xl font-semibold md:text-[28px]">{t.allBrands}</h1>
+      <h1 className="pm-display text-[1.75rem] leading-[1.1] md:text-[2.6rem]">{t.allBrands}</h1>
       <nav className="mt-4 flex flex-wrap gap-1 border-b border-line pb-3" dir="ltr">
         {letters.map((l) => (
           <a key={l} href={`#l-${l}`} className="grid h-7 min-w-7 place-items-center rounded border border-line text-sm hover:border-brand hover:text-brand">

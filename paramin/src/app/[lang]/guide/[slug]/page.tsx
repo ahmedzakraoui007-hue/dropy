@@ -61,7 +61,7 @@ export default async function GuidePage({ params }: { params: Promise<{ lang: La
     <>
       <div className="mx-auto max-w-7xl px-4 py-5">
         <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: t.guidesNav, path: "/guides" }, { name: txt.name }]} />
-        <h1 className="text-2xl font-semibold md:text-[28px]">{t.guideH1(txt.name)}</h1>
+        <h1 className="pm-display text-[1.75rem] leading-[1.1] md:text-[2.6rem]">{t.guideH1(txt.name)}</h1>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed">{t.guideData({ n: d.count, c: d.compared, s: shops, min: fmt(d.min), max: fmt(d.max), shop: d.topShop || "", pct: d.topShopPct, date })}</p>
 
         <JsonLd data={{"@context":"https://schema.org","@type":"CollectionPage",name:t.guideH1(txt.name),description:txt.intro,inLanguage:ar?"ar-TN":"fr-TN",url:abs(lang,"/guide/"+slug),dateModified:getCatalog().generatedAt,publisher:{"@type":"Organization",name:"Paramini",url:abs(lang,"/")}}}/>

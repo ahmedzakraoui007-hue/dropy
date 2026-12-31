@@ -14,7 +14,7 @@ export default async function Page({
   const ar = lang === "ar";
   return (
     <div className="mx-auto max-w-2xl px-4 py-7">
-      <h1 className="text-2xl font-bold">
+      <h1 className="pm-display text-[1.75rem] leading-[1.1] md:text-[2.6rem]">
         {ar ? "الأسعار اللي نتابع فيها" : "Mes prix suivis"}
       </h1>
       <p className="mb-6 mt-2 text-sm text-ink-soft">

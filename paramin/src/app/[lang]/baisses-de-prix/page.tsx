@@ -29,18 +29,18 @@ function Card({ href, images, brand, title, price, was, pct, shop, lang }: { hre
   const { t } = getT(lang);
   const cur = lang === "ar" ? "د.ت" : "DT";
   return (
-    <Link href={href} className="group flex flex-col rounded-lg border border-line bg-paper p-3 transition hover:border-ink-soft/50 hover:shadow-md">
-      <div className="relative aspect-square">
+    <Link href={href} className="group flex flex-col bg-paper">
+      <div className="relative aspect-square border-b-2 border-ink pb-3 transition-colors group-hover:border-brand">
         <ProductImage images={images} alt={title} className="h-full w-full object-contain" />
-        <span className="absolute start-0 top-0 rounded bg-deal px-1.5 py-0.5 text-xs font-semibold text-paper num">−{Math.round(pct)}%</span>
+        <span className="absolute start-0 top-0 bg-sun px-2 py-1 text-xs font-bold text-ink"><bdi className="num">−{Math.round(pct)}%</bdi></span>
       </div>
       <div className="mt-3 flex flex-1 flex-col">
-        {brand ? <span className="text-xs uppercase text-ink-soft">{brand}</span> : null}
+        {brand ? <span className="text-[13px] text-ink-soft">{brand}</span> : null}
         <h3 className="mt-0.5 line-clamp-2 text-sm leading-snug group-hover:text-brand" dir="auto">
           {title}
         </h3>
         <div className="mt-auto pt-2.5">
-          <span className="text-lg font-semibold leading-tight text-brand num">{fmt(price)} {cur}</span>{" "}
+          <span className="text-xl font-extrabold leading-tight tracking-tight num">{fmt(price)} {cur}</span>{" "}
           <s className="text-xs text-ink-soft num">{fmt(was)} {cur}</s>
           <span className="block text-sm font-medium text-deal num">−{fmt(was-price)} {cur}</span>
           <span className="mt-0.5 block text-xs text-ink-soft">{t.atShop(shop)}</span>
@@ -72,14 +72,14 @@ export default async function Drops({ params, searchParams }: { params: Promise<
   const cats = CATEGORY_IDS.filter((c) => c !== "autres");
   return (
     <div className="mx-auto max-w-7xl px-4 py-6">
-      <h1 className="text-2xl font-semibold md:text-[28px]">{t.dropsTitle}</h1>
+      <h1 className="pm-display text-[clamp(1.9rem,4.4vw,3.5rem)] leading-[1.08]">{t.dropsTitle}</h1>
       <p className="mt-1 max-w-3xl text-ink-soft">{t.dropsIntro(shops, fmtDate(getCatalog().generatedAt, lang))}</p>
       <nav className="scrollbar-none mt-4 flex gap-2 overflow-x-auto text-sm">
-        <Link href={base} className={`shrink-0 rounded-full border px-3 py-1 ${!cat ? "border-brand bg-brand text-white" : "border-line hover:border-brand"}`}>
+        <Link href={base} className={`shrink-0 rounded-md border-2 px-3 py-1.5 font-medium ${!cat ? "border-ink bg-ink text-white" : "border-line hover:border-brand"}`}>
           {t.allCats}
         </Link>
         {cats.map((c) => (
-          <Link key={c} href={`${base}?cat=${c}`} className={`shrink-0 rounded-full border px-3 py-1 ${cat === c ? "border-brand bg-brand text-white" : "border-line hover:border-brand"}`}>
+          <Link key={c} href={`${base}?cat=${c}`} className={`shrink-0 rounded-md border-2 px-3 py-1.5 font-medium ${cat === c ? "border-ink bg-ink text-white" : "border-line hover:border-brand"}`}>
             {t.catNames[c]}
           </Link>
         ))}
@@ -90,10 +90,10 @@ export default async function Drops({ params, searchParams }: { params: Promise<
       </Link>
       <section className="pt-8">
         <ShareButtons url={abs(lang,"/baisses-de-prix")+(cat?"?cat="+cat:"")} text={t.dropsTitle} labels={{share:t.share, whatsapp:t.shareWhatsapp,facebook:t.shareFacebook,copy:t.copyLink,copied:t.copied}}/>
-        <h2 className="mt-3 text-lg font-semibold md:text-xl">{ar?"أكبر انخفاض بالدينار خلال 7 أيام":"Les plus fortes baisses en dinars sur 7 jours"}</h2>
+        <h2 className="pm-display mt-3 text-[1.5rem] md:text-[1.9rem]">{ar?"أكبر انخفاض بالدينار خلال 7 أيام":"Les plus fortes baisses en dinars sur 7 jours"}</h2>
         <p className="mb-4 text-sm text-ink-soft">{ar?"نقارن أقل سعر مسجّل منذ أسبوع بأقل سعر متوفر لدى متجرين على الأقل دون التوصيل.":"Écart entre le minimum relevé il y a 7 jours et le dernier minimum hors livraison. Au moins deux boutiques en stock, vérifiées depuis moins de 72 h."}</p>
         {drops.length ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
             {drops.map((d) => (
               <Card key={d.p.id} href={lp(lang, `/produit/${d.p.slug}`)} images={d.p.images} brand={d.p.brand} title={d.p.title} price={d.now} was={d.before} pct={d.pct} shop={getShop(d.p.offers.find((o) => o.inStock)?.shop || "")?.name || ""} lang={lang} />
             ))}
@@ -104,9 +104,9 @@ export default async function Drops({ params, searchParams }: { params: Promise<
       </section>
 
       <section className="pt-10">
-        <h2 className="text-lg font-semibold md:text-xl">{t.promosTitle} · {ar?"حسب النسبة":"par pourcentage"}</h2>
+        <h2 className="pm-display text-[1.5rem] md:text-[1.9rem]">{t.promosTitle} · {ar?"حسب النسبة":"par pourcentage"}</h2>
         <p className="mb-4 text-sm text-ink-soft">{t.promosSub}</p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
           {list.map((x) => (
             <Card key={x.p.id} href={lp(lang, `/produit/${x.p.slug}`)} images={x.p.images} brand={x.p.brand} title={x.p.title} price={x.offer.price} was={x.offer.regular!} pct={x.pct} shop={getShop(x.offer.shop)?.name || x.offer.shop} lang={lang} />
           ))}

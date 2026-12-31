@@ -22,7 +22,7 @@ export default async function Guides({ params }: { params: Promise<{ lang: Lang 
   return (
     <div className="mx-auto max-w-7xl px-4 py-5">
       <Breadcrumbs lang={lang} items={[{ name: t.home, path: "/" }, { name: t.guidesNav }]} />
-      <h1 className="text-2xl font-semibold md:text-[28px]">{t.guidesTitle}</h1>
+      <h1 className="pm-display text-[1.75rem] leading-[1.1] md:text-[2.6rem]">{t.guidesTitle}</h1>
       <p className="mt-1 max-w-3xl text-ink-soft">{t.guidesIntro}</p>
       <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {GUIDES.map((g) => {

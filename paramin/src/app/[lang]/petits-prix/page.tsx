@@ -45,7 +45,7 @@ export default async function Page({params}: Props) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6">
       <header className="rounded-3xl bg-brand-tint p-5 sm:p-8">
-        <h1 className="text-2xl font-bold text-brand-deep sm:text-3xl">{title}</h1>
+        <h1 className="pm-display text-[1.75rem] leading-[1.1] md:text-[2.6rem]">{title}</h1>
         <p className="my-3 max-w-3xl text-sm leading-relaxed">{description}</p>
         <ShareButtons url={abs(lang, path)} text={title} labels={{ share: t.share, whatsapp: t.shareWhatsapp, facebook: t.shareFacebook, copy: t.copyLink, copied: t.copied }} />
       </header>

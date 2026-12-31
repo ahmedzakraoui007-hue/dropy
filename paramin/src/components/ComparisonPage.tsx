@@ -45,7 +45,7 @@ export default async function ComparisonPage({
   return (
     <div className="mx-auto max-w-5xl px-4 pt-5 pb-28">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h1 className="text-xl font-bold tracking-tight text-ink md:text-3xl">
+        <h1 className="pm-display text-[1.75rem] leading-[1.1] md:text-[2.6rem]">
           {category
             ? t.catNames[category]
             : ar
@@ -69,8 +69,8 @@ export default async function ComparisonPage({
         </Link>
       </div>
       {!category && (
-        <nav className="mb-4 flex gap-2 overflow-x-auto pb-1 text-sm font-semibold">
-          {campaigns.map(id => <Link key={id} prefetch={false} href={lp(lang, "/comparer/" + id)} className="shrink-0 rounded-full border border-line bg-paper px-4 py-3 text-brand-deep hover:bg-brand-tint">{t.catNames[id]}</Link>)}
+        <nav className="scrollbar-none mb-4 flex gap-2 overflow-x-auto pb-1 text-sm font-semibold">
+          {campaigns.map(id => <Link key={id} prefetch={false} href={lp(lang, "/comparer/" + id)} className="shrink-0 rounded-md border-2 border-line bg-paper px-4 py-2.5 hover:border-ink">{t.catNames[id]}</Link>)}
         </nav>
       )}
       <BasketReturn lang={lang} floating />

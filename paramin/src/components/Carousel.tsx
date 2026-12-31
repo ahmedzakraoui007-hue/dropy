@@ -33,19 +33,19 @@ export default function Carousel({ children, prev, next, label, tone = "brand" }
     el.scrollBy({ left: dir * (rtl ? -1 : 1) * el.clientWidth * 0.85, behavior: "smooth" });
   };
 
-  const btn = tone === "deal" ? "bg-deal text-white hover:bg-[#a33608]" : tone === "ink" ? "bg-ink text-white hover:bg-black" : "bg-brand text-white hover:bg-brand-deep";
+  const btn = tone === "deal" ? "bg-deal text-white hover:bg-ink" : tone === "ink" ? "bg-ink text-white hover:bg-black" : "bg-brand text-white hover:bg-brand-deep";
 
   return (
     <div className="relative">
-      <ul ref={track} aria-label={label} className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-2 md:mx-0 md:px-0">
+      <ul ref={track} aria-label={label} className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-4 pb-2 md:mx-0 md:px-0">
         {Children.map(children, (c) => (
-          <li className="w-[44%] shrink-0 snap-start sm:w-[31%] lg:w-[calc((100%-60px)/6)]">{c}</li>
+          <li className="w-[44%] shrink-0 snap-start sm:w-[31%] lg:w-[calc((100%-80px)/6)]">{c}</li>
         ))}
       </ul>
-      <button type="button" onClick={() => go(-1)} disabled={edge.start} aria-label={prev} className={`absolute -start-4 top-[38%] hidden h-11 w-11 place-items-center rounded-full shadow-lg transition disabled:pointer-events-none disabled:opacity-0 md:grid ${btn}`}>
+      <button type="button" onClick={() => go(-1)} disabled={edge.start} aria-label={prev} className={`absolute -start-4 top-[38%] hidden h-11 w-11 place-items-center rounded-lg transition disabled:pointer-events-none disabled:opacity-0 md:grid ${btn}`}>
         <ChevronLeft className="h-5 w-5 rtl:rotate-180" />
       </button>
-      <button type="button" onClick={() => go(1)} disabled={edge.end} aria-label={next} className={`absolute -end-4 top-[38%] hidden h-11 w-11 place-items-center rounded-full shadow-lg transition disabled:pointer-events-none disabled:opacity-0 md:grid ${btn}`}>
+      <button type="button" onClick={() => go(1)} disabled={edge.end} aria-label={next} className={`absolute -end-4 top-[38%] hidden h-11 w-11 place-items-center rounded-lg transition disabled:pointer-events-none disabled:opacity-0 md:grid ${btn}`}>
         <ChevronRight className="h-5 w-5 rtl:rotate-180" />
       </button>
     </div>
