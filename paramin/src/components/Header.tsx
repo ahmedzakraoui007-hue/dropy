@@ -22,7 +22,7 @@ export default function Header({ lang }: { lang: Lang }) {
         <Link href={lp(lang, "/")} prefetch={false} aria-label="Paramini" className="shrink-0">
           <Logo className="max-[345px]:[&>span]:text-[18px]" />
         </Link>
-        <HideOnHome>
+        <HideOnHome until="hero-search">
           <div className="order-3 w-full md:order-none md:max-w-2xl md:flex-1">
             <Suspense fallback={<SearchBox lang={lang} labels={searchLabels(t)} />}>
               <HeaderSearch lang={lang} labels={searchLabels(t)} />

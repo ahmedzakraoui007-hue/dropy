@@ -104,7 +104,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
           <p className="max-w-md text-base leading-relaxed text-white/90 sm:text-lg">
             {ar ? `نفس المنتج، ${s.shops} بارافارماسي. شوف شكون يبيع أرخص قبل ما تشري.` : `Le même produit, ${s.shops} parapharmacies tunisiennes. Voyez qui le vend le moins cher avant d’acheter.`}
           </p>
-          <div className="relative z-10 min-w-0 text-ink">
+          <div id="hero-search" className="relative z-10 min-w-0 text-ink">
             <SearchBox lang={lang} labels={searchLabels(t, true)} size="lg" />
           </div>
         </div>

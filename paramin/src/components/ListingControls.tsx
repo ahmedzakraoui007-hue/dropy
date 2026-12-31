@@ -64,7 +64,7 @@ export default function ListingControls({ filterLabel, activeCount, sortLabel, c
         <div className="absolute end-0 top-full z-20 mt-1 min-w-full rounded-md border border-line bg-paper p-1 shadow-md sm:min-w-44">{sorting}</div>
       </details>
       <aside id={id} aria-label={filterLabel} onClick={filterUsed}
-        className={`col-span-2 min-w-0 rounded-md border border-line bg-linen p-3 sm:p-4 lg:sticky lg:top-32 lg:col-span-1 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block lg:max-h-[calc(100dvh-9rem)] lg:overflow-y-auto ${open ? "" : "hidden"}`}>
+        className={`col-span-2 min-w-0 rounded-md border border-line bg-linen p-3 sm:p-4 lg:sticky lg:top-32 lg:col-span-1 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block lg:max-h-[calc(100dvh-9rem)] lg:overflow-y-auto lg:border-0 lg:bg-paper lg:p-0 lg:pe-4 lg:[scrollbar-width:thin] ${open ? "" : "hidden"}`}>
         {filters}
       </aside>
       <div className="col-span-2 min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-2">{children}</div>

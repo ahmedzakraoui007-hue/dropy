@@ -1,13 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { ExternalLink } from "lucide-react";
 
 export type RulerOffer = { shop: string; name: string; price: number };
 
 const dt = (n: number) => n.toFixed(3).replace(".", ",");
 
-export default function PriceRuler({ offers, ar, sweep = false, go }: { offers: RulerOffer[]; ar: boolean; sweep?: boolean; go?: string }) {
+export default function PriceRuler({ offers, ar, sweep = false, big = false, onPick }: { offers: RulerOffer[]; ar: boolean; sweep?: boolean; big?: boolean; onPick?: (index: number) => void }) {
   const [active, setActive] = useState(0);
   const track = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
@@ -32,7 +31,10 @@ export default function PriceRuler({ offers, ar, sweep = false, go }: { offers: 
     return stop;
   }, [sweep, count, stop]);
 
-  if (count < 2 || max - min < 0.05) return null;
+  useEffect(() => onPick?.(active), [active, onPick]);
+
+  if (!count) return null;
+  const flat = count < 2 || max - min < 0.05;
   const now = offers[Math.min(active, count - 1)];
   const pos = at(now.price);
   const cheapest = now.price - min < 0.001;
@@ -59,19 +61,19 @@ export default function PriceRuler({ offers, ar, sweep = false, go }: { offers: 
 
   return (
     <div className="select-none">
-      <div className="relative h-[4.6rem]">
+      <div className={`relative ${big ? "h-[6.1rem]" : "h-[4.6rem]"}`}>
         <div
-          className={`absolute bottom-0 flex h-[4.25rem] w-max max-w-[15rem] flex-col justify-center px-3.5 ${cheapest ? "bg-sun text-ink" : "bg-ink text-paper"}`}
+          className={`absolute bottom-0 flex w-max flex-col justify-center ${big ? "h-[5.75rem] max-w-[18rem] px-4" : "h-[4.25rem] max-w-[15rem] px-3.5"} ${cheapest ? "bg-sun text-ink" : "bg-ink text-paper"}`}
           style={{ [ar ? "right" : "left"]: `${pos}%`, transform: `translateX(${ar ? pos : -pos}%)` }}
         >
-          <bdi className="num whitespace-nowrap text-2xl font-extrabold leading-none tracking-tight">{dt(now.price)} {cur}</bdi>
-          <span className="mt-1.5 flex gap-2 whitespace-nowrap text-[13px] leading-none">
+          <bdi className={`num whitespace-nowrap font-extrabold leading-none tracking-tight ${big ? "text-[2.6rem]" : "text-2xl"}`}>{dt(now.price)} {cur}</bdi>
+          <span className={`mt-1.5 flex gap-2 whitespace-nowrap leading-tight ${big ? "text-[15px]" : "text-[13px]"}`}>
             <span className="truncate font-medium" dir="ltr">{now.name}</span>
             {!cheapest && <bdi className="num font-bold text-sun">+{dt(now.price - min)}</bdi>}
           </span>
         </div>
       </div>
-      <div
+      {!flat && <><div
         ref={track}
         role="slider"
         tabIndex={0}
@@ -96,9 +98,8 @@ export default function PriceRuler({ offers, ar, sweep = false, go }: { offers: 
       </div>
       <div className="mt-2 flex items-start justify-between gap-3 text-sm text-ink-soft">
         <span>{ar ? "الأرخص" : "Le moins cher"} <bdi className="num block font-bold text-ink">{dt(min)} {cur}</bdi></span>
-        {go && <a href={go + now.shop} target="_blank" rel="nofollow sponsored noopener" className="inline-flex min-h-11 min-w-0 items-center gap-1.5 font-semibold text-brand underline underline-offset-4"><span className="truncate">{ar ? "شوف عند" : "Voir chez"} <bdi>{now.name}</bdi></span><ExternalLink aria-hidden className="size-4 shrink-0" /></a>}
         <span className="text-end">{ar ? "الأغلى" : "Le plus cher"} <bdi className="num block font-bold text-ink">{dt(max)} {cur}</bdi></span>
-      </div>
+      </div></>}
     </div>
   );
 }

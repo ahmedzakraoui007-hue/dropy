@@ -12,7 +12,7 @@ import Link from "next/link";
 import { findByEan } from "@/lib/catalog";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { ExternalLink, Gift } from "lucide-react";
-import PriceRuler from "@/components/PriceRuler";
+import DecisionPanel, { type Choice } from "@/components/DecisionPanel";
 import ShopAvatar from "@/components/ShopAvatar";
 import StickyBuy from "@/components/StickyBuy";
 import FavButton from "@/components/FavButton";
@@ -150,6 +150,19 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
   const url = abs(lang, `/produit/${p.slug}`);
   const productGuides = guidesForProduct(p);
 
+  const shipNote = (shop: string) => {
+    const d = ship.get(shop);
+    if (d?.total != null) return d.ship ? t.shipTotal(fmt(d.total)) : t.shipFree;
+    return shop === "mypharmacy" ? (lang === "ar" ? "مصاريف التوصيل تظهر في سلّة MyPharmacy" : "Livraison calculée dans le panier MyPharmacy") : shop === "soinbeaute" ? (lang === "ar" ? "التوصيل حسب المنطقة عند الطلب" : "Livraison selon la région, précisée à la commande") : t.unknownFee;
+  };
+  const plainChoices: Choice[] = inStock.map((o) => ({ shop: o.shop, name: shopName(o.shop), price: o.price, note: shipNote(o.shop), checked: checked(o.checkedAt) })).sort((a, b) => a.price - b.price);
+  const deliveredChoices: Choice[] = inStock.flatMap((o) => {
+    const d = ship.get(o.shop);
+    if (d?.total == null) return [];
+    const fee = d.ship ? (lang === "ar" ? `المنتج ${fmt(o.price)} + التوصيل ${fmt(d.ship)} ${cur}` : `Produit ${fmt(o.price)} + livraison ${fmt(d.ship)} ${cur}`) : t.shipFree;
+    return [{ shop: o.shop, name: shopName(o.shop), price: d.total, note: fee, checked: checked(o.checkedAt) }];
+  }).sort((a, b) => a.price - b.price);
+
   const extras = (
     <>
           <div className="mt-4">
@@ -266,40 +279,13 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
 
           {cheapest ? (
             <div id="best-price" className="col-span-full mt-4 border-t-[3px] border-ink pt-4 md:mt-6 md:pt-5">
-              <p className="text-sm text-ink-soft">
-                {t.bestPrice} {t.at} <Link prefetch={false} href={lp(lang, "/paras/" + cheapest.shop)} className="font-medium text-ink underline underline-offset-4">{shopName(cheapest.shop)}</Link>
-              </p>
               {priceWarning && <p className="my-2 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">{lang==="ar"?"السعر أقل بكثير من المتاجر الأخرى. تثبّت من السعر والحجم لدى البائع.":"Prix nettement plus bas qu’ailleurs. Vérifiez le montant et le format chez le vendeur."}</p>}
-              <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <p className="pt-1 text-[clamp(2.3rem,4vw,3.2rem)] font-extrabold leading-none tracking-tight"><bdi className="num box-decoration-clone bg-sun px-2">{fmt(cheapest.price)} {cur}</bdi></p>
-                  <p className="mt-2 text-sm text-ink-soft">{ship.get(cheapest.shop)?.total == null ? (cheapest.shop==="mypharmacy" ? (lang==="ar"?"مصاريف التوصيل تظهر في سلّة MyPharmacy":"Livraison calculée dans le panier MyPharmacy") : cheapest.shop==="soinbeaute" ? (lang==="ar"?"التوصيل حسب المنطقة عند الطلب":"Livraison selon la région, précisée à la commande") : t.unknownFee) : t.shipTotal(fmt(ship.get(cheapest.shop)?.total))}</p>
-                  <p className="mt-1 text-xs text-ink-soft">{checked(cheapest.checkedAt)}</p>
-                  {atLow && <p className="mt-2 text-sm font-semibold text-brand-deep">{t.recentLow}</p>}
-                  {ppu ? (
-                    <p className="mt-1.5 text-xs text-ink-soft num">
-                      {fmt(ppu.value)} {cur} {t.perUnit[ppu.unit]}
-                    </p>
-                  ) : null}
-                </div>
-                <a href={`/go/${p.id}/${cheapest.shop}`} rel="nofollow sponsored noopener" target="_blank" className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-lg bg-brand px-6 py-3 text-lg font-bold sm:w-auto text-paper hover:bg-brand-deep">
-                  {t.buyAt(shopName(cheapest.shop))} <ExternalLink className="h-4 w-4" />
-                </a>
+              <DecisionPanel key={p.id} product={p.id} base={lp(lang, "/paras/")} plain={plainChoices} delivered={deliveredChoices} ar={lang === "ar"} />
+              <div className="mt-3 flex flex-wrap items-center gap-x-5 text-sm text-ink-soft">
+                {inStock.length > 1 && <a className="inline-flex min-h-11 items-center font-semibold text-brand underline underline-offset-4" href="#offres">{t.offerCount(inStock.length)}</a>}
+                {ppu ? <span className="num">{fmt(ppu.value)} {cur} {t.perUnit[ppu.unit]}</span> : null}
+                {atLow && <strong className="text-brand-deep">{t.recentLow}</strong>}
               </div>
-              {bestKnown && bestKnown.shop !== cheapest.shop && (
-                <a href={"/go/" + p.id + "/" + bestKnown.shop} target="_blank" rel="nofollow sponsored noopener"
-                  className="mt-4 flex items-center justify-between gap-3 bg-brand-tint px-4 py-3 text-brand-deep hover:underline">
-                  <span>
-                    <span className="block text-sm">{t.knownBest}</span>
-                    <strong>{shopName(bestKnown.shop)} · <bdi>{fmt(bestKnown.total)} {cur}</bdi></strong>
-                  </span>
-                  <ExternalLink className="size-5 shrink-0" aria-hidden />
-                </a>
-              )}
-              {inStock.length > 1 && <div className="mt-6">
-                <PriceRuler offers={inStock.map((o) => ({ shop: o.shop, name: shopName(o.shop), price: o.price })).sort((a, b) => a.price - b.price)} ar={lang === "ar"} go={`/go/${p.id}/`} />
-                <a className="mt-1 inline-flex min-h-11 items-center font-semibold text-brand underline underline-offset-4" href="#offres">{t.offerCount(inStock.length)}</a>
-              </div>}
               {giftDeal ? (
                 <p className="mt-3 flex items-start gap-2 rounded-lg bg-deal-tint px-3 py-2 text-sm font-medium text-deal">
                   <Gift className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
