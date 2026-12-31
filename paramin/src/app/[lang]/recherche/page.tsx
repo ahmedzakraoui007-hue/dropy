@@ -26,5 +26,6 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     const q = sp.q;
     after(() => rpc("paramin_track_search", { p_q: q, p_results: search({ q, perPage: 1 }).total }).catch(() => {}));
   }
-  return <Results lang={lang} basePath="/recherche" params={sp} title={sp.q ? `« ${sp.q} »` : t.search} />;
+  const title = sp.q ? (lang === "ar" ? `نتائج البحث عن « ${sp.q} »` : `Résultats pour « ${sp.q} »`) : t.search;
+  return <Results lang={lang} basePath="/recherche" params={sp} title={title} />;
 }

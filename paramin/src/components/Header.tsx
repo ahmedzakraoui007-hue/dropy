@@ -5,6 +5,7 @@ import { lp, type Lang } from "@/lib/site";
 import { CATEGORY_IDS, megaMenu } from "@/lib/catalog";
 import Logo from "./Logo";
 import SearchBox from "./SearchBox";
+import HeaderSearch from "./HeaderSearch";
 import HideOnHome from "./HideOnHome";
 import CatalogMenu from "./CatalogMenu";
 import LangSwitch from "./LangSwitch";
@@ -23,7 +24,9 @@ export default function Header({ lang }: { lang: Lang }) {
         </Link>
         <HideOnHome>
           <div className="order-3 w-full md:order-none md:max-w-2xl md:flex-1">
-            <SearchBox lang={lang} labels={searchLabels(t)} />
+            <Suspense fallback={<SearchBox lang={lang} labels={searchLabels(t)} />}>
+              <HeaderSearch lang={lang} labels={searchLabels(t)} />
+            </Suspense>
           </div>
         </HideOnHome>
         <nav className="ms-auto flex items-center gap-0 min-[360px]:gap-1 sm:gap-4 text-sm">
@@ -77,10 +80,12 @@ export default function Header({ lang }: { lang: Lang }) {
       <HideOnHome mobileOnly>
         <CatalogMenu
           label={lang === "ar" ? "أقسام البارافارماسي" : "Rayons parapharmacie"}
+          allLabel={lang === "ar" ? "كل الأقسام" : "Tous les rayons"}
+          closeLabel={lang === "ar" ? "إغلاق الأقسام" : "Fermer les rayons"}
           expandLabel={lang === "ar" ? "اعرض الماركات" : "Afficher les marques"}
           featuredLabel={t.menuBrands}
           brandsHref={lp(lang, "/marques")}
-          brandsLabel={t.allBrands}
+          brandsLabel={lang === "ar" ? "الماركات" : "Marques"}
           items={CATEGORY_IDS.filter((category) => category !== "autres" && menu[category]?.count).map((category) => ({
             id: category,
             title: t.catNames[category],
