@@ -18,7 +18,7 @@ export default function Header({ lang }: { lang: Lang }) {
   return (
     <header className="relative z-40 bg-paper shadow-[0_1px_0_var(--color-line)] md:sticky md:top-0">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-1 gap-y-2.5 px-3 py-3 sm:gap-x-6 sm:px-4">
-        <Link href={lp(lang, "/")} aria-label="Paramini" className="shrink-0">
+        <Link href={lp(lang, "/")} prefetch={false} aria-label="Paramini" className="shrink-0">
           <Logo className="max-[345px]:[&>span]:text-[18px]" />
         </Link>
         <HideOnHome>
@@ -27,20 +27,20 @@ export default function Header({ lang }: { lang: Lang }) {
           </div>
         </HideOnHome>
         <nav className="ms-auto flex items-center gap-0 min-[360px]:gap-1 sm:gap-4 text-sm">
-          <Link href={lp(lang, "/baisses-de-prix")} className="hidden font-medium text-deal hover:underline md:inline">
+          <Link href={lp(lang, "/baisses-de-prix")} prefetch={false} className="hidden font-medium text-deal hover:underline md:inline">
             {t.dropsNav}
           </Link>
           <Link href={lp(lang,"/suivi")} prefetch={false} className="hidden font-medium text-brand lg:inline">{lang==="ar"?"متابعة":"Suivi"}</Link>
-          <Link href={lp(lang, "/guides")} className="hidden text-ink-soft hover:text-ink lg:inline">
+          <Link href={lp(lang, "/guides")} prefetch={false} className="hidden text-ink-soft hover:text-ink lg:inline">
             {t.guidesNav}
           </Link>
-          <Link href={lp(lang, "/paras")} className="hidden text-ink-soft hover:text-ink lg:inline">
+          <Link href={lp(lang, "/paras")} prefetch={false} className="hidden text-ink-soft hover:text-ink lg:inline">
             {t.paras}
           </Link>
-          <Link href={lp(lang, "/ajouter-ma-para")} className="hidden text-ink-soft hover:text-ink sm:inline">
+          <Link href={lp(lang, "/ajouter-ma-para")} prefetch={false} className="hidden text-ink-soft hover:text-ink sm:inline">
             {t.addPara}
           </Link>
-          <Link href={lp(lang, "/scanner")} aria-label={t.scanNav} title={t.scanNav} className="grid h-11 w-11 place-items-center rounded-full text-ink-soft hover:bg-mist hover:text-brand">
+          <Link href={lp(lang, "/scanner")} prefetch={false} aria-label={t.scanNav} title={t.scanNav} className="grid h-11 w-11 place-items-center rounded-full text-ink-soft hover:bg-mist hover:text-brand">
             <ScanBarcode className="h-5 w-5" aria-hidden />
           </Link>
           <FavLink href={lp(lang, "/favoris")} label={t.addHint} />

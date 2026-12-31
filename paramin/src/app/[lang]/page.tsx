@@ -123,15 +123,15 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
               ["/marques", lang === "ar" ? "الماركات" : "Marques"],
               ["/paras", lang === "ar" ? "المتاجر" : "Paras"]
             ].map(([href,label]) => <Link prefetch={false} className="shrink-0 rounded-full px-1.5 py-2 sm:px-3 text-brand-deep underline underline-offset-4 hover:bg-brand-tint" key={href} href={lp(lang, href)}>{label}</Link>)}
-            <Link className="hidden rounded-full bg-white px-3 py-2 font-semibold text-brand-deep sm:block" href={lp(lang,"/scanner")}>{t.shortScan}</Link>
+            <Link prefetch={false} className="hidden rounded-full bg-white px-3 py-2 font-semibold text-brand-deep sm:block" href={lp(lang,"/scanner")}>{t.shortScan}</Link>
           </nav>
         </div>
         {ex && exStock.length >= 2 ? (
-          <Link href={lp(lang, `/produit/${ex.slug}`)} className="group relative hidden sm:block rounded-2xl border border-line bg-paper p-4 sm:p-4 shadow-[0_18px_40px_-20px_rgba(6,122,52,0.45)] transition hover:shadow-xl">
+          <Link prefetch={false} href={lp(lang, `/produit/${ex.slug}`)} className="group relative hidden sm:block rounded-2xl border border-line bg-paper p-4 sm:p-4 shadow-[0_18px_40px_-20px_rgba(6,122,52,0.45)] transition hover:shadow-xl">
             <p className="text-xs font-semibold uppercase tracking-wide text-brand">{t.exampleTitle}</p>
             <div className="mt-3 flex items-center gap-4">
               <span className="h-16 w-16 shrink-0 sm:h-20 sm:w-20">
-                <ProductImage images={ex.images} alt={ex.title} lazy={false} priority className="h-full w-full object-contain" />
+                <ProductImage images={ex.images} alt={ex.title} className="h-full w-full object-contain" />
               </span>
               <span className="min-w-0">
                 <span className="block text-xs uppercase text-ink-soft">{ex.brand}</span>
@@ -162,7 +162,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
       {demand.length>0 && <section className="pt-6" aria-labelledby="picks">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 id="picks" className="text-xl font-bold tracking-tight sm:text-2xl">{lang==="ar"?"قارن الأسعار":"Prix à comparer"}</h2>
-          <Link href={lp(lang,"/baisses-de-prix")} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-deep">{lang==="ar"?"انخفاضات الأسعار":"Baisses de prix"}<ChevronRight className="size-4 rtl:rotate-180"/></Link>
+          <Link prefetch={false} href={lp(lang,"/baisses-de-prix")} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-deep">{lang==="ar"?"انخفاضات الأسعار":"Baisses de prix"}<ChevronRight className="size-4 rtl:rotate-180"/></Link>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:gap-5">
           {demand.slice(0,4).map((p,i)=><ProductCard key={p.id} p={p} lang={lang} t={t} priority={i<2}/>)}
