@@ -22,10 +22,10 @@ export function OfferOrder({ totals, labels, children, ar }: {
   return (
     <Order.Provider value={indices}>
       {totals.length > 1 && totals.some(value => value != null) && <div className="my-4">
-        <div className="grid max-w-md grid-cols-2 rounded-lg border-2 border-ink p-0.5">
+        <div className="flex flex-wrap gap-2">
           {[false, true].map(total => (
             <button disabled={!ready} key={String(total)} type="button" aria-pressed={total === delivered}
-              className="rounded-md px-2 py-2.5 text-sm font-semibold aria-pressed:bg-ink aria-pressed:text-paper"
+              className="min-h-11 rounded-full border border-line px-4 text-[15px] font-semibold hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper"
               onClick={() => setDelivered(total)}>
               {total ? labels.total : labels.price}
             </button>
@@ -34,7 +34,7 @@ export function OfferOrder({ totals, labels, children, ar }: {
         {delivered && <p className="mt-2 text-sm text-ink-soft">{labels.help}</p>}
       </div>}
       <Limit.Provider value={all||totals.length<=6?Infinity:6}>{children}</Limit.Provider>
-      {totals.length>6&&<button disabled={!ready} type="button" className="my-4 w-full rounded-lg border-2 border-ink py-3 font-semibold hover:bg-ink hover:text-paper" aria-expanded={all} onClick={()=>expand(!all)}>{ar?all?"عرض أقل":"عرض كل العروض":all?"Réduire la liste":"Voir toutes les offres"} · {totals.length}</button>}
+      {totals.length>6&&<button disabled={!ready} type="button" className="my-4 w-full rounded-lg border border-ink py-3 font-semibold hover:bg-ink hover:text-paper" aria-expanded={all} onClick={()=>expand(!all)}>{ar?all?"عرض أقل":"عرض كل العروض":all?"Réduire la liste":"Voir toutes les offres"} · {totals.length}</button>}
     </Order.Provider>
   );
 }

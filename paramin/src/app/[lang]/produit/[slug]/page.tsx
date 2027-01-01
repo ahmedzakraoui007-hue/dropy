@@ -235,8 +235,8 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
         ]}
       />
 
-      <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-2 md:gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-10 [&>*]:min-w-0">
-        <div className="mx-auto aspect-square w-full max-w-[240px] overflow-hidden bg-paper md:max-w-none md:border-b-[3px] md:border-ink md:p-6">
+      <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-2 md:gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-10 [&>*]:min-w-0">
+        <div className="mx-auto aspect-square w-full max-w-[240px] overflow-hidden rounded-xl bg-paper md:max-w-none md:border md:border-line md:p-3">
           <PhotoZoom key={p.id} images={p.images} title={p.title} ar={lang==="ar"}/>
         </div>
 
@@ -248,7 +248,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
             </Link>
           ) : null}
           <Remember brand={p.brand || undefined} brandSlug={p.brandSlug || undefined} slug={p.slug} title={p.title}/>
-          <h1 dir="auto" className="pm-display mt-1 break-words text-[1.35rem] leading-[1.15] md:text-[clamp(1.9rem,3vw,2.6rem)]">{p.title}</h1>
+          <h1 dir="auto" className="pm-display mt-1 break-words text-[1.35rem] leading-[1.15] md:text-[clamp(1.6rem,2.6vw,2.1rem)]">{p.title}</h1>
           {comparison && comparison.id !== p.id && comparable > 1 && (
             <Link prefetch={false} href={lp(lang, "/produit/" + comparison.slug)} className="mt-3 block rounded-xl bg-brand-tint p-3 text-sm font-semibold text-brand-deep hover:underline">
               {lang === "ar" ? "منتج مشابه" : "Référence similaire"} · <bdi>{comparison.title}</bdi> · {t.offerCount(comparable)}
@@ -278,7 +278,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
           </p>
 
           {cheapest ? (
-            <div id="best-price" className="col-span-full mt-4 border-t-[3px] border-ink pt-4 md:mt-6 md:pt-5">
+            <div id="best-price" className="col-span-full mt-4 md:mt-5">
               {priceWarning && <p className="my-2 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">{lang==="ar"?"السعر أقل بكثير من المتاجر الأخرى. تثبّت من السعر والحجم لدى البائع.":"Prix nettement plus bas qu’ailleurs. Vérifiez le montant et le format chez le vendeur."}</p>}
               <DecisionPanel key={p.id} product={p.id} base={lp(lang, "/paras/")} plain={plainChoices} delivered={deliveredChoices} ar={lang === "ar"} />
               <div className="mt-3 flex flex-wrap items-center gap-x-5 text-sm text-ink-soft">
@@ -309,11 +309,11 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
       </div>
 
       <section className="mt-10" aria-labelledby="offres">
-        <h2 id="offres" className="pm-display scroll-mt-40 text-[1.6rem] md:text-[2.1rem]">
+        <h2 id="offres" className="pm-display scroll-mt-40 text-[1.45rem] md:text-[1.75rem]">
           {t.offersTitle} <span className="block text-sm font-normal tracking-normal text-ink-soft">{t.offersSub(shown.length)}</span>
         </h2>
         <OfferOrder ar={lang==="ar"} totals={inStock.map(o => ship.get(o.shop)?.total ?? null)} labels={{ price: t.bareSort, total: t.deliveredSort, help: t.sortHelp }}>
-        <ul className="mt-4 divide-y divide-line border-y-[3px] border-ink">
+        <ul className="mt-4 divide-y divide-line border-y border-line">
           <OrderedRows>{shown.map((o) => {
             const best = o.inStock && o === cheapest;
             const d = ship.get(o.shop);
@@ -321,14 +321,14 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
             const delta = cheapest && o.inStock ? o.price - cheapest.price : null;
             const fastest = o.inStock && bestDelivered && bestDelivered.shop === o.shop && !best;
             return (
-              <li key={o.shop} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-1 py-4 sm:px-3 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_8.5rem_10.5rem] ${best ? "bg-brand-tint" : ""}`}>
+              <li key={o.shop} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-1 py-3.5 sm:px-3 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_8.5rem_10.5rem] ${best ? "rounded-lg bg-brand-tint" : ""}`}>
                 <div className="flex min-w-0 items-center gap-3">
                   <ShopAvatar id={o.shop} name={shopName(o.shop)} size={40} />
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                       <span className="text-base font-bold leading-tight">{shopName(o.shop)}</span>
                       {settings[o.shop]?.partner ? <span className="whitespace-nowrap text-xs font-medium text-brand">{pt.partnerBadge}</span> : null}
-                      {best ? <span className="bg-sun px-1.5 py-0.5 text-xs font-bold">{t.cheapest}</span> : null}
+                      {best ? <span className="rounded bg-brand-deep px-1.5 py-0.5 text-xs font-bold text-paper">{t.cheapest}</span> : null}
                       {fastest ? <span className="bg-brand px-1.5 py-0.5 text-xs font-bold text-paper">{t.cheapestDelivered}</span> : null}
                     </p>
                     <p className="mt-0.5 text-[13px] text-ink-soft">
@@ -349,7 +349,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
                     {d.ship && sh.freeFrom != null ? <span className="block text-xs">{sh.strict ? (lang==="ar" ? "توصيل مجاني فوق 100 د.ت" : "Offerte au-delà de 100 DT") : t.shipFreeFrom(Number.isInteger(sh.freeFrom) ? String(sh.freeFrom) : fmt(sh.freeFrom))}</span> : null}
                   </> : null}
                 </div>
-                {o.inStock ? <a href={`/go/${p.id}/${o.shop}`} rel="nofollow sponsored noopener" target="_blank" aria-label={t.buyAt(shopName(o.shop))} className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-[15px] font-bold md:order-4 ${best ? "bg-brand text-paper hover:bg-brand-deep" : "border-2 border-ink hover:bg-ink hover:text-paper"}`}>
+                {o.inStock ? <a href={`/go/${p.id}/${o.shop}`} rel="nofollow sponsored noopener" target="_blank" aria-label={t.buyAt(shopName(o.shop))} className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-[15px] font-bold md:order-4 ${best ? "bg-brand text-paper hover:bg-brand-deep" : "bg-ink text-paper hover:bg-brand"}`}>
                   {t.seeOffer} <ExternalLink className="size-4" aria-hidden />
                 </a> : <span className="md:order-4" />}
                 {o.gift ? (
@@ -460,7 +460,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
 
       {similar.length ? (
         <section className="mt-10">
-          <h2 className="pm-display mb-5 text-[1.6rem] md:text-[2.1rem]">{t.similar}</h2>
+          <h2 className="pm-display mb-5 text-[1.45rem] md:text-[1.75rem]">{t.similar}</h2>
           <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
             {similar.map((x) => (
               <ProductCard key={x.id} p={x} t={t} lang={lang} />

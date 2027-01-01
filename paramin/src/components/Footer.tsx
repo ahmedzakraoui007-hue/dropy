@@ -16,10 +16,10 @@ export default function Footer({ lang }: { lang: Lang }) {
   const col = "space-y-1.5 text-sm text-white/75";
   const head = "mb-3 text-sm font-semibold text-white";
   return (
-    <footer className="mt-16 bg-brand-deep text-white">
+    <footer className="mt-16 bg-ink text-white">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
         <div className="space-y-3">
-          <Logo className="[&_path]:fill-sun [&_span]:!text-white" />
+          <Logo className="[&_path]:fill-[#6fd49b] [&_span]:!text-white" />
           <p className="max-w-xs text-sm leading-relaxed text-white/75">{t.footerAbout}</p>
           <p className="text-xs text-white/75">
             {t.footerUpdated} {fmtDate(s.generatedAt, lang)}
@@ -48,7 +48,7 @@ export default function Footer({ lang }: { lang: Lang }) {
               </li>
             ))}
             <li>
-              <Link href={lp(lang, "/marques")} className="font-medium text-sun hover:underline">
+              <Link href={lp(lang, "/marques")} className="font-medium text-[#8fe3b3] hover:underline">
                 {t.allBrands}
               </Link>
             </li>
@@ -58,7 +58,7 @@ export default function Footer({ lang }: { lang: Lang }) {
           <p className={head}>{t.guidesNav}</p>
           <ul className={col}>
             <li>
-              <Link href={lp(lang, "/baisses-de-prix")} className="font-medium text-sun hover:underline">
+              <Link href={lp(lang, "/baisses-de-prix")} className="font-medium text-[#8fe3b3] hover:underline">
                 {t.dropsNav}
               </Link>
             </li>
@@ -70,7 +70,7 @@ export default function Footer({ lang }: { lang: Lang }) {
               </li>
             ))}
             <li>
-              <Link href={lp(lang, "/guides")} className="font-medium text-sun hover:underline">
+              <Link href={lp(lang, "/guides")} className="font-medium text-[#8fe3b3] hover:underline">
                 {t.guidesNav}
               </Link>
             </li>
@@ -97,7 +97,7 @@ export default function Footer({ lang }: { lang: Lang }) {
               </li>
             ))}
             <li>
-              <Link href={lp(lang, "/ajouter-ma-para")} className="font-medium text-sun hover:underline">
+              <Link href={lp(lang, "/ajouter-ma-para")} className="font-medium text-[#8fe3b3] hover:underline">
                 {t.addPara}
               </Link>
             </li>

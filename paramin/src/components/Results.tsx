@@ -6,7 +6,7 @@ import { Check, X } from "lucide-react";
 import { getShop, search, type SortKey } from "@/lib/catalog";
 import { getT } from "@/lib/i18n";
 import { lp, type Lang } from "@/lib/site";
-import ProductCard from "./ProductCard";
+import CompareRow, { CompareHead } from "./CompareRow";
 import JsonLd from "./JsonLd";
 import { abs } from "@/lib/site";
 import ListingControls from "./ListingControls";
@@ -165,9 +165,9 @@ export default function Results({
   return (
     <div className="mx-auto max-w-7xl px-4 py-6">
       {children}
-      <header className="border-b-[3px] border-ink pb-5 pt-1">
+      <header className="pb-1 pt-1">
         <div className="relative z-10 min-w-0">
-          <h1 className="pm-display max-w-4xl break-words text-[clamp(1.9rem,4.4vw,3.5rem)] leading-[1.08] [overflow-wrap:anywhere]">{title}</h1>
+          <h1 className="pm-display max-w-4xl break-words text-[clamp(1.6rem,3.2vw,2.25rem)] leading-[1.12] [overflow-wrap:anywhere]">{title}</h1>
           <p className="mt-2 text-sm text-ink-soft">{t.results(r.total)}{fixed.brand && !params.stock && (ar ? " في الكتالوج" : " au catalogue")}{r.page > 1 && (ar ? " · صفحة " : " · Page ") + r.page}</p>
         </div>
       </header>
@@ -183,7 +183,7 @@ export default function Results({
           <span className="font-medium text-ink-soft">{ar ? "الحد الأقصى" : "Prix max."}</span>
           {[30, 50, 80].map(limit => (
             <Link key={limit} prefetch={false} scroll={false} href={href({ max: String(limit), stock: "1" })}
-              className="inline-flex min-h-9 items-center border border-line px-2.5 font-semibold text-brand-deep hover:border-brand hover:bg-brand-tint">
+              className="inline-flex min-h-9 items-center rounded-full border border-line px-3 font-semibold text-brand-deep hover:border-brand hover:bg-brand-tint">
               {limit} {cur}
             </Link>
           ))}
@@ -214,9 +214,10 @@ export default function Results({
             <div className="mb-4"><BudgetPicks items={r.items} lang={lang} limit={num(params.max)!} shop={shop} /></div>
           )}
           {r.items.length ? (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+            <div>
+              <CompareHead t={t} />
               {r.items.map((p, i) => (
-                <ProductCard offer={shop ? p.offers.find(o => o.shop === shop && o.inStock && o.price > 0) : undefined} key={p.id} p={p} t={t} lang={lang} priority={i < 2} />
+                <CompareRow offer={shop ? p.offers.find(o => o.shop === shop && o.inStock && o.price > 0) : undefined} key={p.id} p={p} t={t} lang={lang} priority={i < 2} />
               ))}
             </div>
           ) : (
