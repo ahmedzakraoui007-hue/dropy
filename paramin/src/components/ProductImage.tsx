@@ -2,6 +2,7 @@
 
 import { ImageIcon } from "lucide-react";
 import {chooseImages} from "@/lib/image-choice";
+import { frameStyle, splitFrame } from "@/lib/photo-frame";
 import { IMAGE_PATIENCE, raceImages } from "@/lib/image-race";
 import { useEffect, useRef, useState } from "react";
 
@@ -13,14 +14,16 @@ const WAITING = {
   backgroundRepeat: "no-repeat",
 };
 
-export default function ProductImage({ images, alt, className = "", lazy = true, large = false, priority = false }: { images: string[]; alt: string; className?: string; lazy?: boolean; large?: boolean; priority?: boolean }) {
-  const sorted=chooseImages(images,alt);
+export default function ProductImage({ images, alt, className = "", lazy = true, large = false, priority = false, zoom }: { images: string[]; alt: string; className?: string; lazy?: boolean; large?: boolean; priority?: boolean; zoom?: number }) {
+  const photos = images.map(splitFrame);
+  const sorted=chooseImages(photos.map(p => p.url),alt);
   const list = large ? [...new Set(sorted.flatMap((u) => [big(u), u]))] : sorted;
   const [i, setI] = useState(0);
   const [late, setLate] = useState(false);
   const ref = useRef<HTMLImageElement>(null);
 
   const current = list[i];
+  const frame = large ? undefined : frameStyle(photos.find(p => p.url === current)?.box, zoom);
   const key = list.join(" ");
   useEffect(() => {
     const el = ref.current;
@@ -61,5 +64,5 @@ export default function ProductImage({ images, alt, className = "", lazy = true,
   }, [i,current]);
 
   if (i >= list.length) return <div className="grid h-full w-full place-items-center bg-mist text-xs text-ink-soft" role="img" aria-label={alt || undefined}><ImageIcon aria-hidden className="size-6 opacity-50"/></div>;
-  return <img ref={ref} key={list[i]} src={list[i]} alt={alt} loading={lazy ? "lazy" : "eager"} fetchPriority={large || priority ? "high" : undefined} decoding={large ? "sync" : "async"} referrerPolicy="no-referrer" onLoad={() => setLate(false)} onError={() => setI(i + 1)} style={late ? WAITING : undefined} className={className} />;
+  return <img ref={ref} key={list[i]} src={list[i]} alt={alt} loading={lazy ? "lazy" : "eager"} fetchPriority={large || priority ? "high" : undefined} decoding={large ? "sync" : "async"} referrerPolicy="no-referrer" onLoad={() => setLate(false)} onError={() => setI(i + 1)} style={late ? WAITING : frame} className={className} />;
 }

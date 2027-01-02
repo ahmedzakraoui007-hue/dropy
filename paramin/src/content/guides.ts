@@ -601,6 +601,21 @@ export const GUIDES: Guide[] = [
   },
 ];
 
+const SHORT: Record<string, { fr: string; ar: string }> = {
+  "creme-hydratante-visage": { fr: "Crème hydratante", ar: "كريم مرطب" },
+  "creme-solaire-visage": { fr: "Crème solaire", ar: "واقي الشمس" },
+  "eau-micellaire": { fr: "Eau micellaire", ar: "ماء ميسيلار" },
+  "serum-vitamine-c": { fr: "Vitamine C", ar: "فيتامين C" },
+  "soin-anti-acne": { fr: "Anti-acné", ar: "ضد الحبوب" },
+  "shampoing-antichute": { fr: "Antichute", ar: "ضد تساقط الشعر" },
+  "baume-levres": { fr: "Baume à lèvres", ar: "بلسم الشفايف" },
+  magnesium: { fr: "Magnésium", ar: "مغنيزيوم" },
+  "creme-change-bebe": { fr: "Change bébé", ar: "كريم الحفّاظات" },
+  dentifrice: { fr: "Dentifrice", ar: "معجون أسنان" },
+};
+export const HOME_GUIDES = Object.keys(SHORT);
+export const guideLabel = (g: Guide, lang: "fr" | "ar") => g[lang].name.charAt(0).toUpperCase() + g[lang].name.slice(1);
+export const guideShort = (g: Guide, lang: "fr" | "ar") => SHORT[g.slug]?.[lang] ?? guideLabel(g, lang);
 export const getGuide = (slug: string) => GUIDES.find((g) => g.slug === slug);
 
 const normTitle = (s: string) => ` ${s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;

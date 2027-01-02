@@ -2,6 +2,8 @@ import { campaignCategory, metaSource } from "./lib/campaign";
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
+const LISTING = ["sort", "page", "stock", "brand", "shop", "min", "max", "compare"];
+
 async function refreshSession(req: NextRequest, makeRes: () => NextResponse) {
   let res = makeRes();
   const url = process.env.SUPABASE_URL;
@@ -57,6 +59,17 @@ export async function middleware(req: NextRequest) {
     const category=campaignCategory(query.get("utm_campaign"));
     landing.pathname = (pathname === "/" ? "/comparer" : "/ar/comparer")+(category?"/"+category:"");
     return NextResponse.redirect(landing, { status: 307, headers: { "Cache-Control": "private, no-store" } });
+  }
+  const aisle = pathname.match(/^\/(ar\/)?guide\/([a-z0-9-]+)(\/liste)?\/?$/);
+  if (aisle?.[3]) {
+    const url = req.nextUrl.clone();
+    url.pathname = pathname.replace(/\/liste\/?$/, "");
+    return NextResponse.redirect(url, 308);
+  }
+  if (aisle && LISTING.some((key) => query.has(key))) {
+    const url = req.nextUrl.clone();
+    url.pathname = `/${aisle[1] ? "ar" : "fr"}/guide/${aisle[2]}/liste`;
+    return NextResponse.rewrite(url, { request: req });
   }
   const partnerArea = /^\/(ar\/)?espace-para(\/|$)/.test(pathname);
   if (pathname === "/ar" || pathname.startsWith("/ar/")) {

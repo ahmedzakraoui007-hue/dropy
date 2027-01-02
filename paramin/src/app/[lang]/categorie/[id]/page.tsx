@@ -10,6 +10,8 @@ import { guidesForCategory } from "@/content/guides";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import TypeStrip from "@/components/TypeStrip";
+import { typeLink } from "@/lib/type-links";
 import Results, { type ListParams } from "@/components/Results";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import Faq from "@/components/Faq";
@@ -55,6 +57,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const deals = filtered ? [] : everydayDeals(4, id);
   const ar = lang === "ar";
   const guides = filtered ? [] : guidesForCategory(id);
+  const types = guides.flatMap((g) => typeLink(g.slug, lang) ?? []);
   const catBrands = filtered ? [] : search({ category: id, facets: true, perPage: 1 }).facets.brands.filter((b) => b.count >= BRAND_CAT_MIN).slice(0, 24);
 
 
@@ -70,6 +73,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         schema
         intro={!filtered && <StatsIntro lang={lang} t={t} filter={{ category: id }} lead={seo ? fill(seo.intro, v) : undefined} />}
         shortcuts={!filtered && (
+          <div className="space-y-2">
+          {types.length > 0 && <TypeStrip items={types} label={t.subAisles} />}
           <div className="flex flex-wrap gap-x-5 text-sm font-semibold text-brand-deep">
             {campaigns.some(c => c === id) && (
               <Link prefetch={false} href={lp(lang, "/comparer/" + id + "?livraison=1")}
@@ -82,6 +87,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 {ar ? "ماركات القسم" : "Marques du rayon"} <ArrowDown className="size-4" aria-hidden />
               </a>
             )}
+          </div>
           </div>
         )}
         after={!filtered && (

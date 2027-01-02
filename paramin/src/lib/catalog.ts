@@ -15,6 +15,7 @@ export type Product = {
   size: string | null;
   category: string;
   images: string[];
+  frame?: [number, string | 0];
   minPrice: number | null;
   maxPrice: number | null;
   medianPrice: number | null;
@@ -82,7 +83,12 @@ function load(): Indexed {
   c.shops = c.shops.filter(shop => shop.id !== "hygiepara");
   const now=Date.now();
   for (const p of c.products) {
+    const measured = p.frame && p.images[p.frame[0]];
     p.images = p.images.filter(url => !/^https?:\/\/(?:www\.)?hygiepara\.com\//i.test(url));
+    if (p.frame) {
+      const index = measured ? p.images.indexOf(measured) : -1;
+      p.frame = index < 0 ? undefined : [index, p.frame[1]];
+    }
     const filtered=cleanOffers(p.title,p.offers,now);
     if(filtered===p.offers) continue;
     const stock=filtered.filter((o:Offer)=>o.inStock);
@@ -314,7 +320,7 @@ function indexesForBrand(c: Indexed, slug: string) {
   return index.get(slug) ?? [];
 }
 
-export function search(f: Filters & { excluded?: Set<string>; sort?: SortKey; page?: number; perPage?: number; facets?: boolean }) {
+export function search(f: Filters & { only?: Set<string>; excluded?: Set<string>; sort?: SortKey; page?: number; perPage?: number; facets?: boolean }) {
   const c = load();
   const intent=searchIntent(f.q||"");
   const tokens = queryTokens(c, intent.q);
@@ -327,6 +333,7 @@ export function search(f: Filters & { excluded?: Set<string>; sort?: SortKey; pa
   for (let j = 0; j < (candidates ?? c.products).length; j++) {
     const i = candidates ? candidates[j] : j;
     const p = c.products[i];
+    if (f.only && !f.only.has(p.id)) continue;
     if (!f.facets && ((f.category && p.category !== f.category) || (f.brand && p.brandSlug !== f.brand))) continue;
     let score = p.inStockCount * 2 + p.shopsCount;
     if (tokens.length) {
@@ -649,8 +656,28 @@ export function promos(limit = 48, category?: string): Promo[] {
 
 const normTitle = (s: string) => ` ${s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
 
+const aisles = new WeakMap<Indexed, Map<RegExp, { all: Product[]; ids: Set<string>; view?: ReturnType<typeof describeAisle> }>>();
+
+function aisle(cat: string, match: RegExp, exclude?: RegExp) {
+  const c = load();
+  let cache = aisles.get(c);
+  if (!cache) aisles.set(c, (cache = new Map()));
+  let found = cache.get(match);
+  if (!found) {
+    const all = c.products.filter((p) => p.category === cat && match.test(normTitle(p.title)) && !(exclude && exclude.test(normTitle(p.title))));
+    cache.set(match, (found = { all, ids: new Set(all.map((p) => p.id)) }));
+  }
+  return found;
+}
+
+export const guideIds = (cat: string, match: RegExp, exclude?: RegExp) => aisle(cat, match, exclude).ids;
+
 export function guideProducts(cat: string, match: RegExp, exclude?: RegExp) {
-  const all = load().products.filter((p) => p.category === cat && match.test(normTitle(p.title)) && !(exclude && exclude.test(normTitle(p.title))));
+  const found = aisle(cat, match, exclude);
+  return (found.view ??= describeAisle(found.all));
+}
+
+function describeAisle(all: Product[]) {
   const compared = all.filter((p) => p.inStockCount >= 2 && p.minPrice != null);
   const wins: Record<string, number> = {};
   for (const p of compared) {

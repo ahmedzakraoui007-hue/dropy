@@ -1,3 +1,4 @@
+import { framed } from "@/lib/photo-frame";
 import { campaigns } from "@/lib/campaign";
 import CompareOffers from "@/components/CompareOffers";
 import { delivered, shippingOf } from "@/lib/shipping";
@@ -33,7 +34,7 @@ export default async function ComparisonPage({
     id: p.id,
     slug: p.slug,
     title: p.title,
-    images: p.images.slice(0, 3),
+    images: framed(p).slice(0, 3),
     offers: offers.map((o) => ({
       shop: o.shop,
       name: getShop(o.shop)?.name ?? o.shop,

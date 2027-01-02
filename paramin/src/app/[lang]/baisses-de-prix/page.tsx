@@ -1,3 +1,4 @@
+import { framed } from "@/lib/photo-frame";
 import { assess } from "@/lib/quality";
 import { getShopSettings } from "@/lib/shop-settings";
 import ShareButtons from "@/components/ShareButtons";
@@ -95,7 +96,7 @@ export default async function Drops({ params, searchParams }: { params: Promise<
         {drops.length ? (
           <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
             {drops.map((d) => (
-              <Card key={d.p.id} href={lp(lang, `/produit/${d.p.slug}`)} images={d.p.images} brand={d.p.brand} title={d.p.title} price={d.now} was={d.before} pct={d.pct} shop={getShop(d.p.offers.find((o) => o.inStock)?.shop || "")?.name || ""} lang={lang} />
+              <Card key={d.p.id} href={lp(lang, `/produit/${d.p.slug}`)} images={framed(d.p)} brand={d.p.brand} title={d.p.title} price={d.now} was={d.before} pct={d.pct} shop={getShop(d.p.offers.find((o) => o.inStock)?.shop || "")?.name || ""} lang={lang} />
             ))}
           </div>
         ) : (
@@ -108,7 +109,7 @@ export default async function Drops({ params, searchParams }: { params: Promise<
         <p className="mb-4 text-sm text-ink-soft">{t.promosSub}</p>
         <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
           {list.map((x) => (
-            <Card key={x.p.id} href={lp(lang, `/produit/${x.p.slug}`)} images={x.p.images} brand={x.p.brand} title={x.p.title} price={x.offer.price} was={x.offer.regular!} pct={x.pct} shop={getShop(x.offer.shop)?.name || x.offer.shop} lang={lang} />
+            <Card key={x.p.id} href={lp(lang, `/produit/${x.p.slug}`)} images={framed(x.p)} brand={x.p.brand} title={x.p.title} price={x.offer.price} was={x.offer.regular!} pct={x.pct} shop={getShop(x.offer.shop)?.name || x.offer.shop} lang={lang} />
           ))}
         </div>
       </section>

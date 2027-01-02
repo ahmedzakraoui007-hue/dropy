@@ -5,13 +5,14 @@ import { getSponsorships, pickSponsor, sponsorProducts } from "@/lib/sponsors";
 import type { Metadata } from "next";
 import Link from "next/link";
 import CategoryIcon from "@/components/CategoryIcon";
-import ProductImage from "@/components/ProductImage";
 
 import { getT } from "@/lib/i18n";
 import { alternates, lp, type Lang } from "@/lib/site";
-import { activeShops, brands, categoryCounts, CATEGORY_IDS, demandProducts, everydayDeals, guideProducts, heroExamples, promos, stats, type Product } from "@/lib/catalog";
+import { activeShops, brands, categoryCounts, CATEGORY_IDS, demandProducts, everydayDeals, heroExamples, promos, stats, type Product } from "@/lib/catalog";
 import { DEMAND } from "@/content/demand";
-import { GUIDES } from "@/content/guides";
+import { GUIDES, HOME_GUIDES } from "@/content/guides";
+import { typeLink } from "@/lib/type-links";
+import TypeStrip from "@/components/TypeStrip";
 import { homeSeo } from "@/content/seo";
 import CompareRow, { CompareHead } from "@/components/CompareRow";
 import HomeTabs from "@/components/HomeTabs";
@@ -20,20 +21,6 @@ import Faq from "@/components/Faq";
 
 export const revalidate = 3600;
 
-
-
-const TYPES: { slug: string; fr: string; ar: string }[] = [
-  { slug: "creme-hydratante-visage", fr: "Crème hydratante", ar: "كريم مرطب" },
-  { slug: "creme-solaire-visage", fr: "Crème solaire", ar: "واقي الشمس" },
-  { slug: "eau-micellaire", fr: "Eau micellaire", ar: "ماء ميسيلار" },
-  { slug: "serum-vitamine-c", fr: "Vitamine C", ar: "فيتامين C" },
-  { slug: "soin-anti-acne", fr: "Anti-acné", ar: "ضد الحبوب" },
-  { slug: "shampoing-antichute", fr: "Antichute", ar: "ضد تساقط الشعر" },
-  { slug: "baume-levres", fr: "Baume à lèvres", ar: "بلسم الشفايف" },
-  { slug: "magnesium", fr: "Magnésium", ar: "مغنيزيوم" },
-  { slug: "creme-change-bebe", fr: "Change bébé", ar: "كريم الحفّاظات" },
-  { slug: "dentifrice", fr: "Dentifrice", ar: "معجون أسنان" },
-];
 const HOME_BRANDS = ["la-roche-posay", "avene", "bioderma", "svr", "vichy", "nuxe", "uriage", "eucerin", "ducray", "mustela", "isdin", "filorga", "caudalie", "lierac", "phyto", "acm", "isispharma", "rilastil", "gum", "chicco", "nuk", "tommee-tippee"];
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
@@ -81,11 +68,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
     { name: ar ? "أقل من 50 د.ت" : "Moins de 50 DT", items: small, href: lp(lang, "/petits-prix"), more: ar ? "شوف كل الأسعار الصغيرة" : "Voir tous les petits prix" },
   ].filter((l) => l.items.length > 0);
   const cats = categoryCounts();
-  const types = TYPES.flatMap(({ slug, ...name }) => {
-    const g = GUIDES.find((x) => x.slug === slug);
-    const item = g && guideProducts(g.cat, g.match, g.exclude).items.find((p) => p.images.length > 1);
-    return g && item ? [{ slug, name: name[lang], images: item.images }] : [];
-  });
+  const types = HOME_GUIDES.flatMap((slug) => typeLink(slug, lang) ?? []);
   const known = new Map(brands().map((b) => [b.slug, b]));
   const topBrands = HOME_BRANDS.flatMap((slug) => known.get(slug) ?? []);
   const shops = [...activeShops()].sort((a, b) => b.offers - a.offers);
@@ -96,14 +79,7 @@ export default async function Home({ params }: { params: Promise<{ lang: Lang }>
     <>
     <div className="mx-auto max-w-7xl px-4">
       <BasketReturn lang={lang} />
-      <nav aria-label={ar ? "أنواع المنتجات" : "Types de produits"} className="scrollbar-none -mx-4 flex gap-1 overflow-x-auto px-4 pt-4 lg:mx-0 lg:grid lg:auto-cols-fr lg:grid-flow-col lg:px-0">
-        {types.map((g, i) => (
-          <Link key={g.slug} prefetch={false} href={lp(lang, "/guide/" + g.slug)} className="flex w-[7.25rem] shrink-0 flex-col items-center rounded-lg px-1 py-2 text-center text-[13px] font-semibold leading-tight hover:bg-mist lg:w-auto">
-            <ProductImage images={g.images} alt="" lazy={i > 4} className="mb-2 size-24 object-contain mix-blend-multiply lg:size-28" />
-            {g.name}
-          </Link>
-        ))}
-      </nav>
+      <div className="pt-4"><TypeStrip fill items={types} label={ar ? "أنواع المنتجات" : "Types de produits"} /></div>
       <section className="pt-6 sm:pt-8">
         <h1 className="pm-display text-[1.65rem] leading-[1.1] sm:text-[2.1rem]">{ar ? "قارن أسعار البارافارماسي في تونس" : "Comparez les prix des parapharmacies en Tunisie"}</h1>
         <p className="mb-4 mt-2 text-base text-ink-soft">

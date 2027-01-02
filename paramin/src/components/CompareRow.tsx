@@ -1,3 +1,4 @@
+import { framed } from "@/lib/photo-frame";
 import { displayPrice, fmt, fmtSize, getShop, pricePerUnit, type Product } from "@/lib/catalog";
 import type { Dict } from "@/lib/i18n";
 import { lp, type Lang } from "@/lib/site";
@@ -32,7 +33,7 @@ export default function CompareRow({ p, t, lang, priority = false, offer }: { p:
       <ProductCardLink href={lp(lang, `/produit/${p.slug}`)} loading={lang === "ar" ? "جاري فتح المنتج…" : "Ouverture de la fiche…"}
         className={`group grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 py-3.5 hover:bg-mist md:gap-x-4 md:py-3 md:pe-14 ${COLS}`}>
         <span className="row-span-4 size-[6.5rem] self-start overflow-hidden md:row-span-1 md:size-[7.5rem] md:self-center">
-          <ProductImage images={p.images.slice(0, 4)} alt={p.title} lazy={!priority} priority={priority} className="size-full object-contain mix-blend-multiply" />
+          <ProductImage images={framed(p).slice(0, 4)} alt={p.title} lazy={!priority} priority={priority} className="size-full object-contain mix-blend-multiply" />
         </span>
         <span className="min-w-0 pe-12 md:pe-0">
           {p.brand ? <span className="block text-[13px] leading-snug text-ink-soft"><bdi>{p.brand}</bdi></span> : null}
