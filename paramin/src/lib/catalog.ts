@@ -364,9 +364,10 @@ export function search(f: Filters & { only?: Set<string>; excluded?: Set<string>
     results.push({ p, score });
   }
   const price = (p: Product) => f.shop ? p.offers.find(o => o.shop === f.shop && o.inStock && o.price > 0)?.price ?? Infinity : displayPrice(p) ?? Infinity;
+  const soldOut = (p: Product) => Number(p.inStockCount === 0);
   const sort = f.sort || (intent.ascending?"prix-asc":"pertinence");
-  if (sort === "prix-asc") results.sort((a, b) => price(a.p) - price(b.p));
-  else if (sort === "prix-desc") results.sort((a, b) => price(b.p) - price(a.p));
+  if (sort === "prix-asc") results.sort((a, b) => soldOut(a.p) - soldOut(b.p) || price(a.p) - price(b.p));
+  else if (sort === "prix-desc") results.sort((a, b) => soldOut(a.p) - soldOut(b.p) || price(b.p) - price(a.p));
   else if (sort === "economie") results.sort((a, b) => savings(b.p) - savings(a.p));
   else results.sort((a, b) => b.score - a.score);
   const perPage = f.perPage || 24;
