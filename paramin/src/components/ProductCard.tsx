@@ -1,3 +1,4 @@
+import { framed } from "@/lib/photo-frame";
 import { displayPrice, pricePerUnit, fmt, fmtSize, getShop, usualSaving, type Product } from "@/lib/catalog";
 import type { Dict } from "@/lib/i18n";
 import { lp, type Lang } from "@/lib/site";
@@ -16,7 +17,7 @@ export default function ProductCard({ p, t, lang, priority = false, offer }: { p
     <div className="relative h-full">
     <ProductCardLink href={lp(lang, `/produit/${p.slug}`)} loading={lang === "ar" ? "جاري فتح المنتج…" : "Ouverture de la fiche…"} className="group flex h-full flex-col bg-paper focus-visible:outline-2 focus-visible:outline-brand">
       <div className="relative aspect-[6/5] overflow-hidden rounded-xl border border-line bg-paper p-3 transition-colors group-hover:border-brand sm:p-5 sm:aspect-square">
-        <ProductImage images={p.images.slice(0,4)} alt={p.title} lazy={!priority} priority={priority} className="h-full w-full object-contain mix-blend-multiply transition-transform duration-300 motion-safe:group-hover:scale-105" />
+        <span className="mx-auto block aspect-square h-full"><ProductImage images={framed(p).slice(0,4)} alt={p.title} lazy={!priority} priority={priority} className="h-full w-full object-contain mix-blend-multiply transition-transform duration-300 motion-safe:group-hover:scale-105" /></span>
         {!offer && u.pct >= 0.05 && u.pct <= 0.6 ? <span className="absolute start-2 top-2 rounded-md bg-deal px-2 py-1 text-xs font-bold text-paper"><bdi className="num">−{Math.round(u.pct * 100)}%</bdi></span> : null}
         {size ? <span className="absolute bottom-1.5 end-2 text-xs text-ink-soft"><bdi className="num">{size}</bdi></span> : null}
       </div>

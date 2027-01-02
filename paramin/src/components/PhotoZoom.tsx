@@ -14,7 +14,7 @@ export default function PhotoZoom({images,title,ar}:{images:string[];title:strin
  if(!photos.length)return <span>—</span>;
  return <>
   <button type="button" disabled={!ready} className="relative block size-full cursor-zoom-in" aria-label={ar?"تكبير الصورة":"Agrandir la photo"} onClick={()=>{show(true);ref.current?.showModal()}}>
-    <ProductImage images={photos} alt={title} lazy={false} priority className="size-full object-contain"/>
+    <ProductImage images={photos} alt={title} lazy={false} priority zoom={1.6} className="size-full object-contain"/>
     {ready&&<ZoomIn className="absolute bottom-0 end-0 size-6 rounded-full bg-white/90 p-1 text-brand-deep"/>}
   </button>
   <dialog aria-label={title} ref={ref} onClose={()=>show(false)} className="m-auto w-[92vw] max-w-xl rounded-3xl p-4 text-ink backdrop:bg-black/60">

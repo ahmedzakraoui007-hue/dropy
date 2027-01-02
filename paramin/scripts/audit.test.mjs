@@ -659,3 +659,36 @@ test("Product addresses survive a new title and follow a product whose identifie
   assert.equal(followMoved(products, aliases, previous), 1);
   assert.deepEqual(aliases, { bbbbbbbb: "ffffffff", "11111111": "ffffffff", "22222222": "aaaaaaaa" });
 });
+
+test("Photo frames zoom on the product without cutting it and ignore bad values", () => {
+  const { framed, splitFrame, frameStyle } = load("../src/lib/photo-frame.ts");
+  const images = ["https://a.tn/1.jpg", "https://a.tn/2.jpg"];
+  const [first, second] = framed({ images, frame: [1, "25,25,50,50,100"] });
+  assert.equal(first, images[0]);
+  assert.deepEqual(splitFrame(second), { url: images[1], box: "25,25,50,50,100" });
+  assert.deepEqual(framed({ images, frame: [1, 0] }), images);
+  assert.deepEqual(framed({ images }), images);
+  assert.deepEqual(frameStyle("25,25,50,50,100"), { clipPath: "inset(25% 25% 25% 25%)", transform: "scale(1.94) translate(0%, 0%)" });
+  assert.match(frameStyle("0,25,50,50,100").transform, /translate\(25%, 0%\)/);
+  assert.match(frameStyle("40,40,20,20,100", 1.6).transform, /scale\(1\.6\)/);
+  for (const box of [undefined, "", "0,0,100,100,100", "x,1,2,3,4", "90,0,50,50,100", "0,0,0,0,100"]) assert.equal(frameStyle(box), undefined);
+});
+
+test("Photo measuring keeps framed products and leaves full or coloured photos alone", async () => {
+  const { default: sharp } = await import("sharp");
+  const { measure, knownFrames } = await import("./photo-frames.mjs");
+  const canvas = (background) => sharp({ create: { width: 400, height: 400, channels: 3, background } });
+  const square = (size) => ({ input: { create: { width: size, height: size, channels: 3, background: "#205030" } } });
+  const [x, y, w, h, ratio] = (await measure(await canvas("#fff").composite([square(160)]).png().toBuffer())).split(",").map(Number);
+  assert(x >= 26 && x <= 30 && y >= 26 && y <= 30 && w >= 40 && w <= 46 && h >= 40 && h <= 46 && ratio === 100);
+  assert.equal(await measure(await canvas("#fff").composite([square(390)]).png().toBuffer()), 0);
+  assert.equal(await measure(await canvas("#c8b9a0").composite([square(160)]).png().toBuffer()), 0);
+  assert.equal(await measure(await canvas("#fff").png().toBuffer()), 0);
+  assert.deepEqual([...knownFrames([{ images: ["a", "b"], frame: [1, "x"] }, { images: ["c"] }])], [["b", "x"]]);
+});
+
+test("Every price guide works as a full aisle with its own products", () => {
+  const { GUIDES, guideLabel } = load("../src/content/guides.ts");
+  assert.equal(new Set(GUIDES.map((g) => g.match)).size, GUIDES.length);
+  for (const g of GUIDES) for (const lang of ["fr", "ar"]) assert(guideLabel(g, lang).length > 2);
+});

@@ -180,6 +180,11 @@ jobs:
       - name: Construire le catalogue
         if: steps.config.outputs.ready == 'true'
         run: node scripts/build-catalog.mjs
+      - name: Mesurer le cadre des nouvelles photos
+        if: steps.config.outputs.ready == 'true' && !inputs.new_only
+        continue-on-error: true
+        timeout-minutes: 20
+        run: node scripts/photo-frames.mjs --minutes 12 --limit 10000
       - name: Relever les tarifs publics de livraison
         if: steps.config.outputs.ready == 'true' && !inputs.new_only
         continue-on-error: true

@@ -41,7 +41,7 @@ try {
     await page.waitForTimeout(1500);
     await page.screenshot({path:"data/phase90-product-"+width+".png",timeout:60000});
     await visit("/guide/bain-de-bouche");
-    assert(await page.locator("[data-guide-prices] table").evaluate(t=>t.getBoundingClientRect().top<810));
+    assert(await page.locator("[data-guide-prices] h3 >> nth=0").evaluate(t=>t.getBoundingClientRect().top<810));
     for(const path of ["/marque/svr","/categorie/visage","/paras/lagrandepara"]){
       await visit(path+"?page=2&utm_source=test");
       const canonical=new URL(await page.locator('link[rel=canonical]').first().getAttribute("href"));

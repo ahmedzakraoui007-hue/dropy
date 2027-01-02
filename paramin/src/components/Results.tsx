@@ -28,6 +28,7 @@ export default function Results({
   between,
   after,
   excluded,
+  only,
   schema = false,
 }: {
   lang: Lang;
@@ -41,6 +42,7 @@ export default function Results({
   between?: React.ReactNode;
   after?: React.ReactNode;
   excluded?: string[];
+  only?: Set<string>;
   schema?: boolean;
 }) {
   const { t } = getT(lang);
@@ -62,6 +64,7 @@ export default function Results({
     onlyCompared: params.compare === "1",
     sort,
     page: Number(params.page) || 1,
+    only,
     excluded: excluded ? new Set(excluded) : undefined,
     facets: true,
   });

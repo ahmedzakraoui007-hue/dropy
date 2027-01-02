@@ -1,3 +1,4 @@
+import { framed } from "@/lib/photo-frame";
 import Link from "next/link";
 import { brandInsight, fmt, getShop, usualSaving } from "@/lib/catalog";
 import type { Dict } from "@/lib/i18n";
@@ -40,7 +41,7 @@ export default function BrandInsights({ slug, name, lang, t }: { slug: string; n
                     <Link href={lp(lang, `/produit/${p.slug}`)} className="flex items-center gap-3 px-3 py-3 hover:bg-mist md:px-4">
                       <span className="w-6 shrink-0 text-center text-sm font-bold text-ink-soft num">{i + 1}</span>
                       <span className="h-12 w-12 shrink-0">
-                        <ProductImage images={p.images} alt="" className="h-full w-full object-contain" />
+                        <ProductImage images={framed(p)} alt="" className="h-full w-full object-contain" />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-2 text-sm font-medium md:text-[15px]" dir="auto">{p.title}</span>

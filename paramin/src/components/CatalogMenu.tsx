@@ -10,16 +10,18 @@ type MenuItem = {
   title: string;
   href: string;
   browse: string;
+  aisles: { name: string; href: string }[];
   brands: { name: string; href: string; count: number }[];
 };
 
-export default function CatalogMenu({ items, brandsHref, brandsLabel, label, allLabel, expandLabel, featuredLabel, closeLabel }: {
+export default function CatalogMenu({ items, brandsHref, brandsLabel, label, allLabel, expandLabel, aislesLabel, featuredLabel, closeLabel }: {
   items: MenuItem[];
   brandsHref: string;
   brandsLabel: string;
   label: string;
   allLabel: string;
   expandLabel: string;
+  aislesLabel: string;
   featuredLabel: string;
   closeLabel: string;
 }) {
@@ -80,7 +82,7 @@ export default function CatalogMenu({ items, brandsHref, brandsLabel, label, all
               className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap py-2 text-ink hover:text-brand hover:underline">
               <CategoryIcon id={item.id} className="size-4 text-brand" />{item.title}
             </Link>
-            {item.brands.length > 0 && (
+            {item.brands.length + item.aisles.length > 0 && (
               <button type="button" aria-label={expandLabel + " · " + item.title}
                 aria-expanded={menu?.entry === item.id} aria-controls="catalog-menu-panel"
                 onClick={event => toggle(event, item.id)}
@@ -115,6 +117,17 @@ export default function CatalogMenu({ items, brandsHref, brandsLabel, label, all
                   {active.browse}<ArrowUpRight className="size-4 shrink-0 rtl:-scale-x-100" aria-hidden />
                 </Link>
                 <div>
+                  {active.aisles.length > 0 && (
+                    <>
+                      <p className="mb-1 text-sm font-semibold text-ink-soft">{aislesLabel}</p>
+                      <ul className="mb-5 grid gap-x-5 sm:grid-cols-2 lg:grid-cols-3">
+                        {active.aisles.map(aisle => (
+                          <li key={aisle.href}><Link href={aisle.href} prefetch={false} onNavigate={() => setMenu(null)}
+                            className="flex min-h-11 items-center border-b border-line px-1 text-sm font-medium hover:text-brand hover:underline">{aisle.name}</Link></li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
                   <p className="mb-1 text-sm font-semibold text-ink-soft">{featuredLabel}</p>
                   <ul className="grid gap-x-5 sm:grid-cols-2 lg:grid-cols-3">
                     {active.brands.map(brand => (
@@ -133,7 +146,7 @@ export default function CatalogMenu({ items, brandsHref, brandsLabel, label, all
                     <Link href={item.href} prefetch={false} onNavigate={() => setMenu(null)} className="flex min-h-12 min-w-0 flex-1 items-center gap-2 text-sm font-medium hover:text-brand hover:underline">
                       <CategoryIcon id={item.id} className="size-4 shrink-0 text-brand" />{item.title}
                     </Link>
-                    {item.brands.length > 0 && (
+                    {item.brands.length + item.aisles.length > 0 && (
                       <button type="button" aria-label={expandLabel + " · " + item.title} onClick={() => setMenu(current => current && { ...current, view: item.id })}
                         className="grid size-11 shrink-0 place-items-center text-brand hover:bg-linen">
                         <ChevronDown className="size-4 -rotate-90 rtl:rotate-90" aria-hidden />

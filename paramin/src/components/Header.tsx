@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { getT } from "@/lib/i18n";
 import { lp, type Lang } from "@/lib/site";
+import { guideLabel, guidesForCategory } from "@/content/guides";
 import { CATEGORY_IDS, megaMenu } from "@/lib/catalog";
 import Logo from "./Logo";
 import SearchBox from "./SearchBox";
@@ -76,7 +77,8 @@ export default function Header({ lang }: { lang: Lang }) {
           label={lang === "ar" ? "أقسام البارافارماسي" : "Rayons parapharmacie"}
           allLabel={lang === "ar" ? "كل الأقسام" : "Tous les rayons"}
           closeLabel={lang === "ar" ? "إغلاق الأقسام" : "Fermer les rayons"}
-          expandLabel={lang === "ar" ? "اعرض الماركات" : "Afficher les marques"}
+          expandLabel={lang === "ar" ? "اعرض الأقسام الفرعية والماركات" : "Afficher les sous-rayons et les marques"}
+          aislesLabel={t.subAisles}
           featuredLabel={t.menuBrands}
           brandsHref={lp(lang, "/marques")}
           brandsLabel={lang === "ar" ? "الماركات" : "Marques"}
@@ -85,6 +87,7 @@ export default function Header({ lang }: { lang: Lang }) {
             title: t.catNames[category],
             href: lp(lang, "/categorie/" + category),
             browse: t.menuAll(t.catNames[category], menu[category].count.toLocaleString(lang === "ar" ? "ar-TN" : "fr-TN")),
+            aisles: guidesForCategory(category).map((g) => ({ name: guideLabel(g, lang), href: lp(lang, "/guide/" + g.slug) })),
             brands: menu[category].brands.map((brand) => ({
               name: brand.name,
               count: brand.count,

@@ -1,3 +1,4 @@
+import { framed } from "@/lib/photo-frame";
 import { Suspense } from "react";
 import { alternatives } from "@/lib/alternatives";
 import ProductImage from "@/components/ProductImage";
@@ -237,7 +238,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
 
       <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-2 md:gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-10 [&>*]:min-w-0">
         <div className="mx-auto aspect-square w-full max-w-[240px] overflow-hidden rounded-xl bg-paper md:max-w-none md:border md:border-line md:p-3">
-          <PhotoZoom key={p.id} images={p.images} title={p.title} ar={lang==="ar"}/>
+          <PhotoZoom key={p.id} images={framed(p)} title={p.title} ar={lang==="ar"}/>
         </div>
 
         <div className="contents md:block">
@@ -417,7 +418,7 @@ export default async function Page({ params }: { params: Promise<{ lang: Lang; s
         <p className="mb-4 mt-1 text-sm text-ink-soft">{lang==="ar"?"السعر دون التوصيل. قد تختلف التركيبة والاستعمالات.":"Prix hors livraison. Les compositions et les usages peuvent différer."}</p>
         <div className="grid gap-3 md:grid-cols-3">
           {cheaper.map(({item,price})=><Link key={item.id} prefetch={false} href={lp(lang,"/produit/"+item.slug)} className="flex min-w-0 items-center gap-3 bg-paper p-3 hover:text-brand">
-            <ProductImage images={item.images} alt={item.title} className="size-16 shrink-0 object-contain"/>
+            <ProductImage images={framed(item)} alt={item.title} className="size-16 shrink-0 object-contain"/>
             <div className="min-w-0">
               <p dir="auto" className="break-words text-sm font-medium">{item.title}</p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
