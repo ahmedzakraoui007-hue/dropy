@@ -72,3 +72,13 @@ const totals = [...stats.values()].reduce((sum, row) => ({
   unknown: sum.unknown + row.dateInconnue,
 }), { offers: 0, stale: 0, unknown: 0 });
 console.log(products.length, "produits vérifiés", totals);
+
+for (const [sort, sign] of [["prix-asc", 1], ["prix-desc", -1]]) {
+  const { items } = search({ category: "solaire", sort, perPage: products.length });
+  const firstSoldOut = items.findIndex(p => p.inStockCount === 0);
+  const available = firstSoldOut < 0 ? items : items.slice(0, firstSoldOut);
+  assert.ok(available.length > 0);
+  assert.ok(items.slice(available.length).every(p => p.inStockCount === 0), sort);
+  assert.ok(available.every((p, i) => !i || sign * (p.minPrice - available[i - 1].minPrice) >= 0), sort);
+}
+console.log("Tri par prix : produits en rupture en fin de liste");
